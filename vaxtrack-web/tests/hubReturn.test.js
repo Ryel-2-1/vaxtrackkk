@@ -83,3 +83,18 @@ test("a map torn down mid-load never blanks the page, and a re-created map draws
     assert.match(read(page), /routeLineRef\.current = null;[\s\S]{0,200}returnRefs\.current = \{ line: null, pin: null \};/, page);
   }
 });
+
+test("the map explains the dashed line in one line, and the rider stays above the hub pin", async () => {
+  const { hubReturnText, RETURN_LINE_COLOR } = await import("../src/components/maps/hubReturn.js");
+  assert.equal(hubReturnText({ hubName: "Puremart Zapote", distanceMeters: 2880, durationSeconds: 669 }),
+    "Return to Puremart Zapote: 2.9 km · about 11 min (dashed blue line).");
+  assert.equal(hubReturnText({ hubName: "Hub", distanceMeters: 0, durationSeconds: 0 }), "Return to Hub (dashed blue line).");
+  assert.equal(hubReturnText(null), "");
+  // Blue, not gray: the way back often runs on the green outbound line.
+  assert.equal(RETURN_LINE_COLOR, "#2563eb");
+  assert.match(read("src/components/maps/leafletHubReturn.js"), /zIndexOffset: -500/);
+  assert.match(read("src/components/maps/GoogleRouteMap.jsx"), /hubRef\.current = new lib\.AdvancedMarkerElement\(\{ map \}\)/);
+  // Shown under both staff maps, never on the Med Rep's.
+  assert.match(read("src/pages/dispatcher/DispatcherGeofence.jsx"), /hubReturnText\(hubReturnOf\(selected, hasTrip\)\)/);
+  assert.match(read("src/components/LiveDeliveryMap.jsx"), /\{returnRoute && <p className="ldm-muted tnum">\{hubReturnText\(returnRoute\)\}<\/p>\}/);
+});

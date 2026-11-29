@@ -104,10 +104,12 @@ test("approval invalidates the order's own route, its trip place, and the trip r
   await seed(id);
   const trip = { tripId: "trip-A", tripStopCount: 2, tripPolyline: "old-trip", tripDistanceMeters: 5000,
     tripRouteProvider: "valhalla", tripRouteProfile: "motorcycle-no-expressways-v1",
-    tripDurationSeconds: 900, tripGeneratedAt: FieldValue.serverTimestamp(), stopEtaSeconds: 300, stopEtaText: "2:00 PM" };
+    tripDurationSeconds: 900, tripGeneratedAt: FieldValue.serverTimestamp(), stopEtaSeconds: 300, stopEtaText: "2:00 PM",
+    // Saved rides back to the hub must go with the routes they belong to.
+    tripReturn: { polyline: "old-way-back", distanceMeters: 2900, durationSeconds: 660, hubLat: 14.31, hubLng: 121.08, hubName: "Hub" } };
   await db.collection("orders").doc(id).update({ ...trip, stopSequence: 1, routeGeneratedAt: FieldValue.serverTimestamp(),
     routeDistanceMeters: 900, routeDurationSeconds: 120, routeEtaText: "1:00 PM",
-    routeProfile: "motorcycle-no-expressways-v1" });
+    routeProfile: "motorcycle-no-expressways-v1", routeReturn: { polyline: "old-way-back", distanceMeters: 2900, durationSeconds: 660, hubLat: 14.31, hubLng: 121.08, hubName: "Hub" } });
   await db.collection("orders").doc(sibling).set({ ...trip, stopSequence: 2, status: "assigned",
     routePolyline: "sibling-own-route", createdByUid: OTHER });
   await db.collection("orders").doc(unrelated).set({ ...trip, tripId: "trip-B", stopSequence: 1, status: "assigned", createdByUid: OTHER });
@@ -120,6 +122,7 @@ test("approval invalidates the order's own route, its trip place, and the trip r
   const sib = await orderData(sibling);
   for (const k of TRIP_ROUTE_FIELDS) assert.equal(k in sib, false, `${k} cleared on the trip sibling`);
   assert.equal(sib.routePolyline, "sibling-own-route", "a sibling's own route still leads to its own unchanged destination");
+  assert.ok(["tripReturn", "routeReturn"].every((k) => !(k in after)) && !("tripReturn" in sib), "the returns went with their routes");
   assert.equal((await orderData(unrelated)).tripPolyline, "old-trip", "another trip is untouched");
 });
 

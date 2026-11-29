@@ -174,7 +174,8 @@ function GoogleRouteMap({
         });
       }
       returnLineRef.current.setPath(returnPath);
-      if (!hubRef.current) hubRef.current = new lib.AdvancedMarkerElement({ map, zIndex: 900 });
+      // No zIndex: under the rider (1000), stacked like the stop markers.
+      if (!hubRef.current) hubRef.current = new lib.AdvancedMarkerElement({ map });
       hubRef.current.position = { lat: hubLat, lng: hubLng };
       hubRef.current.title = `${hubName || "Hub"} (rider returns here)`;
       hubRef.current.content = markerContent({ html: HUB_PIN_HTML, className: HUB_PIN_CLASS });

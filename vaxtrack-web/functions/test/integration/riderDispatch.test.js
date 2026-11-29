@@ -102,10 +102,12 @@ test("assignment clears motorcycle provenance together with the earlier rider's 
     routeProvider: "valhalla", routeProfile: "motorcycle-no-expressways-v1",
     tripPolyline: "earlier-trip", tripRouteProvider: "valhalla",
     tripRouteProfile: "motorcycle-no-expressways-v1",
+    // The earlier rider's ride back to the hub (2026-11-28) goes with the route.
+    routeReturn: { polyline: "old-way-back", distanceMeters: 2900, durationSeconds: 660, hubLat: 14.31, hubLng: 121.08, hubName: "Hub" }, tripReturn: { polyline: "old-way-back", distanceMeters: 2900, durationSeconds: 660, hubLat: 14.31, hubLng: 121.08, hubName: "Hub" },
   });
   await assign("motorcycle-metadata", R1);
   const assigned = await order("motorcycle-metadata");
-  for (const field of ["routePolyline", "routeProvider", "routeProfile", "tripPolyline", "tripRouteProvider", "tripRouteProfile"]) {
+  for (const field of ["routePolyline", "routeProvider", "routeProfile", "tripPolyline", "tripRouteProvider", "tripRouteProfile", "routeReturn", "tripReturn"]) {
     assert.equal(field in assigned, false, field + " cleared");
   }
 });

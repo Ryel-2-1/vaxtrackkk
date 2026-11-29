@@ -21,14 +21,15 @@ export function syncLeafletHubReturn(map, refs, returnRoute) {
     return [];
   }
   if (!refs.line) {
-    refs.line = L.polyline(points, { color: RETURN_LINE_COLOR, weight: 3, opacity: 0.9, dashArray: "6 8" }).addTo(map);
+    refs.line = L.polyline(points, { color: RETURN_LINE_COLOR, weight: 3, opacity: 0.9, dashArray: "8 8" }).addTo(map);
   } else {
     refs.line.setLatLngs(points);
   }
   const hub = [returnRoute.hubLat, returnRoute.hubLng];
   const title = `${returnRoute.hubName || "Hub"} (rider returns here)`;
   if (!refs.pin) {
-    refs.pin = L.marker(hub, { icon: hubIcon, title, zIndexOffset: 500 }).addTo(map);
+    // Below the rider and stop markers: a rider waiting at the hub must stay visible.
+    refs.pin = L.marker(hub, { icon: hubIcon, title, zIndexOffset: -500 }).addTo(map);
   } else {
     refs.pin.setLatLng(hub);
   }

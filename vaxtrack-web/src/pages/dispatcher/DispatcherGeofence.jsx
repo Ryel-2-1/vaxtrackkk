@@ -5,7 +5,7 @@ import { useRiderLiveLocation } from "../../components/useRiderLiveLocation";
 import { FRESHNESS, deviationDisplayState, deviationTextForFreshness, locationLatLng, locationTimeMs } from "../../services/riderTracking";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
-import { hubReturnOf } from "../../components/maps/hubReturn";
+import { hubReturnOf, hubReturnText } from "../../components/maps/hubReturn";
 import { syncLeafletHubReturn } from "../../components/maps/leafletHubReturn";
 import GoogleRouteMap from "../../components/maps/GoogleRouteMap";
 import useMapProvider from "../../components/maps/useMapProvider";
@@ -847,6 +847,9 @@ function DispatcherGeofence() {
                     returnRoute={hubReturnOf(selected, hasTrip)}
                     stops={hasTrip ? tripStopMarkers : NO_STOPS}
                   />
+                  {hubReturnOf(selected, hasTrip) && (
+                    <p className="geo3-live-map-note tnum">{hubReturnText(hubReturnOf(selected, hasTrip))}</p>
+                  )}
                   {hasTrip && <InfoHint>Stop markers: ✓ Delivered · P Proof recorded · ➜ Navigation target. The Rider’s position is the separate GPS dot.</InfoHint>}
                   {geofence ? (
                     <InfoHint>

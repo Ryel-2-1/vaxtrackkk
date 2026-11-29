@@ -26,7 +26,7 @@ import { useNow, useRiderLiveLocation } from "./useRiderLiveLocation";
 import "./LiveDeliveryMap.css";
 import GoogleRouteMap from "./maps/GoogleRouteMap";
 import useMapProvider from "./maps/useMapProvider";
-import { hubReturnOf } from "./maps/hubReturn";
+import { hubReturnOf, hubReturnText } from "./maps/hubReturn";
 import { syncLeafletHubReturn } from "./maps/leafletHubReturn";
 
 /**
@@ -422,6 +422,7 @@ function LiveDeliveryMap({ order, tripStops = NO_STOPS, showDeviation = false })
         )}
 
         {(hasTrip || hasRoute) && <p className="ldm-muted">{savedRouteDescription(order, hasTrip)}</p>}
+        {returnRoute && <p className="ldm-muted tnum">{hubReturnText(returnRoute)}</p>}
         {hasTrip ? (
           <div className="ldm-route">
             <span>
