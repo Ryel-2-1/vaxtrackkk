@@ -924,6 +924,28 @@ async function main() {
     }));
   });
 
+  await check("P13r dispatcher saves the ride back to the hub with a route or a trip; riders and Med Reps cannot", async () => {
+    const back = { polyline: "hub_return_line", distanceMeters: 5100, durationSeconds: 840, hubLat: 14.31, hubLng: 121.08, hubName: "Puremart Zapote" };
+    await assertSucceeds(updateDoc(doc(dispatcher, "orders", "ordRider1"), {
+      routePolyline: "single-with-return", routeGeneratedAt: "return-t",
+      routeDestinationRevision: 0, routeReturn: back, updatedAt: "return-t",
+    }));
+    await assertSucceeds(updateDoc(doc(dispatcher, "orders", "ordRider1"), {
+      tripPolyline: "trip-with-return", tripGeneratedAt: "trip-return-t",
+      tripReturn: back, updatedAt: "trip-return-t",
+    }));
+    // A return alone is not a route save (routeGeneratedAt / tripGeneratedAt must change).
+    await assertFails(updateDoc(doc(dispatcher, "orders", "ordRider1"), { routeReturn: back, updatedAt: "bare-t" }));
+    for (const actor of [rider, salesRep]) {
+      await assertFails(updateDoc(doc(actor, "orders", "ordRider1"), {
+        routePolyline: "forged", routeGeneratedAt: "forged-t", routeDestinationRevision: 0, routeReturn: back, updatedAt: "forged-t",
+      }));
+      await assertFails(updateDoc(doc(actor, "orders", "ordRider1"), {
+        tripGeneratedAt: "forged-trip-t", tripReturn: back, updatedAt: "forged-trip-t",
+      }));
+    }
+  });
+
   await check("P13m dispatcher saves separate motorcycle provenance for single and trip routes", async () => {
     await assertSucceeds(updateDoc(doc(dispatcher, "orders", "ordRider1"), {
       routePolyline: "motorcycle-single", routeGeneratedAt: "motorcycle-t",
@@ -5844,9 +5866,13 @@ async function main() {
       await setDoc(doc(f, "routeDeviationEvents", "sess_seed0001_e1_deviated"), { riderUid, type: "deviated" });
     });
 
+    // Each fix is captured 1 s after the previous one, and never more than 5 s
+    // behind real time: a qualifying fix must be written within 60 s of its
+    // capture, so a fixed start time made the confirmation tests fail whenever
+    // the run took longer than one fix per second (2026-11-28).
     let clock = Date.now() - 60 * 1000;
     const loc = (over = {}) => {
-      clock += 1000;
+      clock = Math.max(clock + 1000, Date.now() - 5000);
       return {
         riderUid, latitude: 14.6, longitude: 121.0, accuracyMeters: 8, headingDegrees: 90, speedMps: 4.2,
         capturedAt: Timestamp.fromMillis(clock), updatedAt: serverTimestamp(), trackingState: "active",

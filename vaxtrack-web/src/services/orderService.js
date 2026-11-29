@@ -1,5 +1,6 @@
 import {
   collection,
+  deleteField,
   doc,
   getDoc,
   runTransaction,
@@ -21,6 +22,7 @@ import {
 } from "./orderWorkflow";
 import { UserMessageError } from "./userMessageError.js";
 import { motorcycleRouteMetadata } from "./routeMetadata.js";
+import { hubReturnField } from "./hubReturnModel.js";
 import { logSafeError } from "./liveDataErrors.js";
 import { listenLive } from "./liveSnapshot.js";
 
@@ -291,6 +293,9 @@ export async function saveOrderRoute(orderId, route, destinationRevision = 0) {
     routeDurationSeconds: Number(route.durationSeconds) || 0,
     routeEtaText: route.etaText || "",
     routeGeneratedAt: serverTimestamp(),
+    // The ride back to the hub (fetchHubReturn), or none: a return saved for
+    // an older route never outlives it.
+    routeReturn: hubReturnField(route.returnRoute) ?? deleteField(),
     ...metadata,
     // Rules compare this to the order's current revision. A route fetched for
     // old coordinates cannot be written after a destination correction.
@@ -330,6 +335,7 @@ export async function saveRiderTripRoute(trip) {
   const stopCount = stops.length;
   const distanceMeters = Number(trip.distanceMeters) || 0;
   const durationSeconds = Number(trip.durationSeconds) || 0;
+  const tripReturn = hubReturnField(trip.returnRoute);
 
   const batch = writeBatch(db);
   for (const stop of stops) {
@@ -343,6 +349,7 @@ export async function saveRiderTripRoute(trip) {
       stopSequence: Number(stop.sequence) || 0,
       stopEtaSeconds: Number(stop.etaSeconds) || 0,
       stopEtaText: stop.etaText || "",
+      tripReturn: tripReturn ?? deleteField(),
       tripGeneratedAt: serverTimestamp(),
       ...metadata,
       updatedAt: serverTimestamp(),

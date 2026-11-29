@@ -668,6 +668,35 @@ export function createMotorcycleRouteService({
 }
 const service = createMotorcycleRouteService();
 export const fetchRoute = (...args) => service.fetchRoute(...args);
+
+/**
+ * The ride from `from` (the last stop) back to the hub, verified by the same
+ * motorcycle rules as every other route, for the maps' return line
+ * (2026-11-28). Best effort: null when there is no hub, the points are
+ * invalid, or no verified route was found. A plan is never refused for it.
+ *
+ * @param {[number, number]} from
+ * @param {{latLng: [number, number], name?: string} | null} hub
+ * @returns {Promise<null | {polyline: string, distanceMeters: number, durationSeconds: number,
+ *   hubLat: number, hubLng: number, hubName: string}>}
+ */
+export async function fetchHubReturn(from, hub, fetchImpl = fetchRoute) {
+  if (!validLocation(from) || !validLocation(hub?.latLng)) return null;
+  try {
+    const route = await fetchImpl(from, hub.latLng);
+    if (typeof route?.polyline !== "string" || !route.polyline) return null;
+    return {
+      polyline: route.polyline,
+      distanceMeters: Math.round(Number(route.distanceMeters) || 0),
+      durationSeconds: Math.round(Number(route.durationSeconds) || 0),
+      hubLat: hub.latLng[0],
+      hubLng: hub.latLng[1],
+      hubName: typeof hub.name === "string" ? hub.name.trim().slice(0, 120) : "",
+    };
+  } catch {
+    return null;
+  }
+}
 export const optimizeTrip = (...args) => service.optimizeTrip(...args);
 export const fetchTravelMatrix = (...args) => service.travelMatrix(...args);
 export const routeThroughStops = (...args) => service.routeThroughStops(...args);

@@ -1,7 +1,7 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { AlertTriangle, ArrowDown, ArrowUp, CalendarClock, CheckCircle2, Info, Route, SlidersHorizontal, Sparkles, XCircle } from "lucide-react";
 import { DAY_MINUTES, PLAN_WARNINGS, planDeparture } from "../../services/departurePlanner";
-import { fetchRoute, fetchTravelMatrix, routeThroughStops } from "../../services/routeService";
+import { fetchHubReturn, fetchRoute, fetchTravelMatrix, routeThroughStops } from "../../services/routeService";
 import { saveOrderRoute, saveRiderTripRoute } from "../../services/orderService";
 import { friendlyErrorMessage, logSafeError } from "../../services/liveDataErrors";
 import {
@@ -318,6 +318,8 @@ function DeparturePlanner({ orders, riderName, routing = null, onReturnPlanChang
       nowMinute: clock.minute,
       allowWaiting,
       slackMinutes: DEADLINE_SLACK_MINUTES,
+      // Row 0 is the hub: the ride back counts when comparing orders.
+      hubReturnIndex: 0,
     });
     if (!result) {
       setMessage({ tone: "error", text: "No order could be suggested: a leg has no motorcycle route, or a service time is missing." });
@@ -344,12 +346,15 @@ function DeparturePlanner({ orders, riderName, routing = null, onReturnPlanChang
    * (the trip is one batch, the single route one update).
    */
   async function saveRoute(ordered, plannedEtas, verifiedRoute) {
+    // The ride from the last stop back to the hub, for the map's return line.
+    // Best effort: null never blocks saving the plan.
+    const returnRoute = await fetchHubReturn(stopLatLng(ordered.at(-1)), hub);
     if (ordered.length === 1) {
       const order = ordered[0];
       const route = verifiedRoute ?? await fetchRoute(hub.latLng, stopLatLng(order));
       await saveOrderRoute(
         order.id,
-        { ...route, etaText: plannedEtas[0]?.etaText || "" },
+        { ...route, etaText: plannedEtas[0]?.etaText || "", returnRoute },
         Number.isSafeInteger(order.destinationRevision) ? order.destinationRevision : 0
       );
       return;
@@ -358,7 +363,7 @@ function DeparturePlanner({ orders, riderName, routing = null, onReturnPlanChang
       hub.latLng,
       ordered.map((order) => ({ orderId: order.id, latLng: stopLatLng(order), label: stopName(order) }))
     );
-    await saveRiderTripRoute({ ...route, stops: plannedEtas });
+    await saveRiderTripRoute({ ...route, stops: plannedEtas, returnRoute });
   }
 
   async function usePlan() {

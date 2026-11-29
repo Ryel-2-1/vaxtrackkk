@@ -7,3 +7,27 @@
   line-height: 0;
   transform: translateY(50%);
 }
+
+/* The hub the rider returns to (hubReturn.js): a small green tag with a white
+   ring, on both the Google and the OpenStreetMap maps (2026-11-28). */
+.route-hub-pin {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 40px;
+  height: 24px;
+  padding: 0 8px;
+  border: 2px solid #ffffff;
+  border-radius: 999px;
+  background: var(--green-700, #1f5c41);
+  box-shadow: 0 1px 4px rgba(16, 24, 40, 0.35);
+  color: #ffffff;
+  font: 700 11px/1 var(--font-ui, sans-serif);
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+}
+/* Leaflet's divIcon wrapper: no default white box. */
+.leaflet-div-icon.route-hub-marker {
+  border: 0;
+  background: none;
+}

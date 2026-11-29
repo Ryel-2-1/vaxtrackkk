@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import useGoogleMap from "./useGoogleMap";
 import { decodePolyline } from "../../services/routeService";
+import { HUB_PIN_CLASS, HUB_PIN_HTML, RETURN_LINE_COLOR } from "./hubReturn";
 import "./GoogleRouteMap.css";
 
 /**
@@ -27,6 +28,8 @@ import "./GoogleRouteMap.css";
  * @param {{lat:number,lng:number,html:string,className?:string,title?:string}[]} [props.stops]
  * @param {{html:string,className:string}} props.riderMarker
  * @param {{html:string,className:string}} [props.clinicMarker]
+ * @param {{polyline:string,hubLat:number,hubLng:number,hubName:string}|null} [props.returnRoute]
+ *   the saved ride back to the hub (hubReturn.js): a dashed line + hub pin
  * @param {() => void} props.onUnavailable
  */
 
@@ -52,6 +55,7 @@ function GoogleRouteMap({
   stops,
   riderMarker,
   clinicMarker,
+  returnRoute,
   onUnavailable,
 }) {
   const containerRef = useRef(null);
@@ -59,6 +63,8 @@ function GoogleRouteMap({
   const clinicRef = useRef(null);
   const circleRef = useRef(null);
   const lineRef = useRef(null);
+  const returnLineRef = useRef(null);
+  const hubRef = useRef(null);
   const stopRefs = useRef([]);
   const { status, map, lib } = useGoogleMap(containerRef, { center: { lat, lng }, zoom: 15 });
 
@@ -72,6 +78,11 @@ function GoogleRouteMap({
   const clinicClass = clinicMarker?.className;
   const cLat = finite(circleLat) ? circleLat : clinicLat;
   const cLng = finite(circleLng) ? circleLng : clinicLng;
+  // Primitive deps, so a new object with the same return never redraws.
+  const returnPolyline = returnRoute?.polyline || "";
+  const hubLat = returnRoute?.hubLat;
+  const hubLng = returnRoute?.hubLng;
+  const hubName = returnRoute?.hubName || "";
 
   useEffect(() => {
     if (!map || !lib) return;
@@ -143,29 +154,62 @@ function GoogleRouteMap({
       lineRef.current = null;
     }
 
-    // Same framing order as the OpenStreetMap canvases.
+    // The ride back to the hub: a dashed gray line (Google draws dashes as a
+    // repeated symbol on an invisible stroke) and the hub pin.
+    const returnPath = returnPolyline
+      ? decodePolyline(returnPolyline).map(([pLat, pLng]) => ({ lat: pLat, lng: pLng }))
+      : [];
+    const hasReturn = returnPath.length > 1 && finite(hubLat) && finite(hubLng);
+    if (hasReturn) {
+      if (!returnLineRef.current) {
+        returnLineRef.current = new lib.Polyline({
+          map,
+          clickable: false,
+          strokeOpacity: 0,
+          icons: [{
+            icon: { path: "M 0,-1 0,1", strokeColor: RETURN_LINE_COLOR, strokeOpacity: 0.9, strokeWeight: 3, scale: 3 },
+            offset: "0",
+            repeat: "14px",
+          }],
+        });
+      }
+      returnLineRef.current.setPath(returnPath);
+      if (!hubRef.current) hubRef.current = new lib.AdvancedMarkerElement({ map, zIndex: 900 });
+      hubRef.current.position = { lat: hubLat, lng: hubLng };
+      hubRef.current.title = `${hubName || "Hub"} (rider returns here)`;
+      hubRef.current.content = markerContent({ html: HUB_PIN_HTML, className: HUB_PIN_CLASS });
+    } else {
+      returnLineRef.current?.setMap(null);
+      returnLineRef.current = null;
+      if (hubRef.current) hubRef.current.map = null;
+      hubRef.current = null;
+    }
+
+    // Same framing order as the OpenStreetMap canvases; the return is framed
+    // with the route so the hub is in view.
     const frame = (points, padding) => {
       const bounds = new lib.LatLngBounds();
       points.forEach((p) => bounds.extend(p));
       map.fitBounds(bounds, padding);
     };
-    if (hasRoute) frame(path, 40);
+    if (hasRoute) frame(hasReturn ? [...path, ...returnPath] : path, 40);
     else if (stopList.length > 0) frame([{ lat, lng }, ...stopList.map((s) => ({ lat: s.lat, lng: s.lng }))], 56);
     else if (hasClinic) frame([{ lat, lng }, { lat: clinicLat, lng: clinicLng }], 64);
     else {
       map.setCenter({ lat, lng });
       map.setZoom(15);
     }
-  }, [map, lib, lat, lng, clinicLat, clinicLng, cLat, cLng, geofenceRadiusM, routePolyline, stops, riderHtml, riderClass, clinicHtml, clinicClass]);
+  }, [map, lib, lat, lng, clinicLat, clinicLng, cLat, cLng, geofenceRadiusM, routePolyline, stops, riderHtml, riderClass, clinicHtml, clinicClass, returnPolyline, hubLat, hubLng, hubName]);
 
   // Remove everything drawn when the map goes away.
   useEffect(
     () => () => {
-      [riderRef.current, clinicRef.current, ...stopRefs.current].forEach((m) => {
+      [riderRef.current, clinicRef.current, hubRef.current, ...stopRefs.current].forEach((m) => {
         if (m) m.map = null;
       });
       circleRef.current?.setMap(null);
       lineRef.current?.setMap(null);
+      returnLineRef.current?.setMap(null);
     },
     []
   );

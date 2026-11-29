@@ -466,13 +466,13 @@ service cloud.firestore {
         // route & ETA" action. Dispatcher-only; set at generation, not by riders.
         'routeDistanceMeters', 'routeDurationSeconds', 'routeEtaText',
         'routeGeneratedAt', 'routePolyline', 'routeProvider', 'routeProfile',
-        'routeDestinationRevision',
+        'routeDestinationRevision', 'routeReturn',
         // Multi-stop motorcycle trip optimization — the
         // rider's whole-trip route + this order's place in it. Dispatcher-only;
         // set when the trip is optimized, never by riders.
         'tripId', 'tripStopCount', 'tripPolyline', 'tripDistanceMeters',
         'tripDurationSeconds', 'tripGeneratedAt', 'tripRouteProvider', 'tripRouteProfile',
-        'stopSequence', 'stopEtaSeconds', 'stopEtaText',
+        'stopSequence', 'stopEtaSeconds', 'stopEtaText', 'tripReturn',
         'startedAt',
         'status', 'statusUpdatedAt', 'statusUpdatedByEmail', 'statusUpdatedByUid',
         'updatedAt'
@@ -1158,7 +1158,7 @@ service cloud.firestore {
       return [
         'routeDistanceMeters', 'routeDurationSeconds', 'routeEtaText',
         'routeGeneratedAt', 'routePolyline', 'routeProvider', 'routeProfile',
-        'routeDestinationRevision', 'updatedAt'
+        'routeDestinationRevision', 'routeReturn', 'updatedAt'
       ];
     }
     // `routeGeneratedAt` must actually change, so this cannot be used as a
@@ -1181,7 +1181,7 @@ service cloud.firestore {
       return [
         'tripId', 'tripStopCount', 'tripPolyline', 'tripDistanceMeters',
         'tripDurationSeconds', 'tripGeneratedAt', 'tripRouteProvider', 'tripRouteProfile',
-        'stopSequence', 'stopEtaSeconds', 'stopEtaText',
+        'stopSequence', 'stopEtaSeconds', 'stopEtaText', 'tripReturn',
         'routeProvider', 'updatedAt'
       ];
     }

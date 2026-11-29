@@ -10,7 +10,8 @@
  *   2. the fewest minutes early/late in total,
  *   3. the most slack before deadlines, up to DEADLINE_SLACK_MINUTES,
  *   4. the least waiting,
- *   5. the shortest total ride,
+ *   5. the shortest total ride, including the ride back to the hub when the
+ *      caller passes `hubReturnIndex` (riders return to 3MGS),
  *   6. the earliest departure.
  * Up to EXACT_ORDER_LIMIT stops every order is tried; above that a local search
  * is used and the result is marked as a best effort. A stop requested for
@@ -103,12 +104,26 @@ function better(a, b) {
   return false;
 }
 
+/**
+ * Minutes from the order's last stop back to the hub, counted in its ride
+ * (2026-11-28): riders return to 3MGS, so between orders that serve the
+ * requested arrivals equally well, the one that ends nearer the hub wins.
+ * 0 when no hub row is given. A return the matrix cannot reach costs a whole
+ * day, so it only ever loses a tie; it never makes an order unplannable.
+ */
+function returnRideMinutes(minutes, sequence, stops, hubReturnIndex) {
+  if (!Number.isInteger(hubReturnIndex) || sequence.length === 0) return 0;
+  const last = stops[sequence.at(-1)];
+  const value = minutes?.[last?.matrixIndex]?.[hubReturnIndex];
+  return Number.isInteger(value) && value >= 0 ? value : DAY_MINUTES;
+}
+
 /** The best score of one visiting order, or null when a leg is unreachable. */
-function scoreOrder(stops, minutes, sequence, { planDate, earliest, allowWaiting, slackMinutes = 0, fixedDeparture = null }) {
+function scoreOrder(stops, minutes, sequence, { planDate, earliest, allowWaiting, slackMinutes = 0, fixedDeparture = null, hubReturnIndex = null }) {
   const planStops = plannerStops(stops, minutes, sequence);
   if (planStops.some((s) => s.travelMinutes === null)) return null;
   const constraints = planStops.map((s) => constraintOf(s, planDate));
-  const ride = planStops.reduce((sum, s) => sum + s.travelMinutes, 0);
+  const ride = planStops.reduce((sum, s) => sum + s.travelMinutes, 0) + returnRideMinutes(minutes, sequence, stops, hubReturnIndex);
   let best = null;
   const departures = Number.isInteger(fixedDeparture) ? [fixedDeparture] : candidateDepartures(planStops, constraints, earliest, slackMinutes);
   for (const departure of departures) {
@@ -186,14 +201,14 @@ function localSearch(stops, minutes, opts) {
  * @param {number|null} [input.fixedDeparture]  the departure is decided (e.g. the rider is already riding: now)
  * @returns {{order: string[], exact: boolean, score: object} | null}  null when no order is fully reachable
  */
-export function suggestStopOrder({ stops, minutes, planDate, nowMinute = null, allowWaiting = false, slackMinutes = 0, fixedDeparture = null }) {
+export function suggestStopOrder({ stops, minutes, planDate, nowMinute = null, allowWaiting = false, slackMinutes = 0, fixedDeparture = null, hubReturnIndex = null }) {
   if (!Array.isArray(stops) || stops.length === 0) return null;
   // The last stop's service changes no arrival; every other one must be known.
   if (stops.some((s, i) => i < stops.length - 1 && readMinutes(s.serviceMinutes) === null)) {
     // Service times are per stop, not per position: require all of them.
     return null;
   }
-  const opts = { planDate, earliest: Number.isInteger(nowMinute) ? nowMinute : 0, allowWaiting, slackMinutes, fixedDeparture };
+  const opts = { planDate, earliest: Number.isInteger(nowMinute) ? nowMinute : 0, allowWaiting, slackMinutes, fixedDeparture, hubReturnIndex };
   if (stops.length <= EXACT_ORDER_LIMIT) {
     let best = null;
     let bestOrder = null;
