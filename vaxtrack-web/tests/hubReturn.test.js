@@ -70,3 +70,16 @@ test("every plan save routes the return, and a new route without one removes the
   assert.match(read("src/pages/admin/Deliveries.jsx"), /tripReturn: raw\.tripReturn \?\? null/);
   assert.doesNotMatch(read("src/pages/salesRep/SalesRepOrderTracking.jsx"), /tripReturn|routeReturn/);
 });
+
+test("a map torn down mid-load never blanks the page, and a re-created map draws the return again", () => {
+  // Google refusing the key tears its map down while it is still starting;
+  // an error from Google in that cleanup used to unmount the whole page.
+  const google = read("src/components/maps/GoogleRouteMap.jsx");
+  assert.match(google, /const detach = \(fn\) => \{\s*try \{\s*fn\(\);\s*\} catch \{/);
+  assert.match(google, /if \(m\) detach\(\(\) => \{ m\.map = null; \}\);/);
+  assert.match(google, /returnLineRef\.current = null;\s*hubRef\.current = null;/);
+  // OpenStreetMap canvases forget the old map's return layers with the map.
+  for (const page of ["src/components/LiveDeliveryMap.jsx", "src/pages/dispatcher/DispatcherGeofence.jsx"]) {
+    assert.match(read(page), /routeLineRef\.current = null;[\s\S]{0,200}returnRefs\.current = \{ line: null, pin: null \};/, page);
+  }
+});

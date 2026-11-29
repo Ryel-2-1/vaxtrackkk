@@ -387,6 +387,9 @@ function OsmRiderLocationMap({ lat, lng, clinicLat, clinicLng, geofenceRadiusM, 
         clinicMarkerRef.current = null;
         circleRef.current = null;
         routeLineRef.current = null;
+        // The return line and hub pin belonged to the removed map: forget
+        // them, or a re-created map would update them instead of drawing.
+        returnRefs.current = { line: null, pin: null };
         stopMarkersRef.current = [];
       }
     };

@@ -201,15 +201,30 @@ function GoogleRouteMap({
     }
   }, [map, lib, lat, lng, clinicLat, clinicLng, cLat, cLng, geofenceRadiusM, routePolyline, stops, riderHtml, riderClass, clinicHtml, clinicClass, returnPolyline, hubLat, hubLng, hubName]);
 
-  // Remove everything drawn when the map goes away.
+  // Remove everything drawn when the map goes away. Each removal is guarded:
+  // when Google refuses the key the map is torn down mid-initialisation and
+  // Google's own code can throw here ("reading 'getRootNode'"). An error in
+  // this cleanup used to unmount the whole page, leaving it blank instead of
+  // falling back to the OpenStreetMap canvas (2026-11-29).
   useEffect(
     () => () => {
+      const detach = (fn) => {
+        try {
+          fn();
+        } catch {
+          // The map is going away regardless; nothing to recover.
+        }
+      };
       [riderRef.current, clinicRef.current, hubRef.current, ...stopRefs.current].forEach((m) => {
-        if (m) m.map = null;
+        if (m) detach(() => { m.map = null; });
       });
-      circleRef.current?.setMap(null);
-      lineRef.current?.setMap(null);
-      returnLineRef.current?.setMap(null);
+      detach(() => circleRef.current?.setMap(null));
+      detach(() => lineRef.current?.setMap(null));
+      detach(() => returnLineRef.current?.setMap(null));
+      // Forget them, so a re-mounted map draws them again instead of moving
+      // detached ones.
+      returnLineRef.current = null;
+      hubRef.current = null;
     },
     []
   );
