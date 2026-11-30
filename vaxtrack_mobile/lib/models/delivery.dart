@@ -377,6 +377,11 @@ class Delivery {
   bool get isDelayed => status == 'delayed';
   bool get isCancelled => status == 'cancelled' || status == 'canceled';
   bool get isActive => !isDelivered && !isCancelled;
+
+  /// The order has been on the road: in transit, delayed, reported failed
+  /// (only reachable from in_transit/delayed), or delivered.
+  bool get hasLeftHub =>
+      isInTransit || isDelayed || status == 'delivery_failed' || isDelivered;
   bool get isUrgent => priority == 'Urgent' && !isDelivered;
 
   // What the assigned rider may do, derived from the shared lifecycle policy

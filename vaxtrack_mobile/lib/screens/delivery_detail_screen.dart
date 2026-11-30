@@ -933,15 +933,19 @@ class _DeliveryDetailScreenState extends State<DeliveryDetailScreen> {
             ..._timingRow(),
             _timelineEntry('Order Created', d.createdAt, true),
             _timelineEntry('Assigned', d.assignedAt, d.assignedAt != null),
+            // Delayed and Delivery Failed are only reachable from the road
+            // (in_transit / delayed), so both steps are done for them too;
+            // leaving them unticked made a Delayed delivery look as if it had
+            // never left the hub (2026-11-30).
             _timelineEntry(
               'Loading',
               d.startedAt,
-              d.isLoading || d.isInTransit || d.isDelivered,
+              d.isLoading || d.hasLeftHub,
             ),
             _timelineEntry(
               'In Transit',
               d.startedAt,
-              d.isInTransit || d.isDelivered,
+              d.hasLeftHub,
             ),
             _timelineEntry('Delivered', d.deliveredAt, d.isDelivered),
           ],

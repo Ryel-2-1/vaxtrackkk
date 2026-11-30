@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:vaxtrack_mobile/models/delivery.dart';
 
 /// The delivery detail screen must offer a Delayed delivery its actions.
 ///
@@ -36,6 +37,35 @@ void main() {
       source,
       matches(RegExp(
           r"if \(d\.canResumeTransit\)\s*_actionButton\(\s*'Resume Transit',[\s\S]*?_updateStatus\('in_transit'\)")),
+    );
+  });
+
+  test('the status timeline counts Delayed and failed deliveries as having left the hub', () {
+    Delivery withStatus(String status) => Delivery(
+          id: 'o1',
+          orderNumber: 'VT-1',
+          clinicName: 'C',
+          clinicAddress: 'A',
+          vaccineName: 'V',
+          quantity: 1,
+          unit: 'vials',
+          priority: 'Standard',
+          status: status,
+          statusLabel: status,
+          assignedRiderId: 'r1',
+        );
+    for (final s in ['in_transit', 'delayed', 'delivery_failed', 'delivered']) {
+      expect(withStatus(s).hasLeftHub, isTrue, reason: s);
+    }
+    for (final s in ['pending_dispatch', 'assigned', 'loading', 'cancelled']) {
+      expect(withStatus(s).hasLeftHub, isFalse, reason: s);
+    }
+    // The timeline ticks Loading and In Transit from that flag
+    // (a Delayed delivery showed both unticked, 2026-11-30).
+    expect(source, contains('d.isLoading || d.hasLeftHub'));
+    expect(
+      RegExp(r"'In Transit',\s*d\.startedAt,\s*d\.hasLeftHub").hasMatch(source),
+      isTrue,
     );
   });
 }

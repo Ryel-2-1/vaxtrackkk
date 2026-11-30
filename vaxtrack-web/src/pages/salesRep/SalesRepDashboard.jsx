@@ -93,7 +93,13 @@ function normalizeInventoryRow(raw) {
     status = "Out of stock";
     statusClass = "out";
     watch = true;
-  } else if (days <= 30 && days >= 0) {
+  } else if (days < 0) {
+    // Checked before "Low stock": an expired batch was shown as Low stock (or
+    // as Available and left off the list when it held more than 100 vials).
+    status = "Expired";
+    statusClass = "out";
+    watch = true;
+  } else if (days <= 30) {
     status = "Near expiry";
     statusClass = "expiry";
     watch = true;
