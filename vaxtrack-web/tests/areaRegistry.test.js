@@ -94,6 +94,9 @@ test("new clinic writes must reference the matching active area", () => {
   assert.match(rules, /data\.name == d\.area/);
   assert.match(
     rules,
-    /match \/clinics\/\{id\}[\s\S]*?allow create: if isAdmin\(\) && validActiveClinicArea\(\);/
+    /match \/clinics\/\{id\}[\s\S]*?allow create: if isAdmin\(\) && validActiveClinicArea\(\) && clinicCreateRadiusOk\(\);/
   );
+  // A new or changed clinic radius must meet the 300 m entry minimum (2026-11-29).
+  assert.match(rules, /function minEnteredRadiusM\(\) \{ return 300; \}/);
+  assert.match(rules, /match \/clinics\/\{id\}[\s\S]*?allow update: if isAdmin\(\)[\s\S]*?&& changedRadiusOk\(\);/);
 });

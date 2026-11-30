@@ -181,6 +181,7 @@ service cloud.firestore {
     function validNewDoctorHome(doctorId, addressId) {
       return addressId == 'home'
         && validDoctorHomeData()
+        && enteredRadiusOk(request.resource.data)
         && request.resource.data.active == true
         && request.resource.data.createdAt == request.time
         && request.resource.data.updatedAt == request.time
@@ -199,6 +200,7 @@ service cloud.firestore {
           'geofenceRadiusM'
         ])
         && validDoctorHomeData()
+        && changedRadiusOk()
         && request.resource.data.updatedAt == request.time
         && activeDoctorHomeRelationships(doctorId);
     }
@@ -1322,11 +1324,40 @@ service cloud.firestore {
       ];
     }
 
-    // Radius bounds — must stay identical to MIN/MAX_GEOFENCE_RADIUS_M and
-    // DEFAULT_GEOFENCE_RADIUS_M in src/services/clinicLocation.js.
+    // Radius bounds — must stay identical to STORED_MIN_GEOFENCE_RADIUS_M,
+    // MIN_GEOFENCE_RADIUS_M, MAX_GEOFENCE_RADIUS_M and DEFAULT_GEOFENCE_RADIUS_M
+    // in src/services/clinicLocation.js.
+    //
+    // minRadiusM() is the floor for a SAVED radius: clinics and orders saved
+    // before 2026-11-29 can hold 50–299 m and must stay readable/orderable.
+    // minEnteredRadiusM() is what an Admin may newly SET — applied only when a
+    // document is created or its radius changes (enteredRadiusOk below).
     function minRadiusM() { return 50; }
+    function minEnteredRadiusM() { return 300; }
     function maxRadiusM() { return 1000; }
     function defaultRadiusM() { return 300; }
+
+    function enteredRadiusOk(d) {
+      return d.geofenceRadiusM is int
+        && d.geofenceRadiusM >= minEnteredRadiusM()
+        && d.geofenceRadiusM <= maxRadiusM();
+    }
+
+    // A clinic may omit its radius (it reads as the 300 m default); one it
+    // carries, on create, must meet the entry minimum.
+    function clinicCreateRadiusOk() {
+      return !('geofenceRadiusM' in request.resource.data)
+        || enteredRadiusOk(request.resource.data);
+    }
+
+    // An update that leaves the radius alone keeps an older 50–299 m value;
+    // one that sets or changes it must meet the entry minimum. Removing it
+    // falls back to the 300 m default, which is allowed.
+    function changedRadiusOk() {
+      return !changedKeys().hasAny(['geofenceRadiusM'])
+        || !('geofenceRadiusM' in request.resource.data)
+        || enteredRadiusOk(request.resource.data);
+    }
 
     // A clinic with no stored radius yields the validated default, matching
     // readClinicLocation(). A clinic whose stored radius is out of bounds fails
@@ -2108,14 +2139,16 @@ service cloud.firestore {
     }
     match /clinics/{id} {
       allow read: if isApprovedUser();
-      allow create: if isAdmin() && validActiveClinicArea();
+      allow create: if isAdmin() && validActiveClinicArea() && clinicCreateRadiusOk();
       // Existing clinics predate `areaId`, so ordinary edits remain available;
       // every new or changed area relationship must point to active master data.
+      // A new or changed arrival radius must be at least 300 m (2026-11-29).
       allow update: if isAdmin()
         && (
           !changedKeys().hasAny(['areaId', 'area'])
           || validActiveClinicArea()
-        );
+        )
+        && changedRadiusOk();
       allow delete: if isAdmin();
     }
 

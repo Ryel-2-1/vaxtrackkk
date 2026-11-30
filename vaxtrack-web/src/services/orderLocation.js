@@ -1,6 +1,6 @@
 import {
   MAX_GEOFENCE_RADIUS_M,
-  MIN_GEOFENCE_RADIUS_M,
+  STORED_MIN_GEOFENCE_RADIUS_M,
   readClinicLocation,
   // Explicit .js extension: this module is exercised by `node --test` directly
   // (no bundler in that path), and Node's ESM resolver does not guess it.
@@ -114,7 +114,7 @@ export function buildClinicLocationSnapshot(clinicDocId, clinicRecord = {}) {
   const radiusOk =
     !suppliedRadius ||
     (storedRadius !== null &&
-      storedRadius >= MIN_GEOFENCE_RADIUS_M &&
+      storedRadius >= STORED_MIN_GEOFENCE_RADIUS_M &&
       storedRadius <= MAX_GEOFENCE_RADIUS_M);
 
   // `readClinicLocation` never reports verified without in-range coordinates,
