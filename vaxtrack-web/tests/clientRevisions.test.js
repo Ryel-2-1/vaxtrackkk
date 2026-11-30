@@ -209,3 +209,10 @@ test("Med Rep order tracking labels the batch with the batch ID, not the SKU", (
   // "Batch: VTSEED-SKU-01" showed the product SKU under a Batch label (2026-11-30).
   assert.match(read("src/pages/salesRep/SalesRepOrderTracking.jsx"), /batch: item\.batchId \|\| item\.sku \|\| "—",/);
 });
+
+test("saving a price never reports its own write as a change made in another session", () => {
+  // updateStockPrice is a direct client write; Firestore echoes it to the live
+  // row before the server confirms, so the stale check must pause while saving.
+  const inv = read("src/pages/admin/Inventory.jsx");
+  assert.match(inv, /const priceStale = pricingLive && !savingPrice \? staleFields\(/);
+});
