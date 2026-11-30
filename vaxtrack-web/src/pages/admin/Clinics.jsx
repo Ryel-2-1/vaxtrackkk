@@ -22,7 +22,7 @@ import {
   readClinicLocation,
   validateClinicLocation,
   validateEntranceDetails,
-  MIN_GEOFENCE_RADIUS_M,
+  STORED_MIN_GEOFENCE_RADIUS_M,
   MAX_GEOFENCE_RADIUS_M,
 } from "../../services/clinicService";
 import {
@@ -103,7 +103,7 @@ function normalizeClinic(raw) {
   const storedRadiusIsValid =
     !Object.prototype.hasOwnProperty.call(raw, "geofenceRadiusM") ||
     (Number.isInteger(raw.geofenceRadiusM) &&
-      raw.geofenceRadiusM >= MIN_GEOFENCE_RADIUS_M &&
+      raw.geofenceRadiusM >= STORED_MIN_GEOFENCE_RADIUS_M &&
       raw.geofenceRadiusM <= MAX_GEOFENCE_RADIUS_M);
   return {
     id: raw.clinicId || raw.id || "—",
@@ -142,7 +142,7 @@ function normalizeClinic(raw) {
     destinationLocationValid:
       Number.isFinite(raw.latitude) &&
       Number.isFinite(raw.longitude) &&
-      validateClinicLocation(raw).ok &&
+      validateClinicLocation(raw, { minRadiusM: STORED_MIN_GEOFENCE_RADIUS_M }).ok &&
       storedRadiusIsValid,
   };
 }

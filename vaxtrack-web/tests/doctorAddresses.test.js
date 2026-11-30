@@ -159,7 +159,12 @@ test("clinic and Home writes re-read their active master relationships", () => {
   assert.match(service, /transaction\.get\(clinicRef\)/);
   assert.match(service, /transaction\.get\(areaRef\)/);
   assert.match(service, /clinic\.locationVerified !== true/);
-  assert.match(service, /validateClinicLocation\(clinic\)/);
+  // A saved clinic is checked against the saved-radius floor (older clinics
+  // may hold 50–299 m), not the 300 m entry minimum.
+  assert.match(
+    service,
+    /validateClinicLocation\(clinic, \{\s*minRadiusM: STORED_MIN_GEOFENCE_RADIUS_M,?\s*\}\)/
+  );
   assert.match(service, /areaSnapshot\.data\(\)\.active !== true/);
 });
 

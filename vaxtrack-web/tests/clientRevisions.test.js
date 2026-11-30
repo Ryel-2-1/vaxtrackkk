@@ -193,3 +193,19 @@ test("a new arrival radius starts at 300 m and the mouse wheel cannot change it"
   }
   assert.match(read("src/pages/admin/ClinicLocationSection.jsx"), /onWheel=\{\(e\) => e\.currentTarget\.blur\(\)\}/);
 });
+
+test("the Med Rep's Stock to watch labels an expired batch Expired, not Low stock", () => {
+  // The order of checks skipped "already expired", so an expired batch read
+  // as Low stock — or as Available, off the list, above 100 vials (2026-11-30).
+  const page = read("src/pages/salesRep/SalesRepDashboard.jsx");
+  const expired = page.indexOf('status = "Expired"');
+  assert.ok(expired > 0, "an Expired status exists");
+  assert.ok(expired < page.indexOf('status = "Near expiry"'), "expired is checked before near expiry");
+  assert.ok(expired < page.indexOf('status = "Low stock"'), "expired is checked before low stock");
+  assert.match(page, /\} else if \(days < 0\) \{/);
+});
+
+test("Med Rep order tracking labels the batch with the batch ID, not the SKU", () => {
+  // "Batch: VTSEED-SKU-01" showed the product SKU under a Batch label (2026-11-30).
+  assert.match(read("src/pages/salesRep/SalesRepOrderTracking.jsx"), /batch: item\.batchId \|\| item\.sku \|\| "—",/);
+});

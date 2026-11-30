@@ -167,6 +167,11 @@ const HOME_ADDRESS_ID = "home";
 // Rider access notes for a clinic entrance (clinics.accessNotes); web mirror: src/services/clinicLocation.js.
 const MAX_ACCESS_NOTES_LENGTH = 300;
 const DEFAULT_GEOFENCE_RADIUS_M = 300;
+// The floor for a SAVED radius (web STORED_MIN_GEOFENCE_RADIUS_M). Functions
+// only read radii an Admin already saved, and clinics saved before 2026-11-29
+// may hold 50–299 m — keep 50 here so they stay deliverable. The 300 m entry
+// minimum is enforced where Admins write: firestore.rules
+// (minEnteredRadiusM) and src/services/clinicLocation.js.
 const MIN_GEOFENCE_RADIUS_M = 50;
 const MAX_GEOFENCE_RADIUS_M = 1000;
 

@@ -13,7 +13,7 @@ import {
   DEFAULT_GEOFENCE_RADIUS_M,
   MAX_ACCESS_NOTES_LENGTH,
   MAX_GEOFENCE_RADIUS_M,
-  MIN_GEOFENCE_RADIUS_M,
+  STORED_MIN_GEOFENCE_RADIUS_M,
   validateClinicLocation,
 } from "./clinicLocation.js";
 
@@ -50,7 +50,7 @@ export function orderArrival(order) {
 export function arrivalGeofence(order) {
   const { lat, lng, radius } = orderArrival(order);
   if (typeof lat !== "number" || typeof lng !== "number" || !Number.isFinite(lat) || !Number.isFinite(lng)) return null;
-  const ownRadius = Number.isInteger(radius) && radius >= MIN_GEOFENCE_RADIUS_M && radius <= MAX_GEOFENCE_RADIUS_M;
+  const ownRadius = Number.isInteger(radius) && radius >= STORED_MIN_GEOFENCE_RADIUS_M && radius <= MAX_GEOFENCE_RADIUS_M;
   return { latLng: [lat, lng], radiusM: ownRadius ? radius : DEFAULT_GEOFENCE_RADIUS_M, defaultRadius: !ownRadius };
 }
 
@@ -80,7 +80,7 @@ export function clinicPinDrift(order, clinic) {
   if (!order || !clinic || typeof order.clinicDocId !== "string" || order.clinicDocId !== clinic.id) return null;
   if (order.destinationType && order.destinationType !== "clinic") return null;
   if (clinic.locationVerified !== true) return null;
-  const location = validateClinicLocation(clinic);
+  const location = validateClinicLocation(clinic, { minRadiusM: STORED_MIN_GEOFENCE_RADIUS_M });
   if (!location.ok) return null;
   const saved = orderArrival(order);
   const changes = [];

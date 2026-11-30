@@ -12,6 +12,8 @@ export const ORDER_ROUTE_FIELDS = Object.freeze([
   "routeProvider",
   "routeProfile",
   "routeDestinationRevision",
+  // The ride from the destination back to the hub (2026-11-28).
+  "routeReturn",
 ]);
 
 export const TRIP_ROUTE_FIELDS = Object.freeze([
@@ -26,6 +28,8 @@ export const TRIP_ROUTE_FIELDS = Object.freeze([
   "stopSequence",
   "stopEtaSeconds",
   "stopEtaText",
+  // The ride from the last stop back to the hub (2026-11-28).
+  "tripReturn",
 ]);
 
 export const ALL_ROUTE_FIELDS = Object.freeze([...ORDER_ROUTE_FIELDS, ...TRIP_ROUTE_FIELDS]);

@@ -546,9 +546,11 @@ class _DeliveryDetailScreenState extends State<DeliveryDetailScreen> {
             const SizedBox(height: 12),
             DeliveredEvidenceCard(delivery: d),
           ],
-          if (!d.isDelivered &&
-              d.status != 'delayed' &&
-              d.status != 'cancelled') ...[
+          // Delayed is NOT excluded: its actions (Resume Transit, Report
+          // Delivery Failure) live in _actionButtons, and a Delayed delivery
+          // can only be completed after the rider resumes it. Excluding it
+          // left Delayed riders with no way forward (fixed 2026-11-29).
+          if (!d.isDelivered && d.status != 'cancelled') ...[
             const SizedBox(height: 16),
             _actionButtons(),
           ],
@@ -931,15 +933,19 @@ class _DeliveryDetailScreenState extends State<DeliveryDetailScreen> {
             ..._timingRow(),
             _timelineEntry('Order Created', d.createdAt, true),
             _timelineEntry('Assigned', d.assignedAt, d.assignedAt != null),
+            // Delayed and Delivery Failed are only reachable from the road
+            // (in_transit / delayed), so both steps are done for them too;
+            // leaving them unticked made a Delayed delivery look as if it had
+            // never left the hub (2026-11-30).
             _timelineEntry(
               'Loading',
               d.startedAt,
-              d.isLoading || d.isInTransit || d.isDelivered,
+              d.isLoading || d.hasLeftHub,
             ),
             _timelineEntry(
               'In Transit',
               d.startedAt,
-              d.isInTransit || d.isDelivered,
+              d.hasLeftHub,
             ),
             _timelineEntry('Delivered', d.deliveredAt, d.isDelivered),
           ],

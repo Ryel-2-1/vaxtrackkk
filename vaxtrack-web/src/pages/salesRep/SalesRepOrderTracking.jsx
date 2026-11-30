@@ -152,7 +152,9 @@ function normalizeOrder(raw) {
   const items = Array.isArray(raw.items)
     ? raw.items.map((item) => ({
         name: item.name || "Unknown",
-        batch: item.sku || item.batchId || "—",
+        // Shown as "Batch:", so the batch comes first; the SKU is only a
+        // fallback for old orders saved without one (2026-11-30).
+        batch: item.batchId || item.sku || "—",
         qty: `${Number(item.quantity || 0).toLocaleString()} ${
           Number(item.quantity || 0) === 1 ? "vial" : "vials"
         }`,

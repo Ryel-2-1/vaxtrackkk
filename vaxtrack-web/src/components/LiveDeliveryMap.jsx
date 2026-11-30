@@ -26,6 +26,8 @@ import { useNow, useRiderLiveLocation } from "./useRiderLiveLocation";
 import "./LiveDeliveryMap.css";
 import GoogleRouteMap from "./maps/GoogleRouteMap";
 import useMapProvider from "./maps/useMapProvider";
+import { hubReturnOf, hubReturnText } from "./maps/hubReturn";
+import { syncLeafletHubReturn } from "./maps/leafletHubReturn";
 
 /**
  * Read-only live delivery map, shared by Admin (Deliveries drawer) and Sales Rep
@@ -128,18 +130,20 @@ function MapCanvas(props) {
       stops={googleStops}
       riderMarker={RIDER_MARKER}
       clinicMarker={Number.isFinite(stopLabel) ? numberedMarker(stopLabel) : CLINIC_MARKER}
+      returnRoute={props.returnRoute}
       onUnavailable={onUnavailable}
     />
   );
 }
 
-function OsmMapCanvas({ lat, lng, clinicLat, clinicLng, geofenceRadiusM, routePolyline, stopLabel, stops = [] }) {
+function OsmMapCanvas({ lat, lng, clinicLat, clinicLng, geofenceRadiusM, routePolyline, stopLabel, stops = [], returnRoute = null }) {
   const containerRef = useRef(null);
   const mapRef = useRef(null);
   const markerRef = useRef(null);
   const clinicMarkerRef = useRef(null);
   const circleRef = useRef(null);
   const routeLineRef = useRef(null);
+  const returnRefs = useRef({ line: null, pin: null });
   const stopMarkersRef = useRef([]);
 
   const hasClinic = Number.isFinite(clinicLat) && Number.isFinite(clinicLng);
@@ -236,10 +240,11 @@ function OsmMapCanvas({ lat, lng, clinicLat, clinicLng, geofenceRadiusM, routePo
       routeLineRef.current.remove();
       routeLineRef.current = null;
     }
+    const returnPoints = syncLeafletHubReturn(map, returnRefs.current, returnRoute);
 
     const fit = () => {
       if (hasRoute) {
-        map.fitBounds(L.latLngBounds(routePoints).pad(0.2), { animate: false });
+        map.fitBounds(L.latLngBounds([...routePoints, ...returnPoints]).pad(0.2), { animate: false });
       } else if (hasStops) {
         map.fitBounds(
           L.latLngBounds([[lat, lng], ...stops.map((s) => [s.lat, s.lng])]).pad(0.3),
@@ -261,7 +266,7 @@ function OsmMapCanvas({ lat, lng, clinicLat, clinicLng, geofenceRadiusM, routePo
       fit();
     }, 50);
     return () => clearTimeout(timer);
-  }, [lat, lng, clinicLat, clinicLng, geofenceRadiusM, hasClinic, routePolyline, stopLabel, hasStops, stops]);
+  }, [lat, lng, clinicLat, clinicLng, geofenceRadiusM, hasClinic, routePolyline, stopLabel, hasStops, stops, returnRoute]);
 
   useEffect(() => {
     const onResize = () => mapRef.current && mapRef.current.invalidateSize();
@@ -286,6 +291,9 @@ function OsmMapCanvas({ lat, lng, clinicLat, clinicLng, geofenceRadiusM, routePo
         clinicMarkerRef.current = null;
         circleRef.current = null;
         routeLineRef.current = null;
+        // The return line and hub pin belonged to the removed map: forget
+        // them, or a re-created map would update them instead of drawing.
+        returnRefs.current = { line: null, pin: null };
         stopMarkersRef.current = [];
       }
     };
@@ -372,6 +380,8 @@ function LiveDeliveryMap({ order, tripStops = NO_STOPS, showDeviation = false })
 
   const hasRoute =
     typeof order?.routePolyline === "string" && order.routePolyline.length > 0;
+  // The saved ride back to the hub; only orders that carry it (Admin) draw it.
+  const returnRoute = hubReturnOf(order, hasTrip);
   const dispatchEta = dispatchArrivalTime(order);
   const savedEta = (hasTrip ? order.stopEtaText : savedOrderRouteEta(order)) || "—";
 
@@ -386,6 +396,7 @@ function LiveDeliveryMap({ order, tripStops = NO_STOPS, showDeviation = false })
         routePolyline={hasTrip ? order.tripPolyline : order?.routePolyline}
         stopLabel={hasTrip ? order.stopSequence : undefined}
         stops={hasTrip ? tripStops : NO_STOPS}
+        returnRoute={returnRoute}
       />
 
       <div className="ldm-info">
@@ -411,6 +422,7 @@ function LiveDeliveryMap({ order, tripStops = NO_STOPS, showDeviation = false })
         )}
 
         {(hasTrip || hasRoute) && <p className="ldm-muted">{savedRouteDescription(order, hasTrip)}</p>}
+        {returnRoute && <p className="ldm-muted tnum">{hubReturnText(returnRoute)}</p>}
         {hasTrip ? (
           <div className="ldm-route">
             <span>

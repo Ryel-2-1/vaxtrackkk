@@ -71,6 +71,30 @@ test("with no time requests the shortest ride wins", () => {
   assert.equal(r.score.ride, 25);
 });
 
+test("the ride back to the hub counts: the trip ends nearer 3MGS when times allow", () => {
+  // hub=0, A=1 (near the hub), B=2 (far). Hub→A→B is shorter outbound
+  // (20 vs 22 min) but leaves a 30 min ride home; ending at A costs 10.
+  const far = [
+    [0, 10, 12],
+    [10, 0, 10],
+    [30, 10, 0],
+  ];
+  const stops = [stop("A", 1), stop("B", 2)];
+  const oneWay = suggestStopOrder({ stops, minutes: far, planDate: DAY, nowMinute: 8 * 60 });
+  assert.deepEqual(oneWay.order, ["A", "B"], "without a hub row the return is not known");
+  const home = suggestStopOrder({ stops, minutes: far, planDate: DAY, nowMinute: 8 * 60, hubReturnIndex: 0 });
+  assert.deepEqual(home.order, ["B", "A"]);
+  assert.equal(home.score.ride, 32, "22 outbound + 10 back");
+  // A requested time still outranks the ride home.
+  const timed = suggestStopOrder({ stops: [stop("A", 1, before("08:15")), stop("B", 2)], minutes: far, planDate: DAY, nowMinute: 8 * 60, hubReturnIndex: 0 });
+  assert.deepEqual(timed.order, ["A", "B"]);
+  // A return the matrix cannot reach never makes the trip unplannable.
+  const noWayBack = far.map((row) => [...row]);
+  noWayBack[1][0] = null;
+  noWayBack[2][0] = null;
+  assert.ok(suggestStopOrder({ stops, minutes: noWayBack, planDate: DAY, nowMinute: 8 * 60, hubReturnIndex: 0 }));
+});
+
 test("when no order meets every request, the least-late order is chosen — never reported as met", () => {
   // Both want to be first thing; only one can.
   const stops = [stop("A", 1, before("08:15")), stop("B", 2, before("08:15"))];

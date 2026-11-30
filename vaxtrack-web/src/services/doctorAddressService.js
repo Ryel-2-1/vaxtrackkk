@@ -8,7 +8,7 @@ import {
 import { db } from "../firebase";
 import {
   MAX_GEOFENCE_RADIUS_M,
-  MIN_GEOFENCE_RADIUS_M,
+  STORED_MIN_GEOFENCE_RADIUS_M,
   validateClinicLocation,
 } from "./clinicLocation";
 import {
@@ -117,13 +117,15 @@ async function readActiveClinicRelationships(transaction, doctorId, clinicDocId)
   }
 
   const clinic = clinicSnapshot.data();
-  const locationCheck = validateClinicLocation(clinic);
+  const locationCheck = validateClinicLocation(clinic, {
+    minRadiusM: STORED_MIN_GEOFENCE_RADIUS_M,
+  });
   const coordinatesStoredAsNumbers =
     Number.isFinite(clinic.latitude) && Number.isFinite(clinic.longitude);
   const radiusIsUsable =
     !Object.prototype.hasOwnProperty.call(clinic, "geofenceRadiusM") ||
     (Number.isInteger(clinic.geofenceRadiusM) &&
-      clinic.geofenceRadiusM >= MIN_GEOFENCE_RADIUS_M &&
+      clinic.geofenceRadiusM >= STORED_MIN_GEOFENCE_RADIUS_M &&
       clinic.geofenceRadiusM <= MAX_GEOFENCE_RADIUS_M);
   if (
     clinic.locationVerified !== true ||

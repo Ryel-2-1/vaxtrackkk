@@ -5,6 +5,8 @@ import { useRiderLiveLocation } from "../../components/useRiderLiveLocation";
 import { FRESHNESS, deviationDisplayState, deviationTextForFreshness, locationLatLng, locationTimeMs } from "../../services/riderTracking";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
+import { hubReturnOf, hubReturnText } from "../../components/maps/hubReturn";
+import { syncLeafletHubReturn } from "../../components/maps/leafletHubReturn";
 import GoogleRouteMap from "../../components/maps/GoogleRouteMap";
 import useMapProvider from "../../components/maps/useMapProvider";
 import {
@@ -25,6 +27,7 @@ import { friendlyErrorMessage, liveErrorMessage, logSafeError } from "../../serv
 import { saveOrderRoute, saveRiderTripRoute } from "../../services/orderService";
 import {
   decodePolyline,
+  fetchHubReturn,
   fetchRoute,
   formatDistance,
   formatDuration,
@@ -223,18 +226,20 @@ function RiderLocationMap(props) {
       stops={googleStops}
       riderMarker={GOOGLE_RIDER_MARKER}
       clinicMarker={GOOGLE_CLINIC_MARKER}
+      returnRoute={props.returnRoute}
       onUnavailable={onUnavailable}
     />
   );
 }
 
-function OsmRiderLocationMap({ lat, lng, clinicLat, clinicLng, geofenceRadiusM, routePolyline, stops = [] }) {
+function OsmRiderLocationMap({ lat, lng, clinicLat, clinicLng, geofenceRadiusM, routePolyline, stops = [], returnRoute = null }) {
   const containerRef = useRef(null);
   const mapRef = useRef(null);
   const markerRef = useRef(null);
   const clinicMarkerRef = useRef(null);
   const circleRef = useRef(null);
   const routeLineRef = useRef(null);
+  const returnRefs = useRef({ line: null, pin: null });
   const stopMarkersRef = useRef([]);
 
   const hasClinic = Number.isFinite(clinicLat) && Number.isFinite(clinicLng);
@@ -318,11 +323,13 @@ function OsmRiderLocationMap({ lat, lng, clinicLat, clinicLng, geofenceRadiusM, 
       routeLineRef.current.remove();
       routeLineRef.current = null;
     }
+    const returnPoints = syncLeafletHubReturn(map, returnRefs.current, returnRoute);
 
     const fit = () => {
       if (hasRoute) {
-        // Fit the whole road route (spans rider -> stops along real roads).
-        map.fitBounds(L.latLngBounds(routePoints).pad(0.2), { animate: false });
+        // Fit the whole road route (spans rider -> stops along real roads),
+        // and the ride back to the hub when one is saved.
+        map.fitBounds(L.latLngBounds([...routePoints, ...returnPoints]).pad(0.2), { animate: false });
       } else if (hasStops) {
         // No route yet but multiple stops — frame the rider and every stop.
         map.fitBounds(
@@ -349,7 +356,7 @@ function OsmRiderLocationMap({ lat, lng, clinicLat, clinicLng, geofenceRadiusM, 
       fit();
     }, 50);
     return () => clearTimeout(timer);
-  }, [lat, lng, clinicLat, clinicLng, geofenceRadiusM, hasClinic, routePolyline, hasStops, stops]);
+  }, [lat, lng, clinicLat, clinicLng, geofenceRadiusM, hasClinic, routePolyline, hasStops, stops, returnRoute]);
 
   // Re-measure on viewport resize so the responsive height breakpoints
   // (480 / 390 / 320px) don't leave the map with stale dimensions (gray
@@ -380,6 +387,9 @@ function OsmRiderLocationMap({ lat, lng, clinicLat, clinicLng, geofenceRadiusM, 
         clinicMarkerRef.current = null;
         circleRef.current = null;
         routeLineRef.current = null;
+        // The return line and hub pin belonged to the removed map: forget
+        // them, or a re-created map would update them instead of drawing.
+        returnRefs.current = { line: null, pin: null };
         stopMarkersRef.current = [];
       }
     };
@@ -639,7 +649,10 @@ function DispatcherGeofence() {
       if (!result || !result.etas) {
         throw new Error("No reachable visiting order for these stops.");
       }
-      await saveRiderTripRoute({ ...result.route, stops: result.etas });
+      // The ride from the last stop back to the hub, for the map's return
+      // line. Best effort: none never blocks saving the re-plan.
+      const returnRoute = await fetchHubReturn(byId.get(result.order.at(-1))?.latLng, routing.hub);
+      await saveRiderTripRoute({ ...result.route, stops: result.etas, returnRoute });
       const missed = result.plan.stops.filter((r) => r.outcome !== "ok").length;
       setTripNotice({
         riderId,
@@ -682,7 +695,8 @@ function DispatcherGeofence() {
     try {
       const route = await fetchRoute(riderLL, clinicLL);
       const etaText = formatEta(new Date(), route.durationSeconds);
-      await saveOrderRoute(orderId, { ...route, etaText }, selected.destinationRevision ?? 0);
+      const returnRoute = await fetchHubReturn(clinicLL, routing.hub);
+      await saveOrderRoute(orderId, { ...route, etaText, returnRoute }, selected.destinationRevision ?? 0);
       // The subscribeActiveTripDeliveries snapshot refreshes `selected` with the new
       // route fields, redrawing the polyline + metrics automatically.
     } catch (err) {
@@ -830,8 +844,12 @@ function DispatcherGeofence() {
                     clinicLng={hasTrip ? undefined : clinicLL ? clinicLL[1] : undefined}
                     geofenceRadiusM={arrival?.radiusM}
                     routePolyline={hasTrip ? selected.tripPolyline : selected.routePolyline}
+                    returnRoute={hubReturnOf(selected, hasTrip)}
                     stops={hasTrip ? tripStopMarkers : NO_STOPS}
                   />
+                  {hubReturnOf(selected, hasTrip) && (
+                    <p className="geo3-live-map-note tnum">{hubReturnText(hubReturnOf(selected, hasTrip))}</p>
+                  )}
                   {hasTrip && <InfoHint>Stop markers: ✓ Delivered · P Proof recorded · ➜ Navigation target. The Rider’s position is the separate GPS dot.</InfoHint>}
                   {geofence ? (
                     <InfoHint>

@@ -10,6 +10,7 @@ import {
   DEFAULT_GEOFENCE_RADIUS_M,
   MAX_GEOFENCE_RADIUS_M,
   MIN_GEOFENCE_RADIUS_M,
+  STORED_MIN_GEOFENCE_RADIUS_M,
   readClinicLocation,
   toFiniteNumber,
   validateClinicLocation,
@@ -106,10 +107,28 @@ test("radius 49.9 is REJECTED — range is checked before rounding", () => {
   assert.equal(result.value, null);
 });
 
-test("radius 50 is accepted (lower bound, inclusive)", () => {
-  const result = validateClinicLocation({ ...valid, geofenceRadiusM: 50 });
-  assert.equal(result.ok, true);
-  assert.equal(result.value.geofenceRadiusM, 50);
+test("an entered radius below 300 m is REJECTED (2026-11-29 minimum)", () => {
+  for (const below of [50, 150, 299, 299.9, "250"]) {
+    const result = validateClinicLocation({ ...valid, geofenceRadiusM: below });
+    assert.equal(result.ok, false, String(below));
+    assert.equal(result.value, null);
+    assert.match(result.errors.geofenceRadiusM, /between 300 and 1000/);
+  }
+});
+
+test("a SAVED radius of 50–299 m still validates against the saved-radius floor", () => {
+  // Clinics saved before the 300 m minimum must stay valid destinations.
+  const stored = { minRadiusM: STORED_MIN_GEOFENCE_RADIUS_M };
+  for (const radius of [50, 150, 299]) {
+    const result = validateClinicLocation({ ...valid, geofenceRadiusM: radius }, stored);
+    assert.equal(result.ok, true, String(radius));
+    assert.equal(result.value.geofenceRadiusM, radius);
+  }
+  assert.equal(validateClinicLocation({ ...valid, geofenceRadiusM: 49 }, stored).ok, false);
+});
+
+test("readClinicLocation keeps a saved 150 m radius instead of replacing it with 300", () => {
+  assert.equal(readClinicLocation({ ...valid, geofenceRadiusM: 150 }).geofenceRadiusM, 150);
 });
 
 test("radius 300 is accepted", () => {
@@ -156,9 +175,11 @@ test("an in-range decimal rounds to an integer AFTER validation", () => {
     301,
   );
   assert.equal(
-    validateClinicLocation({ ...valid, geofenceRadiusM: 50.4 }).value.geofenceRadiusM,
-    50,
+    validateClinicLocation({ ...valid, geofenceRadiusM: 300.4 }).value.geofenceRadiusM,
+    300,
   );
+  // Range before rounding at the new floor too: 299.6 does not round up into it.
+  assert.equal(validateClinicLocation({ ...valid, geofenceRadiusM: 299.6 }).ok, false);
   assert.equal(
     validateClinicLocation({ ...valid, geofenceRadiusM: "999.5" }).value.geofenceRadiusM,
     1000,
@@ -173,7 +194,8 @@ test("a rejected radius never produces a written value", () => {
 });
 
 test("bounds constants are the approved contract", () => {
-  assert.equal(MIN_GEOFENCE_RADIUS_M, 50);
+  assert.equal(MIN_GEOFENCE_RADIUS_M, 300);
+  assert.equal(STORED_MIN_GEOFENCE_RADIUS_M, 50);
   assert.equal(MAX_GEOFENCE_RADIUS_M, 1000);
   assert.equal(DEFAULT_GEOFENCE_RADIUS_M, 300);
 });
