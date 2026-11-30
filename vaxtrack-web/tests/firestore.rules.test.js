@@ -924,6 +924,28 @@ async function main() {
     }));
   });
 
+  await check("P13r dispatcher saves the ride back to the hub with a route or a trip; riders and Med Reps cannot", async () => {
+    const back = { polyline: "hub_return_line", distanceMeters: 5100, durationSeconds: 840, hubLat: 14.31, hubLng: 121.08, hubName: "Puremart Zapote" };
+    await assertSucceeds(updateDoc(doc(dispatcher, "orders", "ordRider1"), {
+      routePolyline: "single-with-return", routeGeneratedAt: "return-t",
+      routeDestinationRevision: 0, routeReturn: back, updatedAt: "return-t",
+    }));
+    await assertSucceeds(updateDoc(doc(dispatcher, "orders", "ordRider1"), {
+      tripPolyline: "trip-with-return", tripGeneratedAt: "trip-return-t",
+      tripReturn: back, updatedAt: "trip-return-t",
+    }));
+    // A return alone is not a route save (routeGeneratedAt / tripGeneratedAt must change).
+    await assertFails(updateDoc(doc(dispatcher, "orders", "ordRider1"), { routeReturn: back, updatedAt: "bare-t" }));
+    for (const actor of [rider, salesRep]) {
+      await assertFails(updateDoc(doc(actor, "orders", "ordRider1"), {
+        routePolyline: "forged", routeGeneratedAt: "forged-t", routeDestinationRevision: 0, routeReturn: back, updatedAt: "forged-t",
+      }));
+      await assertFails(updateDoc(doc(actor, "orders", "ordRider1"), {
+        tripGeneratedAt: "forged-trip-t", tripReturn: back, updatedAt: "forged-trip-t",
+      }));
+    }
+  });
+
   await check("P13m dispatcher saves separate motorcycle provenance for single and trip routes", async () => {
     await assertSucceeds(updateDoc(doc(dispatcher, "orders", "ordRider1"), {
       routePolyline: "motorcycle-single", routeGeneratedAt: "motorcycle-t",
@@ -1809,6 +1831,37 @@ async function main() {
     }));
   });
 
+  await check("NaddressHome3 a new or changed Home radius must be at least 300 m (2026-11-29)", async () => {
+    // Seed an older Home with 150 m to prove it stays editable when its
+    // radius is left alone, then refuse any change that sets it below 300.
+    const legacyDoctorRef = (db) =>
+      doc(db, "doctors", doctorId, "deliveryAddresses", "home");
+    await testEnv.withSecurityRulesDisabled((ctx) =>
+      updateDoc(legacyDoctorRef(ctx.firestore()), { geofenceRadiusM: 150 })
+    );
+    await assertSucceeds(updateDoc(homeAddressRef(admin), {
+      addressLine: "12 Mabini Street, Seed City",
+      updatedAt: serverTimestamp(),
+    }));
+    for (const below of [50, 299]) {
+      await assertFails(updateDoc(homeAddressRef(admin), {
+        geofenceRadiusM: below,
+        updatedAt: serverTimestamp(),
+      }), `radius ${below}`);
+    }
+    await assertSucceeds(updateDoc(homeAddressRef(admin), {
+      geofenceRadiusM: 300,
+      updatedAt: serverTimestamp(),
+    }));
+    // Creating Home below 300 m is refused. Remove it (rules off), try, then
+    // re-create it validly so the later Home cases still find one.
+    await testEnv.withSecurityRulesDisabled((ctx) =>
+      deleteDoc(legacyDoctorRef(ctx.firestore()))
+    );
+    await assertFails(setDoc(homeAddressRef(admin), { ...validHomeAddress, geofenceRadiusM: 299 }));
+    await assertSucceeds(setDoc(homeAddressRef(admin), validHomeAddress));
+  });
+
   await check("PaddressHome3 only Admin and Dispatcher read the private Home destination", async () => {
     for (const db of [admin, dispatcher]) {
       await assertSucceeds(getDoc(homeAddressRef(db)));
@@ -2128,6 +2181,33 @@ async function main() {
       areaId: "seed-area",
       area: "A different name",
     }));
+  });
+
+  await check("Nclin5 a new or changed clinic radius must be at least 300 m (2026-11-29)", async () => {
+    const validClinic = { name: "Radius Clinic", areaId: "seed-area", area: "Seed Area" };
+    // Create: omitted radius (reads as the 300 m default) or >= 300 only.
+    await assertSucceeds(setDoc(doc(admin, "clinics", "clRadiusNone"), validClinic));
+    await assertSucceeds(setDoc(doc(admin, "clinics", "clRadius300"), { ...validClinic, geofenceRadiusM: 300 }));
+    for (const bad of [50, 299, 1001, 300.5, "300"]) {
+      await assertFails(
+        setDoc(doc(admin, "clinics", "clRadiusBad"), { ...validClinic, geofenceRadiusM: bad }),
+        `create radius ${bad}`
+      );
+    }
+    // Update: a clinic saved with 150 m before the minimum. Editing other
+    // fields keeps it; setting a new radius needs >= 300.
+    await testEnv.withSecurityRulesDisabled((ctx) =>
+      setDoc(doc(ctx.firestore(), "clinics", "clLegacy150"), { ...validClinic, geofenceRadiusM: 150 })
+    );
+    await assertSucceeds(updateDoc(doc(admin, "clinics", "clLegacy150"), { phone: "09170000000" }));
+    for (const bad of [50, 200, 299]) {
+      await assertFails(
+        updateDoc(doc(admin, "clinics", "clLegacy150"), { geofenceRadiusM: bad }),
+        `update radius ${bad}`
+      );
+    }
+    await assertSucceeds(updateDoc(doc(admin, "clinics", "clRadius300"), { geofenceRadiusM: 450 }));
+    await assertSucceeds(updateDoc(doc(admin, "clinics", "clRadius300"), { geofenceRadiusM: deleteField() }));
   });
 
   // ================= Phase 02A — order clinic-location snapshot =================
@@ -5844,9 +5924,13 @@ async function main() {
       await setDoc(doc(f, "routeDeviationEvents", "sess_seed0001_e1_deviated"), { riderUid, type: "deviated" });
     });
 
+    // Each fix is captured 1 s after the previous one, and never more than 5 s
+    // behind real time: a qualifying fix must be written within 60 s of its
+    // capture, so a fixed start time made the confirmation tests fail whenever
+    // the run took longer than one fix per second (2026-11-28).
     let clock = Date.now() - 60 * 1000;
     const loc = (over = {}) => {
-      clock += 1000;
+      clock = Math.max(clock + 1000, Date.now() - 5000);
       return {
         riderUid, latitude: 14.6, longitude: 121.0, accuracyMeters: 8, headingDegrees: 90, speedMps: 4.2,
         capturedAt: Timestamp.fromMillis(clock), updatedAt: serverTimestamp(), trackingState: "active",

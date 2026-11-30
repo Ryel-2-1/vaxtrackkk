@@ -218,12 +218,12 @@ test("the planner UI saves only the trip route on 'Use this plan', and never reu
     "lucide-react", "react",
   ].sort());
   assert.match(ui, /import \{ saveOrderRoute, saveRiderTripRoute \} from "\.\.\/\.\.\/services\/orderService";/);
-  assert.match(ui, /import \{ fetchRoute, fetchTravelMatrix, routeThroughStops \} from "\.\.\/\.\.\/services\/routeService";/);
+  assert.match(ui, /import \{ fetchHubReturn, fetchRoute, fetchTravelMatrix, routeThroughStops \} from "\.\.\/\.\.\/services\/routeService";/);
   // One save helper: a trip for several stops, the order's own route for one.
   assert.equal((ui.match(/saveRiderTripRoute\(/g) || []).length, 1, "one trip save call site");
   assert.equal((ui.match(/saveOrderRoute\(/g) || []).length, 1, "one single-route save call site");
   assert.match(ui, /async function saveRoute\(ordered, plannedEtas, verifiedRoute\) \{/);
-  assert.match(ui, /await saveRiderTripRoute\(\{ \.\.\.route, stops: plannedEtas \}\);/);
+  assert.match(ui, /await saveRiderTripRoute\(\{ \.\.\.route, stops: plannedEtas, returnRoute \}\);/);
   assert.match(ui, /async function usePlan\(\) \{[\s\S]*?await saveRoute\(sequenced, etas\);/);
   // Plan trip saves on its own only when every requested arrival is met; otherwise it waits for "Save anyway".
   assert.match(ui, /const result = await planVerifiedTrip\(/);

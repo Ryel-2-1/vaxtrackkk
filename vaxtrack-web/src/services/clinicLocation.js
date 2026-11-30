@@ -15,7 +15,15 @@
 // the location update.
 
 export const DEFAULT_GEOFENCE_RADIUS_M = 300;
-export const MIN_GEOFENCE_RADIUS_M = 50;
+// The smallest arrival radius an Admin can ENTER (2026-11-29). Raised from
+// 50 m: a 50 m circle is tighter than a phone fix in a built-up street.
+export const MIN_GEOFENCE_RADIUS_M = 300;
+// The smallest radius a SAVED clinic, address or order may still carry.
+// Clinics saved before 2026-11-29 can hold 50–299 m, and the server
+// (functions/src/policy.js, deliveryGeofence.js) and firestore.rules still
+// accept those, so reads must too — otherwise those clinics would stop being
+// valid destinations. Editing one asks for at least MIN_GEOFENCE_RADIUS_M.
+export const STORED_MIN_GEOFENCE_RADIUS_M = 50;
 export const MAX_GEOFENCE_RADIUS_M = 1000;
 
 /**
@@ -51,8 +59,15 @@ export function toFiniteNumber(value) {
  *
  * An omitted/blank radius falls back to DEFAULT_GEOFENCE_RADIUS_M. Coordinates
  * have no default: a clinic without them stays without them.
+ *
+ * `minRadiusM` defaults to the entry minimum. Checks of an already SAVED
+ * record pass STORED_MIN_GEOFENCE_RADIUS_M so older, smaller radii still read
+ * as valid.
  */
-export function validateClinicLocation(input = {}) {
+export function validateClinicLocation(
+  input = {},
+  { minRadiusM = MIN_GEOFENCE_RADIUS_M } = {}
+) {
   const errors = {};
 
   const latitude = toFiniteNumber(input.latitude);
@@ -90,12 +105,12 @@ export function validateClinicLocation(input = {}) {
   if (radiusProvided) {
     const parsed = toFiniteNumber(rawRadius);
     if (parsed === null) {
-      errors.geofenceRadiusM = `Enter a radius between ${MIN_GEOFENCE_RADIUS_M} and ${MAX_GEOFENCE_RADIUS_M} metres.`;
+      errors.geofenceRadiusM = `Enter a radius between ${minRadiusM} and ${MAX_GEOFENCE_RADIUS_M} metres.`;
     } else if (
-      parsed < MIN_GEOFENCE_RADIUS_M ||
+      parsed < minRadiusM ||
       parsed > MAX_GEOFENCE_RADIUS_M
     ) {
-      errors.geofenceRadiusM = `Radius must be between ${MIN_GEOFENCE_RADIUS_M} and ${MAX_GEOFENCE_RADIUS_M} metres.`;
+      errors.geofenceRadiusM = `Radius must be between ${minRadiusM} and ${MAX_GEOFENCE_RADIUS_M} metres.`;
     } else {
       geofenceRadiusM = Math.round(parsed);
     }
@@ -136,7 +151,7 @@ export function readClinicLocation(clinic = {}) {
   const storedRadius = toFiniteNumber(clinic.geofenceRadiusM);
   const geofenceRadiusM =
     storedRadius !== null &&
-    storedRadius >= MIN_GEOFENCE_RADIUS_M &&
+    storedRadius >= STORED_MIN_GEOFENCE_RADIUS_M &&
     storedRadius <= MAX_GEOFENCE_RADIUS_M
       ? Math.round(storedRadius)
       : DEFAULT_GEOFENCE_RADIUS_M;

@@ -1,4 +1,7 @@
-import { validateClinicLocation } from "./clinicLocation.js";
+import {
+  STORED_MIN_GEOFENCE_RADIUS_M,
+  validateClinicLocation,
+} from "./clinicLocation.js";
 
 export const HOME_ADDRESS_ID = "home";
 export const MIN_HOME_ADDRESS_LENGTH = 5;
@@ -59,7 +62,10 @@ export function buildDoctorDestinationOptions(addresses = [], clinics = []) {
         ? destination.clinicDocId.trim()
         : "";
     const clinic = clinicById.get(clinicDocId);
-    const locationCheck = clinic ? validateClinicLocation(clinic) : null;
+    // A saved clinic: older ones may still carry a 50–299 m radius.
+    const locationCheck = clinic
+      ? validateClinicLocation(clinic, { minRadiusM: STORED_MIN_GEOFENCE_RADIUS_M })
+      : null;
     const name = cleanText(clinic?.name);
     const address = cleanText(clinic?.location);
     const areaId =

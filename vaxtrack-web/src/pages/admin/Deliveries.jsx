@@ -128,6 +128,9 @@ function normalizeDelivery(raw) {
     tripDurationSeconds: raw.tripDurationSeconds,
     stopSequence: raw.stopSequence,
     stopEtaText: raw.stopEtaText || "",
+    // The ride back to the hub, drawn dashed on the map (2026-11-28).
+    routeReturn: raw.routeReturn ?? null,
+    tripReturn: raw.tripReturn ?? null,
   };
 }
 
