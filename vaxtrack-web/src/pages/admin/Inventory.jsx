@@ -343,7 +343,11 @@ function Inventory() {
   // their own figure; a deleted batch blocks saving outright.
   const pricingLive = pricing ? inventory.find((i) => i.id === pricing.id) ?? null : null;
   const pricingGone = Boolean(pricing) && !loading && !loadError && !pricingLive;
-  const priceStale = pricingLive ? staleFields(pickFields(pricing, PRICE_KEYS), pickFields(pricingLive, PRICE_KEYS)) : [];
+  // Not while THIS dialog is saving: the price is a direct client write, and
+  // Firestore echoes it to the live row at once (before the server confirms),
+  // which would otherwise read as a change made in another session. A
+  // refused write is rolled back locally, so nothing stale is hidden by this.
+  const priceStale = pricingLive && !savingPrice ? staleFields(pickFields(pricing, PRICE_KEYS), pickFields(pricingLive, PRICE_KEYS)) : [];
   const priceBlocked = priceStale.length > 0 || pricingGone;
   const correctingLive = correcting ? inventory.find((i) => i.id === correcting.id) ?? null : null;
   const correctingGone = Boolean(correcting) && !loading && !loadError && !correctingLive;
