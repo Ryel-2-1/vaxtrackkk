@@ -546,9 +546,11 @@ class _DeliveryDetailScreenState extends State<DeliveryDetailScreen> {
             const SizedBox(height: 12),
             DeliveredEvidenceCard(delivery: d),
           ],
-          if (!d.isDelivered &&
-              d.status != 'delayed' &&
-              d.status != 'cancelled') ...[
+          // Delayed is NOT excluded: its actions (Resume Transit, Report
+          // Delivery Failure) live in _actionButtons, and a Delayed delivery
+          // can only be completed after the rider resumes it. Excluding it
+          // left Delayed riders with no way forward (fixed 2026-11-29).
+          if (!d.isDelivered && d.status != 'cancelled') ...[
             const SizedBox(height: 16),
             _actionButtons(),
           ],
