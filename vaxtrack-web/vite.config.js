@@ -39,11 +39,14 @@ const devCsp = [
 */
 const previewCsp = [
   "default-src 'self'",
-  "script-src 'self' https://www.gstatic.com https://apis.google.com https://accounts.google.com https://www.google.com/recaptcha/ https://maps.googleapis.com https://maps.gstatic.com",
+  // 'wasm-unsafe-eval' (WebAssembly only, not JS eval) and data: fetches are
+  // needed by Google's vector-map label worker; without them map labels fail
+  // to draw (2026-12-02).
+  "script-src 'self' 'wasm-unsafe-eval' https://www.gstatic.com https://apis.google.com https://accounts.google.com https://www.google.com/recaptcha/ https://maps.googleapis.com https://maps.gstatic.com",
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   "font-src 'self' https://fonts.gstatic.com data:",
   "img-src 'self' data: blob: https://lh3.googleusercontent.com https://www.gstatic.com https://tile.openstreetmap.org https://firebasestorage.googleapis.com https://maps.googleapis.com https://maps.gstatic.com",
-  "connect-src 'self' https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com https://accounts.google.com https://apis.google.com https://www.gstatic.com https://valhalla1.openstreetmap.de https://asia-southeast1-vaxtrack-staging.cloudfunctions.net https://asia-southeast1-vaxtrack-bef1b.cloudfunctions.net https://maps.googleapis.com https://places.googleapis.com https://mapsresources-pa.googleapis.com https://maps.gstatic.com https://content-firebaseappcheck.googleapis.com https://www.google.com/recaptcha/",
+  "connect-src 'self' data: https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com https://accounts.google.com https://apis.google.com https://www.gstatic.com https://valhalla1.openstreetmap.de https://asia-southeast1-vaxtrack-staging.cloudfunctions.net https://asia-southeast1-vaxtrack-bef1b.cloudfunctions.net https://maps.googleapis.com https://places.googleapis.com https://mapsresources-pa.googleapis.com https://maps.gstatic.com https://content-firebaseappcheck.googleapis.com https://www.google.com/recaptcha/",
   "frame-src 'self' https://accounts.google.com https://www.google.com/recaptcha/ https://recaptcha.google.com/recaptcha/",
   "frame-ancestors 'self'",
   "object-src 'none'",

@@ -4,8 +4,6 @@
    stylesheets (styles.css, Dispatcher.css, ...) cannot collide.
    ============================================================ */
 
-@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap");
-
 .sg-root {
   display: flex;
   min-height: 100vh;

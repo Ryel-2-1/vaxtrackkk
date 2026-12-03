@@ -436,11 +436,13 @@ test("the contract validator refuses fabricated or inconsistent documents", () =
 
 // ---------------------------------------------------------------- generator options
 
-test("22/23/24 · the generator's guards: production refused, staging-only outside the emulator, apply needs --confirm", async () => {
+test("22/23/24 · the generator's guards: production only with --production-approved, staging-only outside the emulator, apply needs --confirm", async () => {
   const { parseOptions, asOfInstant } = await import("../scripts/generateInventoryAnalytics.mjs");
   assert.throws(() => parseOptions([]), /--project is required/);
   assert.throws(() => parseOptions(["--project", "vaxtrack-bef1b"]), /production/);
-  assert.throws(() => parseOptions(["--project", "vaxtrack-bef1b"], { emulator: true }), /production/, "even in the emulator");
+  assert.throws(() => parseOptions(["--project", "vaxtrack-bef1b", "--production-approved"], { emulator: true }), /production/, "never in the emulator");
+  assert.equal(parseOptions(["--project", "vaxtrack-bef1b", "--production-approved"]).apply, false, "approved production is still a dry run by default");
+  assert.throws(() => parseOptions(["--project", "vaxtrack-bef1b", "--production-approved", "--apply"]), /--confirm/);
   assert.throws(() => parseOptions(["--project", "some-other"]), /only --project vaxtrack-staging/);
   const dry = parseOptions(["--project", "vaxtrack-staging"]);
   assert.deepEqual([dry.apply, dry.confirm], [false, null], "dry run by default");
@@ -450,6 +452,49 @@ test("22/23/24 · the generator's guards: production refused, staging-only outsi
   assert.equal(parseOptions(["--project", "demo-x"], { emulator: true }).project, "demo-x");
   assert.throws(() => parseOptions(["--project", "vaxtrack-staging", "--as-of", "10/09/2026"]), /--as-of/);
   assert.equal(asOfInstant("2026-10-09").toISOString(), "2026-10-09T04:00:00.000Z");
+});
+
+// ---------------------------------------------------------------- imported sales history
+
+const history = (id, over = {}) => ({ id, data: { vaccineId: "vacA", saleDate: "2026-09-29", quantity: 10, ...over } });
+
+test("sales history counts as demand by the same rules as delivered orders", () => {
+  const fromOrders = RUN.buildAnalyticsPlan(planInput());
+  const input = planInput();
+  const asHistory = RUN.buildAnalyticsPlan({
+    ...input,
+    orders: [],
+    salesHistory: input.orders.map((o) => history(o.id, { saleDate: o.data.requestedDeliveryDate, quantity: 70 })),
+  });
+  const pick30 = (p) => p.forecasts.filter((f) => f.data.horizonDays === 30).map((f) => [f.data.vaccineId, f.data.predictedDemandQuantity]);
+  assert.deepEqual(pick30(asHistory), pick30(fromOrders));
+  assert.equal(asHistory.run.inputCounts.salesHistoryRead, 10);
+  assert.equal(asHistory.run.inputCounts.linesCounted, 10);
+});
+
+test("sales history is never backordered; bad records are dropped with a warning", () => {
+  const d = A.extractDemand({
+    orders: A.salesHistoryDemandOrders([
+      history("ok"),
+      history("badDate", { saleDate: "2026-02-31" }),
+      history("badQty", { quantity: 2.5 }),
+      history("noProduct", { vaccineId: "unknown" }),
+    ]),
+    vaccines: CATALOG,
+  });
+  assert.deepEqual(d.lines.map((l) => [l.orderId, l.quantity, l.date]), [["salesHistory/ok", 10, "2026-09-29"]]);
+  assert.equal(d.counts.linesExcluded, 3);
+  const open = A.salesHistoryDemandOrders([history("h1")]);
+  const catalog = A.createProductCatalog({ vaccines: CATALOG, batchesById: new Map() });
+  assert.equal(A.backorderedByProduct(open, catalog).get("vacA") ?? 0, 0);
+});
+
+test("the run id covers sales history, and runs without history keep their id", () => {
+  const base = RUN.buildAnalyticsPlan(planInput()).runId;
+  assert.equal(RUN.buildAnalyticsPlan({ ...planInput(), salesHistory: [] }).runId, base);
+  const withHistory = RUN.buildAnalyticsPlan({ ...planInput(), salesHistory: [history("h1")] }).runId;
+  assert.notEqual(withHistory, base);
+  assert.notEqual(RUN.buildAnalyticsPlan({ ...planInput(), salesHistory: [history("h1", { quantity: 11 })] }).runId, withHistory);
 });
 
 // ---------------------------------------------------------------- hardening
