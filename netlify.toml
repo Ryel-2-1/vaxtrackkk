@@ -9,6 +9,65 @@
   command = "npm run build:${VAXTRACK_BUILD_MODE:-staging}"
   publish = "dist"
 
+# VCS folders and dotfiles are never app routes. Answer them with a
+# real 404 instead of the SPA fallback below, which would serve index.html
+# with 200 and make scanners report a "hidden file found". Must stay above
+# the catch-all: Netlify uses the first matching rule.
+[[redirects]]
+  from = "/.git"
+  to = "/404.html"
+  status = 404
+
+[[redirects]]
+  from = "/.git/*"
+  to = "/404.html"
+  status = 404
+
+[[redirects]]
+  from = "/.hg"
+  to = "/404.html"
+  status = 404
+
+[[redirects]]
+  from = "/.hg/*"
+  to = "/404.html"
+  status = 404
+
+[[redirects]]
+  from = "/.svn"
+  to = "/404.html"
+  status = 404
+
+[[redirects]]
+  from = "/.svn/*"
+  to = "/404.html"
+  status = 404
+
+[[redirects]]
+  from = "/.bzr"
+  to = "/404.html"
+  status = 404
+
+[[redirects]]
+  from = "/.bzr/*"
+  to = "/404.html"
+  status = 404
+
+[[redirects]]
+  from = "/.env"
+  to = "/404.html"
+  status = 404
+
+[[redirects]]
+  from = "/.DS_Store"
+  to = "/404.html"
+  status = 404
+
+[[redirects]]
+  from = "/.htaccess"
+  to = "/404.html"
+  status = 404
+
 # SPA fallback. status = 200 makes this a rewrite, not a redirect, so deep
 # links and refreshes (e.g. /admin/inventory) serve index.html and let React
 # Router resolve the route client-side. Static assets in dist/ are matched
