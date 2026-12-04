@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show MaxLengthEnforcement;
 import '../widgets/info_help.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:latlong2/latlong.dart';
@@ -307,38 +308,63 @@ class _DeliveryDetailScreenState extends State<DeliveryDetailScreen> {
     );
   }
 
+  /// Report a delay. Validated here before the dialog closes with the same
+  /// shared rule as Report Failure, the server and the Firestore rules — a
+  /// real description, not symbols, numbers or random letters, at most 500
+  /// characters — so both rider forms require the same thing.
   void _showDelayDialog() {
+    if (_updatingStatus) return;
     showDialog(
       context: context,
       builder: (ctx) {
         final controller = TextEditingController();
-        return AlertDialog(
-          title: const Text('Report Delay'),
-          content: TextField(
-            controller: controller,
-            decoration: const InputDecoration(
-              labelText: 'Reason for delay',
-              hintText: 'e.g., Clinic closed, traffic, address not found',
-            ),
-            maxLines: 3,
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: const Text('Cancel'),
-            ),
-            ElevatedButton(
-              onPressed: () {
-                _delayReason = controller.text;
-                Navigator.pop(ctx);
-                _updateStatus('delayed');
-              },
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.urgent,
+        String? error;
+        var submitted = false;
+
+        return StatefulBuilder(
+          builder: (ctx, setDialogState) => AlertDialog(
+            title: const Text('Report Delay'),
+            content: TextField(
+              controller: controller,
+              autofocus: true,
+              maxLines: 3,
+              maxLength: kMaxReasonLength,
+              maxLengthEnforcement: MaxLengthEnforcement.none,
+              decoration: InputDecoration(
+                labelText: 'Reason for delay',
+                hintText: 'e.g., Clinic closed, traffic, address not found',
+                errorText: error,
               ),
-              child: const Text('Submit'),
+              onChanged: (_) {
+                if (error != null) setDialogState(() => error = null);
+              },
             ),
-          ],
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: const Text('Cancel'),
+              ),
+              ElevatedButton(
+                onPressed: () {
+                  if (submitted) return;
+                  final checked = validateReason(controller.text,
+                      label: 'reason for the delay');
+                  if (!checked.valid) {
+                    setDialogState(() => error = checked.message);
+                    return;
+                  }
+                  submitted = true;
+                  _delayReason = checked.value;
+                  Navigator.pop(ctx);
+                  _updateStatus('delayed');
+                },
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.urgent,
+                ),
+                child: const Text('Submit'),
+              ),
+            ],
+          ),
         );
       },
     );
@@ -377,6 +403,7 @@ class _DeliveryDetailScreenState extends State<DeliveryDetailScreen> {
                   autofocus: true,
                   maxLines: 3,
                   maxLength: kMaxReasonLength,
+                  maxLengthEnforcement: MaxLengthEnforcement.none,
                   decoration: InputDecoration(
                     labelText: 'Why did it fail?',
                     hintText: 'e.g., Clinic permanently closed, recipient refused',

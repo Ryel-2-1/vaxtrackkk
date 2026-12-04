@@ -203,8 +203,46 @@ class ReasonResult {
   final String? message;
 }
 
-/// Present, meaningful once trimmed, and bounded — the same rule every reason
-/// field in this workflow uses, and the same one firestore.rules enforces.
+/// The shortest reason accepted once trimmed. Mirrors MIN_REASON_LENGTH in
+/// functions/src/policy.js, orderWorkflow.js and firestore.rules.
+const int kMinReasonLength = 4;
+
+final RegExp _letterRun = RegExp(r'\p{L}+', unicode: true);
+final RegExp _whitespace = RegExp(r'\s', unicode: true);
+final RegExp _vowel = RegExp(r'[aeiouy]', caseSensitive: false);
+
+/// Why a trimmed, non-empty reason is not a description, or null when it is.
+/// Identical to reasonProblem() in functions/src/policy.js and orderWorkflow.js:
+/// at least [kMinReasonLength] characters; at least 3 letters, making up at
+/// least a third of the non-space characters; a word of 2+ letters with a
+/// vowel; not one character repeated.
+String? reasonProblem(String trimmed) {
+  if (trimmed.length < kMinReasonLength) return 'reason-too-short';
+  final words = _letterRun.allMatches(trimmed).map((m) => m.group(0)!).toList();
+  final letters = words.fold<int>(0, (sum, w) => sum + w.length);
+  final nonSpace = trimmed.replaceAll(_whitespace, '');
+  if (letters < 3 || letters * 3 < nonSpace.length) return 'reason-not-descriptive';
+  // Accented vowels count: strip the accent the way NFD + [aeiouy] does on the web.
+  final hasWord = words.any((w) => w.length >= 2 && _vowel.hasMatch(_baseLetters(w)));
+  if (!hasWord) return 'reason-not-descriptive';
+  if (nonSpace.toLowerCase().split('').toSet().length < 2) return 'reason-not-descriptive';
+  return null;
+}
+
+String _baseLetters(String word) {
+  const accented = 'áàâäãåéèêëíìîïóòôöõúùûüýÿÁÀÂÄÃÅÉÈÊËÍÌÎÏÓÒÔÖÕÚÙÛÜÝŸ';
+  const plain = 'aaaaaaeeeeiiiiooooouuuuyyAAAAAAEEEEIIIIOOOOOUUUUYY';
+  final out = StringBuffer();
+  for (final ch in word.split('')) {
+    final i = accented.indexOf(ch);
+    out.write(i >= 0 ? plain[i] : ch);
+  }
+  return out.toString();
+}
+
+/// Present, a real description once trimmed, and bounded — the same rule
+/// every reason field in this workflow uses, and the one the server and
+/// firestore.rules enforce. Messages match the server's word for word.
 ReasonResult validateReason(Object? value, {String label = 'reason'}) {
   final trimmed = value is String ? value.trim() : '';
   if (trimmed.isEmpty) {
@@ -213,6 +251,14 @@ ReasonResult validateReason(Object? value, {String label = 'reason'}) {
   if (trimmed.length > kMaxReasonLength) {
     return ReasonResult.invalid('reason-too-long',
         'Please keep the $label under $kMaxReasonLength characters.');
+  }
+  final problem = reasonProblem(trimmed);
+  if (problem != null) {
+    return ReasonResult.invalid(
+        problem,
+        problem == 'reason-too-short'
+            ? 'Please describe the $label in a few words.'
+            : 'Please describe the $label in words. Numbers, symbols or random letters alone are not accepted.');
   }
   return ReasonResult.ok(trimmed);
 }

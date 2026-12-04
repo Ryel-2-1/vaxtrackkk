@@ -4,7 +4,8 @@ import DialogLayer from "../ui/DialogLayer";
 import ConfirmDialog from "../ui/ConfirmDialog";
 import { cancelOrderWithInventoryRelease } from "../../services/inventoryCallables";
 import { canCancelBeforeDeparture, createCancellationRequest, CANCELLATION_WARNING, REORDER_GUIDANCE } from "../../services/preDepartureCancellation";
-import { MAX_REASON_LENGTH, validateReason } from "../../services/orderWorkflow";
+import { validateReason } from "../../services/orderWorkflow";
+import ReasonCharCount from "./ReasonCharCount";
 import "./OrderCancellationAction.css";
 
 export default function OrderCancellationAction({ order, scope = "" }) {
@@ -50,9 +51,10 @@ export default function OrderCancellationAction({ order, scope = "" }) {
           }}
         >
           <label htmlFor={reasonId}>Reason for cancellation</label>
-          <textarea id={reasonId} value={reason} rows={3} maxLength={MAX_REASON_LENGTH}
-            aria-invalid={!!reasonError} aria-describedby={reasonError ? `${reasonId}-error` : undefined}
+          <textarea id={reasonId} value={reason} rows={3}
+            aria-invalid={!!reasonError} aria-describedby={reasonError ? `${reasonId}-error ${reasonId}-count` : `${reasonId}-count`}
             onChange={(event) => { setReason(event.target.value); setReasonError(""); }} />
+          <ReasonCharCount id={`${reasonId}-count`} value={reason} />
           {reasonError && <p id={`${reasonId}-error`} className="m-field-error" role="alert">{reasonError}</p>}
           <p>{REORDER_GUIDANCE}</p>
           <p>This action creates no replacement orders and leaves any existing cart or checkout draft unchanged.</p>

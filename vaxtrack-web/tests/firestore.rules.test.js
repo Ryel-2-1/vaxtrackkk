@@ -193,6 +193,9 @@ async function main() {
       lcTransit3: "in_transit",
       lcTransit4: "in_transit",
       lcTransit5: "in_transit",
+      lcTransitR1: "in_transit",
+      lcTransitR2: "in_transit",
+      lcTransitR3: "in_transit",
       lcDelayed: "delayed",
       lcDelayed2: "delayed",
       lcDelayed3: "delayed",
@@ -3419,6 +3422,20 @@ async function main() {
     await assertFails(updateDoc(doc(rider, "orders", "lcTransit5"), {
       status: "delayed", delayedAt: serverTimestamp(), ...audit(riderUid),
     }));
+  });
+
+  await check("Nlc16b a delay reason must describe something (QA: symbols/numbers/gibberish)", async () => {
+    for (const reason of ["x", "ok", "!@#$%^&*", "@#$$@@!@", ")()#02824", "12345678", "qwrtz", "ab 12345678 !!",
+      // blank-looking (QA RDL_003): spaces, line breaks, non-breaking and invisible characters
+      "      ", "\n\n\t  ", "    ", "​​​​", "ㅤㅤㅤㅤ"]) {
+      await assertFails(updateDoc(doc(rider, "orders", "lcTransit5"), delayWith(reason)));
+    }
+  });
+
+  await check("Plc5b real delay reasons pass, with numbers, punctuation or Filipino text", async () => {
+    await assertSucceeds(updateDoc(doc(rider, "orders", "lcTransitR1"), delayWith("Late")));
+    await assertSucceeds(updateDoc(doc(rider, "orders", "lcTransitR2"), delayWith("Recipient absent; called 0917-123-4567")));
+    await assertSucceeds(updateDoc(doc(rider, "orders", "lcTransitR3"), delayWith("Sarado ang klinika, Niño's")));
   });
 
   await check("Nlc17 rider timestamps and audit cannot be client-forged", async () => {

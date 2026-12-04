@@ -1072,12 +1072,23 @@ service cloud.firestore {
         && request.resource.data.statusUpdatedByUid == request.auth.uid;
     }
 
-    // A reason that is actually a reason: present, not blank once trimmed, and
-    // bounded so a single field cannot be used to store arbitrary payloads.
+    function minReasonLength() { return 4; }
+
+    // A reason that is actually a reason: bounded so a single field cannot be
+    // used to store arbitrary payloads, and a real description — the same rule
+    // as reasonProblem() in functions/src/policy.js and the web/Dart mirrors:
+    // at least 4 characters once trimmed; at least 3 letters, making up at
+    // least a third of the non-space characters (")()#02824", "@#$$@@!@" and
+    // "12345" are refused); and a word of 2+ letters with a vowel. (The
+    // clients' "one character repeated" check is not here: RE2 has no
+    // backreferences.)
     function isMeaningfulReason(value) {
       return value is string
-        && value.trim().size() > 0
-        && value.size() <= maxReasonLength();
+        && value.trim().size() >= minReasonLength()
+        && value.size() <= maxReasonLength()
+        && value.matches('(?s).*\\p{L}.*\\p{L}.*\\p{L}.*')
+        && value.matches('(?is).*(\\p{L}[aeiouy]|[aeiouy]\\p{L}).*')
+        && value.replace('[^\\p{L}]', '').size() * 3 >= value.replace('\\s', '').size();
     }
 
     // --- dispatcher operations ---
