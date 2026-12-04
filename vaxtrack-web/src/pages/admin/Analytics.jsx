@@ -412,7 +412,12 @@ function Analytics() {
               })
             }
           />
-          ) : (
+          ) : null}
+
+          {/* Shown alongside the full delivery time, never instead of it
+              (QA 2026-12-04): the full figure includes delays and resumed
+              legs; this one is the final ride only. Two labelled figures,
+              never mixed into one average. */}
           <KpiCard
             label="Average latest transit segment"
             value={avgDeliveryText}
@@ -441,7 +446,6 @@ function Analytics() {
               })
             }
           />
-          )}
 
           <KpiCard
             label="Completion rate"

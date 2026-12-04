@@ -35,6 +35,20 @@ const TIME_PATTERN = /^([01][0-9]|2[0-3]):[0-5][0-9]$/;
 const MODE_FIELDS = Object.freeze({ any_time: [], window: ["start", "end"], before: ["time"], exact: ["time"] });
 const MINUTES_PER_DAY = 24 * 60;
 const MANILA_OFFSET_MINUTES = 8 * 60;
+// Least time between placing an order and the latest arrival it accepts, so the
+// Dispatcher can assign, pack and dispatch it. The Admin sets it
+// (operationsSettings/ordering, services/orderingSettings.js); this default
+// applies until then. Same rule as functions/src/requestedArrival.js.
+export const DEFAULT_MIN_LEAD_MINUTES = 120;
+
+/** "2 hours", "1 hour 30 minutes", "45 minutes" — the same words the server uses. */
+export function formatLeadDuration(minutes) {
+  const h = Math.floor(minutes / 60);
+  const m = minutes % 60;
+  const hours = h === 0 ? "" : h === 1 ? "1 hour" : `${h} hours`;
+  const mins = m === 0 ? "" : m === 1 ? "1 minute" : `${m} minutes`;
+  return [hours, mins].filter(Boolean).join(" ") || "0 minutes";
+}
 
 export const ANY_TIME = Object.freeze({ version: REQUESTED_ARRIVAL_VERSION, mode: "any_time" });
 
@@ -120,7 +134,7 @@ function readTime(value) {
  * @returns {{ok: true, value: object} | {ok: false, code: string, field: string, message: string}}
  *   `field` names the input to point at: "mode", "start", "end" or "time".
  */
-export function normalizeRequestedArrival(value, { requestedDeliveryDate = null, now = new Date(), validateFuture = true } = {}) {
+export function normalizeRequestedArrival(value, { requestedDeliveryDate = null, now = new Date(), validateFuture = true, minLeadMinutes = DEFAULT_MIN_LEAD_MINUTES } = {}) {
   if (value === undefined || value === null) value = ANY_TIME;
   if (typeof value !== "object" || Array.isArray(value)) return fail("The requested delivery time was malformed.");
   const mode = value.mode;
@@ -164,19 +178,70 @@ export function normalizeRequestedArrival(value, { requestedDeliveryDate = null,
     spec = { version: REQUESTED_ARRIVAL_VERSION, mode, time: time.value };
   }
 
-  // No operating hours: any time of day may be requested (2026-11-13).
-  const clock = manilaClock(now);
-  if (validateFuture && spec.mode !== "any_time" && requestedDeliveryDate === clock.date) {
-    const bounds = arrivalBounds(spec);
-    if (!bounds || bounds[1] < clock.minute) {
+  // No operating hours: any time of day may be requested (2026-11-13). A
+  // request whose latest minute has gone by, or is under minLeadMinutes away
+  // (0 = off), is refused exactly as the server refuses it.
+  if (validateFuture && spec.mode !== "any_time") {
+    const lead = arrivalLeadMinutes(spec, requestedDeliveryDate, now);
+    const field = spec.mode === "window" ? "end" : "time";
+    if (lead !== null && lead < 0) {
+      return fail("That requested time has already passed today. Choose a later time or another day.", field, "requested-arrival-passed");
+    }
+    if (lead !== null && minLeadMinutes > 0 && lead < minLeadMinutes) {
       return fail(
-        "That requested time has already passed today. Choose a later time or another day.",
-        spec.mode === "window" ? "end" : "time",
-        "requested-arrival-passed"
+        `Choose a delivery time at least ${formatLeadDuration(minLeadMinutes)} from now, so the order can be packed and dispatched. The earliest you can request is ${earliestArrivalLabel(now, minLeadMinutes)}.`,
+        field,
+        "requested-arrival-too-soon"
       );
     }
   }
   return { ok: true, value: spec };
+}
+
+/**
+ * Minutes from `now` to the latest arrival minute `spec` accepts on
+ * `requestedDeliveryDate` (negative once gone by), or null when that date is
+ * not today or tomorrow in Manila.
+ */
+export function arrivalLeadMinutes(spec, requestedDeliveryDate, now = new Date()) {
+  const clock = manilaClock(now);
+  const dayDiff = typeof requestedDeliveryDate === "string"
+    ? Math.round((Date.parse(`${requestedDeliveryDate}T00:00:00Z`) - Date.parse(`${clock.date}T00:00:00Z`)) / 86400000)
+    : NaN;
+  if (dayDiff !== 0 && dayDiff !== 1) return null;
+  const bounds = arrivalBounds(spec);
+  if (!bounds) return -1;
+  return dayDiff * MINUTES_PER_DAY + bounds[1] - clock.minute;
+}
+
+/**
+ * The form's hint for a timed request on `requestedDeliveryDate`: "Earliest
+ * time you can request today: 1:45 PM", or null when the lead does not reach
+ * that date (any later day, tomorrow before the evening, or a lead of 0).
+ */
+export function earliestArrivalNote(requestedDeliveryDate, now = new Date(), minLeadMinutes = DEFAULT_MIN_LEAD_MINUTES) {
+  if (!(minLeadMinutes > 0)) return null;
+  const clock = manilaClock(now);
+  const total = clock.minute + minLeadMinutes;
+  const dayDiff = typeof requestedDeliveryDate === "string"
+    ? Math.round((Date.parse(`${requestedDeliveryDate}T00:00:00Z`) - Date.parse(`${clock.date}T00:00:00Z`)) / 86400000)
+    : NaN;
+  if (dayDiff === 0) {
+    return total < MINUTES_PER_DAY
+      ? `Earliest time you can request today: ${formatMinute(total)}`
+      : `Less than ${formatLeadDuration(minLeadMinutes)} of today are left. Choose "Any time" or another day.`;
+  }
+  if (dayDiff === 1 && total >= MINUTES_PER_DAY) {
+    return `Earliest time you can request: ${formatMinute(total - MINUTES_PER_DAY)}`;
+  }
+  return null;
+}
+
+/** The earliest arrival a timed request may name: "11:00 AM", or "12:30 AM tomorrow". */
+export function earliestArrivalLabel(now = new Date(), minLeadMinutes = DEFAULT_MIN_LEAD_MINUTES) {
+  const total = manilaClock(now).minute + minLeadMinutes;
+  const time = formatMinute(total % MINUTES_PER_DAY);
+  return total >= MINUTES_PER_DAY ? `${time} tomorrow` : time;
 }
 
 /**

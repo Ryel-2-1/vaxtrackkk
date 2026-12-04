@@ -193,6 +193,9 @@ async function main() {
       lcTransit3: "in_transit",
       lcTransit4: "in_transit",
       lcTransit5: "in_transit",
+      lcTransitR1: "in_transit",
+      lcTransitR2: "in_transit",
+      lcTransitR3: "in_transit",
       lcDelayed: "delayed",
       lcDelayed2: "delayed",
       lcDelayed3: "delayed",
@@ -3421,6 +3424,20 @@ async function main() {
     }));
   });
 
+  await check("Nlc16b a delay reason must describe something (QA: symbols/numbers/gibberish)", async () => {
+    for (const reason of ["x", "ok", "!@#$%^&*", "@#$$@@!@", ")()#02824", "12345678", "qwrtz", "ab 12345678 !!",
+      // blank-looking (QA RDL_003): spaces, line breaks, non-breaking and invisible characters
+      "      ", "\n\n\t  ", "    ", "​​​​", "ㅤㅤㅤㅤ"]) {
+      await assertFails(updateDoc(doc(rider, "orders", "lcTransit5"), delayWith(reason)));
+    }
+  });
+
+  await check("Plc5b real delay reasons pass, with numbers, punctuation or Filipino text", async () => {
+    await assertSucceeds(updateDoc(doc(rider, "orders", "lcTransitR1"), delayWith("Late")));
+    await assertSucceeds(updateDoc(doc(rider, "orders", "lcTransitR2"), delayWith("Recipient absent; called 0917-123-4567")));
+    await assertSucceeds(updateDoc(doc(rider, "orders", "lcTransitR3"), delayWith("Sarado ang klinika, Niño's")));
+  });
+
   await check("Nlc17 rider timestamps and audit cannot be client-forged", async () => {
     await assertFails(updateDoc(doc(rider, "orders", "lcTransit5"), {
       ...complete(), deliveredAt: new Date("2020-01-01T00:00:00Z"),
@@ -5899,6 +5916,29 @@ async function main() {
       const missing = routing();
       delete missing.longWaitMinutes;
       await assertFails(setDoc(routingRef(admin), missing));
+    });
+
+    const ordering = (over = {}) => ({ minLeadMinutes: 120, updatedAt: serverTimestamp(), updatedByUid: adminUid, ...over });
+
+    await check("POS1 Admin saves the minimum lead time; Admin, Dispatcher and Med Rep read it", async () => {
+      await assertSucceeds(setDoc(routingRef(admin, "ordering"), ordering()));
+      await assertSucceeds(setDoc(routingRef(admin, "ordering"), ordering({ minLeadMinutes: 0 })));
+      await assertSucceeds(setDoc(routingRef(admin, "ordering"), ordering({ minLeadMinutes: 720 })));
+      for (const ctx of [admin, dispatcher, salesRep]) await assertSucceeds(getDoc(routingRef(ctx, "ordering")));
+    });
+
+    await check("NOS1 nobody else writes it, riders and strangers cannot read it, and only exact fields save", async () => {
+      for (const ctx of [dispatcher, salesRep, rider, anon]) await assertFails(setDoc(routingRef(ctx, "ordering"), ordering()));
+      for (const ctx of [rider, anon]) await assertFails(getDoc(routingRef(ctx, "ordering")));
+      for (const bad of [
+        ordering({ minLeadMinutes: -1 }), ordering({ minLeadMinutes: 721 }), ordering({ minLeadMinutes: 90.5 }),
+        ordering({ minLeadMinutes: "120" }), ordering({ updatedAt: Timestamp.fromMillis(Date.now()) }),
+        ordering({ updatedByUid: dispatcherUid }), ordering({ extra: true }), routing(),
+      ]) {
+        await assertFails(setDoc(routingRef(admin, "ordering"), bad));
+      }
+      await assertFails(setDoc(routingRef(admin), ordering()), "the routing document is not an ordering document");
+      await assertFails(deleteDoc(routingRef(admin, "ordering")));
     });
   }
 

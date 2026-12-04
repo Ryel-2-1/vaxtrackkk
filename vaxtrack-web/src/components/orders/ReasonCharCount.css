@@ -1,0 +1,11 @@
+.reason-char-count {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: var(--gray-500);
+  text-align: right;
+}
+
+.reason-char-count.is-over {
+  color: var(--danger-text);
+  font-weight: 600;
+}

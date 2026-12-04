@@ -20,7 +20,9 @@ import {
   normalizeStatus,
   statusLabel,
   validateReason,
+  reasonProblem,
   MAX_REASON_LENGTH,
+  MIN_REASON_LENGTH,
 } from "../src/services/orderWorkflow.js";
 
 // The order lifecycle policy.
@@ -382,9 +384,80 @@ test("a reason must be present, meaningful and bounded", () => {
     assert.equal(r.ok, false);
     assert.equal(r.code, 'reason-required');
   }
-  const tooLong = validateReason('x'.repeat(MAX_REASON_LENGTH + 1));
+  const words = 'Clinic closed, '.repeat(40);
+  const tooLong = validateReason(words.slice(0, MAX_REASON_LENGTH + 1));
   assert.equal(tooLong.ok, false);
   assert.equal(tooLong.code, 'reason-too-long');
-  assert.equal(validateReason('x'.repeat(MAX_REASON_LENGTH)).ok, true, 'the limit itself is allowed');
+  assert.equal(tooLong.message, 'Please keep the reason under 500 characters.');
+  assert.equal(validateReason(words.slice(0, MAX_REASON_LENGTH)).ok, true, 'the limit itself is allowed');
   assert.equal(MAX_REASON_LENGTH, 500);
+});
+
+test("a reason must describe something: QA cancel/delay cases are refused", () => {
+  // QA: 1-character reason, symbols only, symbols + numbers, numbers only.
+  for (const [bad, code] of [
+    ["x", "reason-too-short"],
+    ["ok", "reason-too-short"],
+    ["@#$$@@!@", "reason-not-descriptive"],
+    ["!@#$%^&*", "reason-not-descriptive"],
+    [")()#02824", "reason-not-descriptive"],
+    ["12345678", "reason-not-descriptive"],
+    ["qwrtz", "reason-not-descriptive"],
+    ["aaaaaa", "reason-not-descriptive"],
+    ["ab 12345678 !!", "reason-not-descriptive"],
+  ]) {
+    const r = validateReason(bad, { label: "reason for cancelling" });
+    assert.equal(r.ok, false, bad);
+    assert.equal(r.code, code, bad);
+  }
+  assert.equal(validateReason("x", { label: "reason for cancelling" }).message,
+    "Please describe the reason for cancelling in a few words.");
+  assert.equal(validateReason("@#$$@@!@", { label: "reason for cancelling" }).message,
+    "Please describe the reason for cancelling in words. Numbers, symbols or random letters alone are not accepted.");
+});
+
+test("blank-looking reasons are refused: spaces, line breaks and invisible characters (QA RDL_003)", () => {
+  for (const blank of ["    ", "\n\n  \t", "    ", "　　　　"]) {
+    const r = validateReason(blank, { label: "reason for the delay" });
+    assert.equal(r.ok, false, JSON.stringify(blank));
+    assert.equal(r.code, "reason-required", JSON.stringify(blank));
+  }
+  // Not removed by trim(), but still not a description.
+  for (const invisible of ["​​​​", "ㅤㅤㅤㅤ", "⠀⠀⠀⠀", "​ ​ ​"]) {
+    const r = validateReason(invisible, { label: "reason for the delay" });
+    assert.equal(r.ok, false, JSON.stringify(invisible));
+    assert.equal(r.code, "reason-not-descriptive", JSON.stringify(invisible));
+  }
+});
+
+test("real reasons still pass, including short, numeric-heavy and Filipino ones", () => {
+  for (const good of [
+    "Late",
+    "Traffic",
+    "Clinic closed",
+    "Duplicate of VT-ORD-1785072279117",
+    "Recipient absent; called 0917-123-4567",
+    "Sarado ang klinika, walang tao",
+    "Niño's clinic moved",
+    "Flat tire on SLEX",
+    "Doctor asked to rebook",
+  ]) {
+    assert.equal(validateReason(good).ok, true, good);
+  }
+});
+
+test("the web and the server apply the same reason rule", async () => {
+  const P = await import("../functions/src/policy.js");
+  assert.equal(P.MIN_REASON_LENGTH, MIN_REASON_LENGTH);
+  assert.equal(P.MAX_REASON_LENGTH, MAX_REASON_LENGTH);
+  const samples = ["x", "ok", "Late", "@#$$@@!@", ")()#02824", "12345678", "qwrtz", "aaaaaa",
+    "Clinic closed", "Duplicate of VT-ORD-1785072279117", "Niño's clinic moved", "ab 12345678 !!"];
+  for (const s of samples) {
+    assert.equal(P.reasonProblem(s), reasonProblem(s), s);
+    const web = validateReason(s, { label: "reason for cancelling" });
+    let server = null;
+    try { P.validateReason(s, "reason for cancelling"); } catch (e) { server = e; }
+    assert.equal(web.ok, server === null, s);
+    if (server) assert.equal(server.message, web.message, s);
+  }
 });

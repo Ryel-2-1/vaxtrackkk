@@ -19,6 +19,10 @@ import {
   requestedArrivalOf,
   requestedScheduleLabel,
   withArrivalMode,
+  DEFAULT_MIN_LEAD_MINUTES,
+  earliestArrivalLabel,
+  earliestArrivalNote,
+  formatLeadDuration,
 } from "../src/services/requestedArrival.js";
 
 /**
@@ -46,6 +50,12 @@ const CASES = [
   [{ mode: "before", time: "00:00" }, "2026-10-28"],
   [{ mode: "before", time: "09:00" }, "2026-10-27"],
   [{ mode: "before", time: "09:01" }, "2026-10-27"],
+  [{ mode: "exact", time: "09:00" }, "2026-10-27"],
+  [{ mode: "exact", time: "10:59" }, "2026-10-27"],
+  [{ mode: "exact", time: "11:00" }, "2026-10-27"],
+  [{ mode: "before", time: "11:00" }, "2026-10-27"],
+  [{ mode: "window", start: "08:00", end: "10:30" }, "2026-10-27"],
+  [{ mode: "window", start: "08:00", end: "11:00" }, "2026-10-27"],
   [{ mode: "exact", time: "12:00" }, "2026-10-28"],
   [{ mode: "exact", time: "00:00" }, "2026-10-28"],
   [{ mode: "exact", time: "24:00" }, "2026-10-28"],
@@ -172,4 +182,39 @@ test("no local-time Date reading anywhere in the time logic", () => {
     const code = require("node:fs").readFileSync(new URL(file, import.meta.url), "utf8");
     assert.equal(/\.(getHours|getMinutes|getDate|getDay|getMonth|getFullYear|setHours)\(/.test(code), false, file);
   }
+});
+
+test("the 2-hour lead matches the server, and the form names the earliest time", () => {
+  assert.equal(DEFAULT_MIN_LEAD_MINUTES, server.DEFAULT_MIN_LEAD_MINUTES);
+  for (const utcHour of [0, 1, 2, 10, 14, 15, 23]) {
+    const at = new Date(Date.UTC(2026, 9, 27, utcHour, 7));
+    assert.equal(earliestArrivalLabel(at), server.earliestArrivalLabel(at), String(utcHour));
+  }
+  // 09:00 Manila on the 27th.
+  assert.equal(earliestArrivalNote("2026-10-27", NOW), "Earliest time you can request today: 11:00 AM");
+  assert.equal(earliestArrivalNote("2026-10-28", NOW), null, "tomorrow is far enough away");
+  const evening = new Date(Date.UTC(2026, 9, 27, 15, 0)); // 23:00 Manila
+  assert.match(earliestArrivalNote("2026-10-27", evening), /Less than 2 hours of today are left/);
+  assert.equal(earliestArrivalNote("2026-10-28", evening), "Earliest time you can request: 1:00 AM");
+  const refused = normalizeRequestedArrival({ mode: "exact", time: "09:00" }, { requestedDeliveryDate: "2026-10-27", now: NOW });
+  assert.equal(refused.code, "requested-arrival-too-soon");
+  assert.equal(refused.field, "time");
+});
+
+test("browser and server agree for every lead time the Admin can save", () => {
+  const values = [{ mode: "exact", time: "09:00" }, { mode: "exact", time: "10:29" }, { mode: "exact", time: "10:30" },
+    { mode: "before", time: "11:00" }, { mode: "window", start: "08:00", end: "09:45" }];
+  for (const minLeadMinutes of [0, 1, 45, 90, 120, 600, 720]) {
+    for (const value of values) {
+      const options = { requestedDeliveryDate: "2026-10-27", now: NOW, minLeadMinutes };
+      const browser = normalizeRequestedArrival(value, options);
+      let srv;
+      try { srv = { ok: true, value: server.normalizeRequestedArrival(value, options) }; } catch (e) { srv = { ok: false, code: e.code, message: e.message }; }
+      assert.equal(browser.ok, srv.ok, `${minLeadMinutes} ${JSON.stringify(value)}`);
+      if (!browser.ok) assert.deepEqual([browser.code, browser.message], [srv.code, srv.message]);
+    }
+    assert.equal(formatLeadDuration(minLeadMinutes), server.formatLeadDuration(minLeadMinutes));
+  }
+  assert.equal(earliestArrivalNote("2026-10-27", NOW, 90), "Earliest time you can request today: 10:30 AM");
+  assert.equal(earliestArrivalNote("2026-10-27", NOW, 0), null, "no lead, no hint");
 });

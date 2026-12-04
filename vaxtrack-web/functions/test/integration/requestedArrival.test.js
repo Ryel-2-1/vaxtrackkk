@@ -133,11 +133,33 @@ test("refused requests leave nothing written at all", async () => {
   // Today in Manila is Oct 11, now 10:00: a time already gone is refused...
   assert.equal(await codeOf(create(payloadOf({ requestedDeliveryDate: TODAY, requestedArrival: { mode: "before", time: "10:00" } }))), "requested-arrival-passed");
   assert.equal(await codeOf(create(payloadOf({ requestedDeliveryDate: TODAY, requestedArrival: { mode: "exact", time: "09:59" } }))), "requested-arrival-passed");
+  // ...and so is one less than 2 hours away: no time to dispatch it (TC_07).
+  assert.equal(await codeOf(create(payloadOf({ requestedDeliveryDate: TODAY, requestedArrival: { mode: "exact", time: "10:00" } }))), "requested-arrival-too-soon");
+  assert.equal(await codeOf(create(payloadOf({ requestedDeliveryDate: TODAY, requestedArrival: { mode: "exact", time: "11:59" } }))), "requested-arrival-too-soon");
   for (const c of WRITTEN_BY_ORDER) assert.equal(await size(c), 0, `no ${c}`);
   for (const id of ["vat", "exempt"]) assert.equal((await db.collection("inventory").doc(id).get()).data().reservedQuantity, 0);
-  // ...but a later time today is accepted.
-  const ok = await create(payloadOf({ requestedDeliveryDate: TODAY, requestedArrival: { mode: "exact", time: "10:00" } }));
-  assert.equal((await order(ok.orderId)).requestedArrival.time, "10:00");
+  // ...but a time 2 hours away or later today is accepted.
+  const ok = await create(payloadOf({ requestedDeliveryDate: TODAY, requestedArrival: { mode: "exact", time: "12:00" } }));
+  assert.equal((await order(ok.orderId)).requestedArrival.time, "12:00");
+});
+
+test("the Admin's saved minimum lead time is what the server enforces", async () => {
+  await seed();
+  const setting = db.collection("operationsSettings").doc("ordering");
+  // Now is 10:00 Manila. 30 minutes: 10:30 is fine, 10:29 is not.
+  await setting.set({ minLeadMinutes: 30, updatedAt: new Date(), updatedByUid: "admin" });
+  assert.equal(await codeOf(create(payloadOf({ requestedDeliveryDate: TODAY, requestedArrival: { mode: "exact", time: "10:29" } }))), "requested-arrival-too-soon");
+  const ok = await create(payloadOf({ requestedDeliveryDate: TODAY, requestedArrival: { mode: "exact", time: "10:30" } }));
+  assert.equal((await order(ok.orderId)).requestedArrival.time, "10:30");
+  // 0 turns the lead check off; an elapsed time is still refused.
+  await setting.set({ minLeadMinutes: 0, updatedAt: new Date(), updatedByUid: "admin" });
+  await create(payloadOf({ requestedDeliveryDate: TODAY, requestedArrival: { mode: "exact", time: "10:00" } }));
+  assert.equal(await codeOf(create(payloadOf({ requestedDeliveryDate: TODAY, requestedArrival: { mode: "exact", time: "09:59" } }))), "requested-arrival-passed");
+  // An unreadable value falls back to the 2-hour default, never to no check.
+  await setting.set({ minLeadMinutes: "lots" });
+  assert.equal(await codeOf(create(payloadOf({ requestedDeliveryDate: TODAY, requestedArrival: { mode: "exact", time: "11:59" } }))), "requested-arrival-too-soon");
+  await setting.delete();
+  assert.equal(await size("orders"), 2);
 });
 
 test("staging demo accepts an after-hours request but still rejects an elapsed time", async () => {
@@ -216,10 +238,11 @@ test("pricing, VAT, negotiation and reservations are unchanged by the preference
 
 test("a committed timed request replays after cutoff and the next day; a NEW stale request writes nothing", async () => {
   await seed();
-  const payload = payloadOf({ requestedDeliveryDate: TODAY, requestedArrival: { mode: "exact", time: "10:01" } });
+  const payload = payloadOf({ requestedDeliveryDate: TODAY, requestedArrival: { mode: "exact", time: "12:01" } });
   const first = await create(payload);
   const reserved = (await db.collection("inventory").doc("vat").get()).data().reservedQuantity;
-  for (const now of [new Date("2026-10-11T03:00:00Z"), new Date("2026-10-11T16:01:00Z")]) {
+  // 12:02 Manila (after the requested minute) and 00:01 the next day.
+  for (const now of [new Date("2026-10-11T04:02:00Z"), new Date("2026-10-11T16:01:00Z")]) {
     const replay = await ops.createOrderWithReservation({ db, FieldValue, uid: SR, now, payload });
     assert.equal(replay.orderId, first.orderId);
     assert.equal(replay.replayed, true);

@@ -230,6 +230,10 @@
   align-items: center;
   gap: 12px;
 }
+/* A status with no orders still shows, its count muted. */
+.adx-breakdown-row.is-zero .adx-breakdown-count {
+  color: var(--gray-500);
+}
 .adx-breakdown-bar {
   height: 8px;
   border-radius: 999px;

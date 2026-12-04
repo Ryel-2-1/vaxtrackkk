@@ -54,6 +54,7 @@ import { manilaToday } from "../../services/requestedDate";
 import { validateCheckoutSchedule } from "../../services/checkoutSchedule";
 import {
   arrivalPayloadOf,
+  earliestArrivalNote,
   formatRequestedDate,
   normalizeArrivalForm,
   normalizeRequestedArrival,
@@ -61,6 +62,8 @@ import {
   requestedScheduleLabel,
 } from "../../services/requestedArrival";
 import RequestedArrivalField from "../../components/schedule/RequestedArrivalField";
+import { subscribeOrderingSettings } from "../../services/orderingSettingsService";
+import { orderingSettingsOf } from "../../services/orderingSettings";
 import { requestZeroRateApproval, subscribeOwnZeroRateRequests } from "../../services/zeroRateRequests";
 import { approvedZeroRateForOrder, matchingZeroRateOrderRequests, zeroRateCheckoutBlock, zeroRateRequestNoLongerMatching } from "../../services/zeroRateOrderMatch";
 import {
@@ -257,6 +260,16 @@ function SalesRepPlaceOrder() {
   // "Already passed" needs the clock and is checked at Finalize.
   const arrivalShape = normalizeRequestedArrival(arrivalPayloadOf(arrival), { requestedDeliveryDate: null });
   const shownArrivalError = arrivalError ?? (arrivalShape.ok || arrivalShape.incomplete ? null : arrivalShape);
+  // The Admin's minimum lead time (2 hours until one is saved, or if it cannot
+  // be read): only for the earliest-time hint and the local pre-check. The
+  // server re-checks every new order against the saved value.
+  const [minLeadMinutes, setMinLeadMinutes] = useState(() => orderingSettingsOf(null).minLeadMinutes);
+  useEffect(
+    () => subscribeOrderingSettings((docData) => setMinLeadMinutes(orderingSettingsOf(docData).minLeadMinutes), () => {}),
+    []
+  );
+
+  const arrivalEarliest = earliestArrivalNote(requestedDate, new Date(), minLeadMinutes);
   const arrivalSummary = arrivalShape.ok ? `Requested: ${requestedArrivalLabel(arrivalShape.value)}` : "";
   const [urgent, setUrgent] = useState(initialReview.priority === "Urgent");
   useEffect(() => {
@@ -710,6 +723,7 @@ function SalesRepPlaceOrder() {
       requestedDeliveryDate: requestedDate,
       requestedArrival: arrivalPayloadOf(arrival),
       recovering,
+      minLeadMinutes,
     });
     if (!requestedCheck.ok) {
       submittingRef.current = false;
@@ -1229,6 +1243,7 @@ function SalesRepPlaceOrder() {
               problem={shownArrivalError}
               disabled={saving}
               summary={arrivalSummary}
+              earliest={arrivalEarliest}
             />
 
             <label className="urgent-row place-v2-urgent-row">

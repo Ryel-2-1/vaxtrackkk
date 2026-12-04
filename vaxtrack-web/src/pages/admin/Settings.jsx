@@ -29,6 +29,7 @@ import { canManageTerritory, readTerritory } from "../../services/territory";
 import MedRepTerritoryDialog from "./MedRepTerritoryDialog";
 import MyProfile from "../../components/profile/MyProfile";
 import RoutingSettings from "./RoutingSettings";
+import OrderingSettings from "./OrderingSettings";
 // The invoice issuer is a constant in the invoice model, not a stored setting.
 import { COMPANY_NAME } from "../../services/invoiceModel";
 
@@ -190,7 +191,10 @@ function Settings() {
         ) : activeTab === "profile" ? (
           <MyProfile />
         ) : activeTab === "routing" ? (
-          <RoutingSettings showToast={showToast} />
+          <>
+            <RoutingSettings showToast={showToast} />
+            <OrderingSettings showToast={showToast} />
+          </>
         ) : (
           <UserManagement searchTerm={searchTerm} showToast={showToast} />
         )}

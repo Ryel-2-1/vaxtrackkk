@@ -239,9 +239,12 @@ test("the metric is labelled as the segment it measures, not the whole journey",
 test("the full delivery time comes only from the server-stamped first dispatch", () => {
   // "Average delivery time" is shown only when orders in range carry
   // firstDispatchedAt, and is computed by the shared metrics module from that
-  // field alone. Otherwise the latest-segment card is shown under its own label.
+  // field alone. The latest-segment card is ALWAYS shown as well, under its own
+  // label (QA: the transit metric must be the latest segment, not the full trip).
   assert.match(CODE, /measuresFullDelivery \? \(\s*<KpiCard\s+label="Average delivery time"/);
-  assert.match(CODE, /\) : \(\s*<KpiCard\s+label="Average latest transit segment"/);
+  assert.match(CODE, /\) : null\}/);
+  assert.doesNotMatch(CODE, /\) : \(\s*<KpiCard\s+label="Average latest transit segment"/);
+  assert.match(CODE, /<KpiCard\s+label="Average latest transit segment"/);
   const metrics = read("src/services/deliveryMetrics.js");
   assert.ok(metrics.includes("timestampMs(order.firstDispatchedAt)"));
   assert.ok(metrics.includes("if (start == null || end == null || end <= start) continue;"));

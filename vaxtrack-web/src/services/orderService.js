@@ -234,7 +234,9 @@ export async function cancelOrderByDispatcher(orderId, reason) {
     throw new WorkflowError(
       checked.code === "reason-required"
         ? "cancel-reason-required"
-        : "cancel-reason-too-long",
+        : checked.code === "reason-too-long"
+          ? "cancel-reason-too-long"
+          : "cancel-reason-invalid",
       checked.message
     );
   }

@@ -45,6 +45,23 @@ const ARRIVAL_MODES = Object.freeze(["any_time", "window", "before", "exact"]);
 const TIME_PATTERN = /^([01][0-9]|2[0-3]):[0-5][0-9]$/;
 const MINUTES_PER_DAY = 24 * 60;
 const MANILA_OFFSET_MINUTES = 8 * 60;
+// The least time between placing an order and the latest arrival it accepts:
+// the Dispatcher must assign a rider, the order must be packed and dispatched
+// (Cargo Loading), and the rider must ride from the hub. Requests closer than
+// this are refused, never quietly moved. any_time carries no time and is not
+// checked. The Admin sets it in operationsSettings/ordering
+// (functions/src/orderingSettings.js); this is the value used until then.
+// src/services/requestedArrival.js uses the same rule.
+const DEFAULT_MIN_LEAD_MINUTES = 120;
+
+/** "2 hours", "1 hour 30 minutes", "45 minutes" — the same words the browser uses. */
+function formatLeadDuration(minutes) {
+  const h = Math.floor(minutes / 60);
+  const m = minutes % 60;
+  const hours = h === 0 ? "" : h === 1 ? "1 hour" : `${h} hours`;
+  const mins = m === 0 ? "" : m === 1 ? "1 minute" : `${m} minutes`;
+  return [hours, mins].filter(Boolean).join(" ") || "0 minutes";
+}
 
 /** The keys each mode carries, besides `version` and `mode`. */
 const MODE_FIELDS = Object.freeze({
@@ -109,11 +126,43 @@ function arrivalBounds(spec) {
 }
 
 /**
+ * Minutes from `now` to the latest arrival minute `spec` accepts on
+ * `requestedDeliveryDate` (negative once it has gone by), or null when the
+ * date is not today or tomorrow in Manila: earlier dates are refused by the
+ * date check, later ones are always far enough away.
+ */
+function arrivalLeadMinutes(spec, requestedDeliveryDate, now) {
+  const clock = manilaClock(now);
+  const dayDiff = typeof requestedDeliveryDate === "string"
+    ? Math.round((Date.parse(`${requestedDeliveryDate}T00:00:00Z`) - Date.parse(`${clock.date}T00:00:00Z`)) / 86400000)
+    : NaN;
+  if (dayDiff !== 0 && dayDiff !== 1) return null;
+  const bounds = arrivalBounds(spec);
+  if (!bounds) return -1;
+  return dayDiff * MINUTES_PER_DAY + bounds[1] - clock.minute;
+}
+
+/**
+ * The earliest arrival a timed request may name, minLeadMinutes after
+ * `now`, worded like the browser's formatArrivalTime: "11:00 AM",
+ * "12:00 noon", "12:30 AM tomorrow".
+ */
+function earliestArrivalLabel(now, minLeadMinutes = DEFAULT_MIN_LEAD_MINUTES) {
+  const total = manilaClock(now).minute + minLeadMinutes;
+  const m = total % MINUTES_PER_DAY;
+  const h = Math.floor(m / 60);
+  const time = m === 0 ? "12:00 midnight"
+    : m === 12 * 60 ? "12:00 noon"
+      : `${h % 12 === 0 ? 12 : h % 12}:${String(m % 60).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`;
+  return total >= MINUTES_PER_DAY ? `${time} tomorrow` : time;
+}
+
+/**
  * The canonical spec for a create payload's `requestedArrival`, or a
  * PolicyError. `requestedDeliveryDate` is the already-validated order date and
  * `now` the server's clock: a time that has already passed today is refused.
  */
-function normalizeRequestedArrival(value, { requestedDeliveryDate, now, validateFuture = true }) {
+function normalizeRequestedArrival(value, { requestedDeliveryDate, now, validateFuture = true, minLeadMinutes = DEFAULT_MIN_LEAD_MINUTES }) {
   if (value === undefined || value === null) value = ANY_TIME;
   if (typeof value !== "object" || Array.isArray(value)) {
     refuse("The requested delivery time was malformed.");
@@ -156,12 +205,17 @@ function normalizeRequestedArrival(value, { requestedDeliveryDate, now, validate
   // There are no operating hours (the 7 AM–4 PM rule was removed on
   // 2026-11-13): any time of day may be requested.
   // A request for today whose latest acceptable minute has already gone by
-  // could never be met; it is refused rather than quietly moved.
-  const clock = manilaClock(now);
-  if (validateFuture && spec.mode !== "any_time" && requestedDeliveryDate === clock.date) {
-    const bounds = arrivalBounds(spec);
-    if (!bounds || bounds[1] < clock.minute) {
+  // could never be met; it is refused rather than quietly moved. One whose
+  // latest minute is less than minLeadMinutes away (including just after
+  // midnight tomorrow) leaves no time to dispatch, and is refused too. A lead
+  // of 0 turns that second check off.
+  if (validateFuture && spec.mode !== "any_time") {
+    const lead = arrivalLeadMinutes(spec, requestedDeliveryDate, now);
+    if (lead !== null && lead < 0) {
       refuse("That requested time has already passed today. Choose a later time or another day.", "requested-arrival-passed");
+    }
+    if (lead !== null && minLeadMinutes > 0 && lead < minLeadMinutes) {
+      refuse(`Choose a delivery time at least ${formatLeadDuration(minLeadMinutes)} from now, so the order can be packed and dispatched. The earliest you can request is ${earliestArrivalLabel(now, minLeadMinutes)}.`, "requested-arrival-too-soon");
     }
   }
   return spec;
@@ -226,6 +280,10 @@ function requestedArrivalDecision(order, nowMs) {
 }
 
 module.exports = {
+  DEFAULT_MIN_LEAD_MINUTES,
+  formatLeadDuration,
+  arrivalLeadMinutes,
+  earliestArrivalLabel,
   REQUESTED_ARRIVAL_WATCHED,
   requestedArrivalDeadlineMs,
   requestedArrivalDecision,

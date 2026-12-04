@@ -258,11 +258,54 @@ void main() {
         expect(r.valid, isFalse, reason: '$bad');
         expect(r.code, 'reason-required');
       }
-      final tooLong = validateReason('x' * (kMaxReasonLength + 1));
+      final words = 'Clinic closed, ' * 40;
+      final tooLong = validateReason(words.substring(0, kMaxReasonLength + 1));
       expect(tooLong.valid, isFalse);
       expect(tooLong.code, 'reason-too-long');
-      expect(validateReason('x' * kMaxReasonLength).valid, isTrue);
+      expect(validateReason(words.substring(0, kMaxReasonLength)).valid, isTrue);
       expect(kMaxReasonLength, 500);
+    });
+
+    test('symbols, numbers, gibberish and 1-character reasons are refused', () {
+      expect(validateReason('x').code, 'reason-too-short');
+      expect(validateReason('x', label: 'reason for the delay').message,
+          'Please describe the reason for the delay in a few words.');
+      for (final bad in ['!@#\$%^&*', '@#\$\$@@!@', ')()#02824', '12345678', 'qwrtz', 'aaaaaa', 'ab 12345678 !!']) {
+        final r = validateReason(bad, label: 'reason for the delay');
+        expect(r.valid, isFalse, reason: bad);
+        expect(r.code, 'reason-not-descriptive', reason: bad);
+        expect(r.message,
+            'Please describe the reason for the delay in words. Numbers, symbols or random letters alone are not accepted.');
+      }
+    });
+
+    test('blank-looking delay reasons are refused (QA RDL_003)', () {
+      for (final blank in ['    ', '\n\n  \t', '    ', '　　　　']) {
+        final r = validateReason(blank, label: 'reason for the delay');
+        expect(r.valid, isFalse, reason: blank.codeUnits.toString());
+        expect(r.code, 'reason-required');
+      }
+      // Not removed by trim(), but still not a description.
+      for (final invisible in ['​​​​', 'ㅤㅤㅤㅤ', '⠀⠀⠀⠀', '​ ​ ​']) {
+        final r = validateReason(invisible, label: 'reason for the delay');
+        expect(r.valid, isFalse, reason: invisible.codeUnits.toString());
+        expect(r.code, 'reason-not-descriptive');
+      }
+    });
+
+    test('real reasons still pass', () {
+      for (final good in [
+        'Late',
+        'Traffic',
+        'Clinic closed',
+        'Duplicate of VT-ORD-1785072279117',
+        'Recipient absent; called 0917-123-4567',
+        'Sarado ang klinika, walang tao',
+        "Niño's clinic moved",
+        'Flat tire on SLEX',
+      ]) {
+        expect(validateReason(good).valid, isTrue, reason: good);
+      }
     });
   });
 
