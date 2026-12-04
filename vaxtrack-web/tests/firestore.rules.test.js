@@ -5900,6 +5900,29 @@ async function main() {
       delete missing.longWaitMinutes;
       await assertFails(setDoc(routingRef(admin), missing));
     });
+
+    const ordering = (over = {}) => ({ minLeadMinutes: 120, updatedAt: serverTimestamp(), updatedByUid: adminUid, ...over });
+
+    await check("POS1 Admin saves the minimum lead time; Admin, Dispatcher and Med Rep read it", async () => {
+      await assertSucceeds(setDoc(routingRef(admin, "ordering"), ordering()));
+      await assertSucceeds(setDoc(routingRef(admin, "ordering"), ordering({ minLeadMinutes: 0 })));
+      await assertSucceeds(setDoc(routingRef(admin, "ordering"), ordering({ minLeadMinutes: 720 })));
+      for (const ctx of [admin, dispatcher, salesRep]) await assertSucceeds(getDoc(routingRef(ctx, "ordering")));
+    });
+
+    await check("NOS1 nobody else writes it, riders and strangers cannot read it, and only exact fields save", async () => {
+      for (const ctx of [dispatcher, salesRep, rider, anon]) await assertFails(setDoc(routingRef(ctx, "ordering"), ordering()));
+      for (const ctx of [rider, anon]) await assertFails(getDoc(routingRef(ctx, "ordering")));
+      for (const bad of [
+        ordering({ minLeadMinutes: -1 }), ordering({ minLeadMinutes: 721 }), ordering({ minLeadMinutes: 90.5 }),
+        ordering({ minLeadMinutes: "120" }), ordering({ updatedAt: Timestamp.fromMillis(Date.now()) }),
+        ordering({ updatedByUid: dispatcherUid }), ordering({ extra: true }), routing(),
+      ]) {
+        await assertFails(setDoc(routingRef(admin, "ordering"), bad));
+      }
+      await assertFails(setDoc(routingRef(admin), ordering()), "the routing document is not an ordering document");
+      await assertFails(deleteDoc(routingRef(admin, "ordering")));
+    });
   }
 
   // ---------------- rider live tracking ----------------

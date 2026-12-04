@@ -74,6 +74,7 @@ const {
 } = require("./orderHistory");
 const { materializeInitialHistory } = require("./orderHistoryOutbox");
 const { normalizeRequestedArrival } = require("./requestedArrival");
+const { orderingSettingsOf, orderingSettingsRef } = require("./orderingSettings");
 const {
   priceOrderLine,
   summarizeAgreement,
@@ -298,9 +299,13 @@ async function createOrderTransaction({ db, FieldValue, uid, email = null, paylo
     }
 
     // No committed order exists under this key: past requests are still
-    // refused. The caller cannot opt out of these checks through its payload.
+    // refused, and so are requests closer than the Admin's minimum lead time
+    // (operationsSettings/ordering; 2 hours until one is saved). The caller
+    // cannot opt out of these checks through its payload.
     normalizeRequestedDeliveryDate(requestedDeliveryDate, now);
-    normalizeRequestedArrival(requestedArrival, { requestedDeliveryDate, now });
+    const orderingSnap = await tx.get(orderingSettingsRef(db));
+    const { minLeadMinutes } = orderingSettingsOf(orderingSnap.exists ? orderingSnap.data() : null);
+    normalizeRequestedArrival(requestedArrival, { requestedDeliveryDate, now, minLeadMinutes });
 
     const doctorSnap = await tx.get(doctorRef);
     const doctorAddressSnap = await tx.get(doctorAddressRef);

@@ -1900,10 +1900,24 @@ service cloud.firestore {
         && d.updatedAt == request.time
         && d.updatedByUid == request.auth.uid;
     }
+    // ONE document, operationsSettings/ordering (src/services/orderingSettings.js):
+    // the minimum lead time between placing an order and its requested arrival.
+    // Admin writes it; Med Reps read it to show the earliest time they can pick;
+    // createOrderWithReservation re-checks every new order against it.
+    function validOrderingSettings() {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['minLeadMinutes', 'updatedAt', 'updatedByUid'])
+        && d.keys().hasAll(['minLeadMinutes', 'updatedAt', 'updatedByUid'])
+        && d.minLeadMinutes is int && d.minLeadMinutes >= 0 && d.minLeadMinutes <= 720
+        && d.updatedAt == request.time
+        && d.updatedByUid == request.auth.uid;
+    }
     match /operationsSettings/{settingId} {
-      allow get: if isAdmin() || isDispatcher();
+      allow get: if isAdmin() || isDispatcher() || (settingId == 'ordering' && isSalesRep());
       allow list: if false;
-      allow create, update: if isAdmin() && settingId == 'routing' && validRoutingSettings();
+      allow create, update: if isAdmin()
+        && ((settingId == 'routing' && validRoutingSettings())
+          || (settingId == 'ordering' && validOrderingSettings()));
       allow delete: if false;
     }
 
