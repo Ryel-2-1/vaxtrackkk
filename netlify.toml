@@ -9,6 +9,65 @@
   command = "npm run build:${VAXTRACK_BUILD_MODE:-staging}"
   publish = "dist"
 
+# VCS folders and dotfiles are never app routes. Answer them with a
+# real 404 instead of the SPA fallback below, which would serve index.html
+# with 200 and make scanners report a "hidden file found". Must stay above
+# the catch-all: Netlify uses the first matching rule.
+[[redirects]]
+  from = "/.git"
+  to = "/404.html"
+  status = 404
+
+[[redirects]]
+  from = "/.git/*"
+  to = "/404.html"
+  status = 404
+
+[[redirects]]
+  from = "/.hg"
+  to = "/404.html"
+  status = 404
+
+[[redirects]]
+  from = "/.hg/*"
+  to = "/404.html"
+  status = 404
+
+[[redirects]]
+  from = "/.svn"
+  to = "/404.html"
+  status = 404
+
+[[redirects]]
+  from = "/.svn/*"
+  to = "/404.html"
+  status = 404
+
+[[redirects]]
+  from = "/.bzr"
+  to = "/404.html"
+  status = 404
+
+[[redirects]]
+  from = "/.bzr/*"
+  to = "/404.html"
+  status = 404
+
+[[redirects]]
+  from = "/.env"
+  to = "/404.html"
+  status = 404
+
+[[redirects]]
+  from = "/.DS_Store"
+  to = "/404.html"
+  status = 404
+
+[[redirects]]
+  from = "/.htaccess"
+  to = "/404.html"
+  status = 404
+
 # SPA fallback. status = 200 makes this a rewrite, not a redirect, so deep
 # links and refreshes (e.g. /admin/inventory) serve index.html and let React
 # Router resolve the route client-side. Static assets in dist/ are matched
@@ -25,9 +84,19 @@
   for = "/*"
 
   [headers.values]
-    Content-Security-Policy = "default-src 'self'; script-src 'self' https://www.gstatic.com https://apis.google.com https://accounts.google.com https://www.google.com/recaptcha/ https://maps.googleapis.com https://maps.gstatic.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://lh3.googleusercontent.com https://www.gstatic.com https://tile.openstreetmap.org https://firebasestorage.googleapis.com https://maps.googleapis.com https://maps.gstatic.com; connect-src 'self' https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com https://accounts.google.com https://apis.google.com https://www.gstatic.com https://valhalla1.openstreetmap.de https://asia-southeast1-vaxtrack-staging.cloudfunctions.net https://asia-southeast1-vaxtrack-bef1b.cloudfunctions.net https://maps.googleapis.com https://places.googleapis.com https://mapsresources-pa.googleapis.com https://maps.gstatic.com https://content-firebaseappcheck.googleapis.com https://www.google.com/recaptcha/; frame-src 'self' https://accounts.google.com https://www.google.com/recaptcha/ https://recaptcha.google.com/recaptcha/; frame-ancestors 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; manifest-src 'self'; media-src 'self'; worker-src 'self' blob:"
+    Content-Security-Policy = "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://www.gstatic.com https://apis.google.com https://accounts.google.com https://www.google.com/recaptcha/ https://maps.googleapis.com https://maps.gstatic.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://lh3.googleusercontent.com https://www.gstatic.com https://tile.openstreetmap.org https://firebasestorage.googleapis.com https://maps.googleapis.com https://maps.gstatic.com; connect-src 'self' data: https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com https://accounts.google.com https://apis.google.com https://www.gstatic.com https://valhalla1.openstreetmap.de https://asia-southeast1-vaxtrack-staging.cloudfunctions.net https://asia-southeast1-vaxtrack-bef1b.cloudfunctions.net https://maps.googleapis.com https://places.googleapis.com https://mapsresources-pa.googleapis.com https://maps.gstatic.com https://content-firebaseappcheck.googleapis.com https://www.google.com/recaptcha/; frame-src 'self' https://accounts.google.com https://www.google.com/recaptcha/ https://recaptcha.google.com/recaptcha/; frame-ancestors 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; manifest-src 'self'; media-src 'self'; worker-src 'self' blob:"
     X-Frame-Options = "SAMEORIGIN"
     X-Content-Type-Options = "nosniff"
     Referrer-Policy = "strict-origin-when-cross-origin"
     Permissions-Policy = "camera=(), microphone=(), geolocation=(self)"
     Strict-Transport-Security = "max-age=31536000; includeSubDomains; preload"
+
+# Vite fingerprints every file it writes to /assets/ (index-BMTgLENq.js): a
+# changed file gets a new name, so these may be cached for a year and never
+# re-checked (TC_15_10). index.html and other paths keep Netlify's default
+# (max-age=0, must-revalidate), so a new deploy is still picked up at once.
+[[headers]]
+  for = "/assets/*"
+
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"

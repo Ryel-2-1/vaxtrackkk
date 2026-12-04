@@ -162,6 +162,7 @@ function isUnconfirmedStockQuantity(quantity) {
   return Number.isInteger(quantity) && quantity > MAX_STOCK_QUANTITY;
 }
 const MAX_REASON_LENGTH = 500; // identical to orderWorkflow.js / firestore.rules
+const MIN_REASON_LENGTH = 4; // identical to orderWorkflow.js / firestore.rules
 const DESTINATION_VERSION = 1;
 const HOME_ADDRESS_ID = "home";
 // Rider access notes for a clinic entrance (clinics.accessNotes); web mirror: src/services/clinicLocation.js.
@@ -1285,7 +1286,41 @@ function validateRequestId(value) {
   return value;
 }
 
-/** Shared reason validation — identical bounds to orderWorkflow.js. */
+/**
+ * Why a trimmed, non-empty reason is not a description, or null when it is.
+ * Mirrors: src/services/orderWorkflow.js, the Dart policy, and
+ * isMeaningfulReason() in firestore.rules (which skips the repeated-character
+ * check: RE2 has no backreferences).
+ *
+ *  - at least MIN_REASON_LENGTH characters ("x" is not a reason);
+ *  - at least 3 letters, and letters make up at least a third of the
+ *    non-space characters (")()#02824", "@#$$@@!@", "12345" are refused,
+ *    while "Duplicate of VT-ORD-1785072279117" is fine);
+ *  - at least one word of two or more letters with a vowel ("qwrtz" is not);
+ *  - not one character repeated ("aaaa").
+ * Any script's letters count (\p{L}), so Filipino text with ñ passes.
+ */
+function reasonProblem(trimmed) {
+  if (trimmed.length < MIN_REASON_LENGTH) return "reason-too-short";
+  const words = trimmed.match(/\p{L}+/gu) || [];
+  const letters = words.join("").length;
+  const nonSpace = trimmed.replace(/\s/gu, "");
+  if (letters < 3 || letters * 3 < nonSpace.length) return "reason-not-descriptive";
+  const hasWord = words.some(
+    (word) => word.length >= 2 && /[aeiouy]/i.test(word.normalize("NFD"))
+  );
+  if (!hasWord) return "reason-not-descriptive";
+  if (new Set(nonSpace.toLowerCase()).size < 2) return "reason-not-descriptive";
+  return null;
+}
+
+function reasonProblemMessage(code, label) {
+  return code === "reason-too-short"
+    ? `Please describe the ${label} in a few words.`
+    : `Please describe the ${label} in words. Numbers, symbols or random letters alone are not accepted.`;
+}
+
+/** Shared reason validation — identical rule and wording to orderWorkflow.js. */
 function validateReason(value, label = "reason") {
   const trimmed = typeof value === "string" ? value.trim() : "";
   if (trimmed === "") {
@@ -1297,6 +1332,8 @@ function validateReason(value, label = "reason") {
       `Please keep the ${label} under ${MAX_REASON_LENGTH} characters.`
     );
   }
+  const problem = reasonProblem(trimmed);
+  if (problem) throw new PolicyError(problem, reasonProblemMessage(problem, label));
   return trimmed;
 }
 
@@ -1480,6 +1517,8 @@ module.exports = {
   requireLargeQuantityConfirmed,
   isUnconfirmedStockQuantity,
   MAX_REASON_LENGTH,
+  MIN_REASON_LENGTH,
+  reasonProblem,
   DESTINATION_VERSION,
   MAX_ACCESS_NOTES_LENGTH,
   HOME_ADDRESS_ID,

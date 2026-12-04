@@ -656,6 +656,18 @@ test("reason validation matches the shared lifecycle bounds", () => {
   assert.equal(P.validateReason("  Clinic closed  "), "Clinic closed");
 });
 
+test("reason validation refuses non-descriptive reasons (QA cancel/delay cases)", () => {
+  assert.equal(P.MIN_REASON_LENGTH, 4);
+  assert.equal(codeOf(() => P.validateReason("x")), "reason-too-short");
+  for (const bad of ["@#$$@@!@", "!@#$%^&*", ")()#02824", "12345678", "qwrtz", "aaaaaa",
+    "​​​​", "ㅤㅤㅤㅤ", "⠀⠀⠀⠀"]) {
+    assert.equal(codeOf(() => P.validateReason(bad)), "reason-not-descriptive", bad);
+  }
+  for (const good of ["Late", "Traffic", "Duplicate of VT-ORD-1785072279117", "Sarado ang klinika"]) {
+    assert.equal(P.validateReason(good), good);
+  }
+});
+
 test("normalizeRequestedDeliveryDate: required, real, and never in the past", () => {
   // Absent, null and blank are refused: every new order must be dispatchable
   // on a known day, and an undated order fails closed at dispatch.

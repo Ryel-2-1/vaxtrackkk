@@ -71,6 +71,8 @@ const ANALYTICS_COLLECTIONS = Object.freeze({
   FORECASTS: "inventoryForecasts",
   RUNS: "inventoryAnalyticsRuns",
   CONFIG: "inventoryAnalyticsConfig",
+  /** Read-only input: past sales imported from the client's ledger (server-only). */
+  SALES_HISTORY: "salesHistory",
 });
 
 const DEMAND_STATUSES = Object.freeze([
@@ -302,6 +304,27 @@ function lineQuantity(raw) {
 }
 
 /**
+ * Past sales imported from the client's ledger (collection salesHistory), as
+ * order-shaped demand entries so extractDemand counts them by the SAME rules
+ * (quantity, product identity, date) as real orders.
+ *
+ * Each record: { vaccineId, saleDate: "YYYY-MM-DD", quantity }. The entry is
+ * "delivered" (a completed sale) dated by saleDate, so it is never an open
+ * order and never counts as backordered. Ids are prefixed "salesHistory/" so
+ * they can never collide with an order id in warnings or diagnostics.
+ */
+function salesHistoryDemandOrders(salesHistory = []) {
+  return salesHistory.map(({ id, data }) => ({
+    id: `salesHistory/${id}`,
+    data: {
+      status: "delivered",
+      requestedDeliveryDate: data?.saleDate ?? null,
+      items: [{ vaccineId: data?.vaccineId ?? null, quantity: data?.quantity }],
+    },
+  }));
+}
+
+/**
  * Every demand line, counted once, plus the data-quality findings.
  *
  * [orders]        [{ id, data }]
@@ -523,6 +546,7 @@ module.exports = {
   resolveLineProduct,
   lineDiagnostic,
   extractDemand,
+  salesHistoryDemandOrders,
   backorderedByProduct,
   stockByProduct,
   weeklySeries,

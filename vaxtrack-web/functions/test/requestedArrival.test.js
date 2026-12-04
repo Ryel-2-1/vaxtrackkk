@@ -7,7 +7,11 @@ const {
   requestedArrivalOf,
   arrivalBounds,
   manilaClock,
+  DEFAULT_MIN_LEAD_MINUTES,
+  earliestArrivalLabel,
+  formatLeadDuration,
 } = require("../src/requestedArrival");
+const { orderingSettingsOf } = require("../src/orderingSettings");
 const { canonicalRequestFingerprint, validateCreatePayload } = require("../src/policy");
 
 /**
@@ -95,19 +99,43 @@ test("a time already past today is refused; the same time on a later day is not"
   refused({ mode: "exact", time: "08:59" }, "requested-arrival-passed", /already passed/, TODAY);
   refused({ mode: "window", start: "07:00", end: "08:59" }, "requested-arrival-passed", null, TODAY);
   refused({ mode: "before", time: "09:00" }, "requested-arrival-passed", null, TODAY); // latest minute 08:59
-  assert.equal(ok({ mode: "before", time: "09:01" }, TODAY).time, "09:01"); // 09:00 still allowed
-  assert.equal(ok({ mode: "exact", time: "09:00" }, TODAY).time, "09:00");
-  assert.equal(ok({ mode: "window", start: "07:00", end: "09:30" }, TODAY).end, "09:30");
   assert.equal(ok({ mode: "exact", time: "08:00" }, LATER).time, "08:00");
   assert.equal(ok({ mode: "any_time" }, TODAY).mode, "any_time");
+});
+
+test("a timed request needs at least 2 hours' lead so it can be dispatched (TC_07)", () => {
+  // Now is 09:00 Manila: the earliest latest-minute allowed today is 11:00.
+  assert.equal(DEFAULT_MIN_LEAD_MINUTES, 120);
+  refused({ mode: "exact", time: "09:00" }, "requested-arrival-too-soon", /at least 2 hours.*earliest you can request is 11:00 AM./, TODAY);
+  refused({ mode: "exact", time: "10:59" }, "requested-arrival-too-soon", null, TODAY);
+  refused({ mode: "before", time: "11:00" }, "requested-arrival-too-soon", null, TODAY); // latest minute 10:59
+  refused({ mode: "window", start: "07:00", end: "10:30" }, "requested-arrival-too-soon", null, TODAY);
+  assert.equal(ok({ mode: "exact", time: "11:00" }, TODAY).time, "11:00");
+  assert.equal(ok({ mode: "before", time: "11:01" }, TODAY).time, "11:01");
+  // A window that is already open counts by its end: there is still time to arrive inside it.
+  assert.equal(ok({ mode: "window", start: "08:00", end: "11:00" }, TODAY).end, "11:00");
+  // any_time names no time and is never refused for lead.
+  assert.equal(ok({ mode: "any_time" }, TODAY).mode, "any_time");
+});
+
+test("the 2-hour lead reaches past midnight into tomorrow", () => {
+  const evening = new Date(Date.UTC(2026, 9, 27, 15, 0)); // 23:00 Manila on the 27th
+  const at = (value, date) => normalizeRequestedArrival(value, { requestedDeliveryDate: date, now: evening });
+  assert.throws(() => at({ mode: "exact", time: "00:30" }, LATER),
+    (e) => e.code === "requested-arrival-too-soon" && /earliest you can request is 1:00 AM tomorrow./.test(e.message));
+  assert.equal(at({ mode: "exact", time: "01:00" }, LATER).time, "01:00");
+  assert.equal(at({ mode: "any_time" }, TODAY).mode, "any_time");
+  assert.equal(earliestArrivalLabel(new Date(Date.UTC(2026, 9, 27, 2, 0))), "12:00 noon"); // 10:00 + 2 h
+  assert.equal(earliestArrivalLabel(new Date(Date.UTC(2026, 9, 27, 14, 0))), "12:00 midnight tomorrow"); // 22:00 + 2 h
 });
 
 test("Manila clock and date rollover use a fixed UTC+8, whatever the host timezone", () => {
   assert.deepEqual(manilaClock(new Date(Date.UTC(2026, 9, 27, 15, 59))), { date: "2026-10-27", minute: 23 * 60 + 59 });
   assert.deepEqual(manilaClock(new Date(Date.UTC(2026, 9, 27, 16, 0))), { date: "2026-10-28", minute: 0 });
-  // At 23:59 Manila on the 27th, "today" is still the 27th: 23:59 exact is allowed, 23:58 is past.
+  // At 23:59 Manila on the 27th, "today" is still the 27th: 23:58 has passed,
+  // and 23:59 is under the 2-hour lead.
   const late = new Date(Date.UTC(2026, 9, 27, 15, 59));
-  assert.equal(normalizeRequestedArrival({ mode: "exact", time: "23:59" }, { requestedDeliveryDate: TODAY, now: late }).time, "23:59");
+  assert.throws(() => normalizeRequestedArrival({ mode: "exact", time: "23:59" }, { requestedDeliveryDate: TODAY, now: late }), (e) => e.code === "requested-arrival-too-soon");
   assert.throws(() => normalizeRequestedArrival({ mode: "exact", time: "23:58" }, { requestedDeliveryDate: TODAY, now: late }), (e) => e.code === "requested-arrival-passed");
   // One minute later it is the 28th: an early time on the 28th is fine again.
   const midnight = new Date(Date.UTC(2026, 9, 27, 16, 0));
@@ -162,4 +190,28 @@ test("recovery parsing skips only the clock, not arrival validation", () => {
   const options = { requestedDeliveryDate: TODAY, now: NOW, validateFuture: false };
   assert.equal(normalizeRequestedArrival({ mode: "exact", time: "08:00" }, options).time, "08:00");
   assert.throws(() => normalizeRequestedArrival({ mode: "exact", time: "25:00" }, options), (e) => e.code === "invalid-requested-arrival");
+});
+
+test("the Admin's saved lead time replaces the 2-hour default; 0 turns the check off", () => {
+  const at = (value, minLeadMinutes) => normalizeRequestedArrival(value, { requestedDeliveryDate: TODAY, now: NOW, minLeadMinutes });
+  // 90 minutes at 09:00: 10:30 is the earliest.
+  assert.throws(() => at({ mode: "exact", time: "10:29" }, 90),
+    (e) => e.code === "requested-arrival-too-soon" && /at least 1 hour 30 minutes from now.*earliest you can request is 10:30 AM./.test(e.message));
+  assert.equal(at({ mode: "exact", time: "10:30" }, 90).time, "10:30");
+  // 0: only an elapsed time is refused.
+  assert.equal(at({ mode: "exact", time: "09:00" }, 0).time, "09:00");
+  assert.throws(() => at({ mode: "exact", time: "08:59" }, 0), (e) => e.code === "requested-arrival-passed");
+  assert.equal(formatLeadDuration(120), "2 hours");
+  assert.equal(formatLeadDuration(60), "1 hour");
+  assert.equal(formatLeadDuration(45), "45 minutes");
+  assert.equal(formatLeadDuration(61), "1 hour 1 minute");
+});
+
+test("a missing or out-of-range saved setting means the 2-hour default, never no check", () => {
+  assert.deepEqual(orderingSettingsOf(null), { minLeadMinutes: 120 });
+  assert.deepEqual(orderingSettingsOf({ minLeadMinutes: 90 }), { minLeadMinutes: 90 });
+  assert.deepEqual(orderingSettingsOf({ minLeadMinutes: 0 }), { minLeadMinutes: 0 });
+  for (const bad of [-1, 721, 90.5, "90", null]) {
+    assert.deepEqual(orderingSettingsOf({ minLeadMinutes: bad }), { minLeadMinutes: 120 }, String(bad));
+  }
 });

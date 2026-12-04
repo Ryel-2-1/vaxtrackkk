@@ -269,9 +269,34 @@ export function isAwaitingDispatcher(value) {
  */
 export const MAX_REASON_LENGTH = 500;
 
+/** The shortest reason accepted once trimmed. Mirrored like MAX_REASON_LENGTH. */
+export const MIN_REASON_LENGTH = 4;
+
+/**
+ * Why a trimmed, non-empty reason is not a description, or null when it is.
+ * Identical to reasonProblem() in functions/src/policy.js and the Dart policy:
+ * at least MIN_REASON_LENGTH characters; at least 3 letters, making up at
+ * least a third of the non-space characters; a word of 2+ letters with a
+ * vowel; not one character repeated.
+ */
+export function reasonProblem(trimmed) {
+  if (trimmed.length < MIN_REASON_LENGTH) return "reason-too-short";
+  const words = trimmed.match(/\p{L}+/gu) || [];
+  const letters = words.join("").length;
+  const nonSpace = trimmed.replace(/\s/gu, "");
+  if (letters < 3 || letters * 3 < nonSpace.length) return "reason-not-descriptive";
+  const hasWord = words.some(
+    (word) => word.length >= 2 && /[aeiouy]/i.test(word.normalize("NFD"))
+  );
+  if (!hasWord) return "reason-not-descriptive";
+  if (new Set(nonSpace.toLowerCase()).size < 2) return "reason-not-descriptive";
+  return null;
+}
+
 /**
  * Validate a free-text reason the way every reason field in this workflow is
- * validated: present, meaningful once trimmed, and bounded.
+ * validated: present, a real description once trimmed, and bounded. The
+ * messages match the server's word for word.
  *
  * @returns {{ok: true, value: string}|{ok: false, code: string, message: string}}
  */
@@ -289,6 +314,16 @@ export function validateReason(value, { label = "reason" } = {}) {
       ok: false,
       code: "reason-too-long",
       message: `Please keep the ${label} under ${MAX_REASON_LENGTH} characters.`,
+    };
+  }
+  const problem = reasonProblem(trimmed);
+  if (problem) {
+    return {
+      ok: false,
+      code: problem,
+      message: problem === "reason-too-short"
+        ? `Please describe the ${label} in a few words.`
+        : `Please describe the ${label} in words. Numbers, symbols or random letters alone are not accepted.`,
     };
   }
   return { ok: true, value: trimmed };

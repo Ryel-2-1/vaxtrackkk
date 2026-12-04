@@ -10,7 +10,7 @@ import { addStockBatchWithAllocation } from "../../services/inventoryCallables";
 import { subscribeVaccines } from "../../services/vaccineCatalogService";
 import { subscribeInventory } from "../../services/inventoryService";
 import { manilaToday } from "../../services/requestedDate";
-import { addShelfLife, shelfLifeLabel, stockSuggestions } from "../../services/stockSuggestions";
+import { stockSuggestions } from "../../services/stockSuggestions";
 import { friendlyErrorMessage, liveErrorMessage, logSafeError } from "../../services/liveDataErrors";
 import { parseAdjustmentPesosToCentavos, parsePesosToCentavos } from "../../services/money";
 import { validateStockBatchDates } from "../../services/stockBatchDates";
@@ -152,7 +152,6 @@ function AddStock() {
     [pastBatches, selectedVaccine, manufacturer]
   );
   const today = manilaToday();
-  const suggestedExpiry = suggestion?.shelfLife && manufacturingDate ? addShelfLife(manufacturingDate, suggestion.shelfLife) : null;
   const shortDate = (iso) => new Date(`${iso}T12:00:00+08:00`).toLocaleDateString("en-PH", { month: "short", day: "numeric", year: "numeric", timeZone: "Asia/Manila" });
 
   const handleVaccineChange = (value) => {
@@ -537,16 +536,6 @@ function AddStock() {
                   {...a11y("expiryDate")}
                 />
                 {fieldMessage("expiryDate")}
-                {!expiryDate && suggestedExpiry && (
-                  <button type="button" className="stock-suggest-chip" onClick={() => setExpiryDate(suggestedExpiry)}>
-                    Use {shortDate(suggestedExpiry)} <span>{shelfLifeLabel(suggestion.shelfLife)} shelf life, like {suggestion.sourceBatchId}</span>
-                  </button>
-                )}
-                {!expiryDate && !manufacturingDate && suggestion?.shelfLife && (
-                  <small className="input-helper">
-                    Enter the manufacturing date to get an expiry suggestion ({shelfLifeLabel(suggestion.shelfLife)} shelf life, like {suggestion.sourceBatchId}). Always check it against the label.
-                  </small>
-                )}
 
                 {arrivalDate &&
                   expiryDate &&

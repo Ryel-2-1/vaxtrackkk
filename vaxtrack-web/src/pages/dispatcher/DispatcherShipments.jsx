@@ -2,7 +2,8 @@ import InfoHint from "../../components/ui/InfoHint";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AlertTriangle, Loader2, Package, Search, X } from "lucide-react";
 import { subscribeDeliveries } from "../../services/deliveryService";
-import { MAX_CANCEL_REASON_LENGTH } from "../../services/orderService";
+import { validateReason } from "../../services/orderWorkflow";
+import ReasonCharCount from "../../components/orders/ReasonCharCount";
 import {
   cancelOrderWithInventoryRelease,
   requeueFailedOrder,
@@ -914,17 +915,15 @@ function CancelOrderDialog({ order, onDismiss, onConfirm }) {
     e.preventDefault();
     if (submittingRef.current) return;
 
-    const trimmed = reason.trim();
-    if (trimmed === "") {
-      setError("Please give a reason for cancelling this order.");
+    // The shared rule (same as the server): present, a real description —
+    // not "x", ")()#02824" or "@#$$@@!@" — and at most 500 characters.
+    const checked = validateReason(reason, { label: "reason for cancelling this order" });
+    if (!checked.ok) {
+      setError(checked.message);
       reasonRef.current?.focus();
       return;
     }
-    if (trimmed.length > MAX_CANCEL_REASON_LENGTH) {
-      setError(`Please keep the reason under ${MAX_CANCEL_REASON_LENGTH} characters.`);
-      reasonRef.current?.focus();
-      return;
-    }
+    const trimmed = checked.value;
 
     submittingRef.current = true;
     setSubmitting(true);
@@ -975,8 +974,7 @@ function CancelOrderDialog({ order, onDismiss, onConfirm }) {
             ref={reasonRef}
             rows={3}
             value={reason}
-            maxLength={MAX_CANCEL_REASON_LENGTH}
-            aria-describedby={error ? errorId : undefined}
+            aria-describedby={error ? `${errorId} cancel-reason-count` : "cancel-reason-count"}
             aria-invalid={error ? "true" : undefined}
             onChange={(e) => {
               setReason(e.target.value);
@@ -984,7 +982,7 @@ function CancelOrderDialog({ order, onDismiss, onConfirm }) {
             }}
             placeholder="e.g. Clinic closed for the day"
           />
-
+          <ReasonCharCount id="cancel-reason-count" value={reason} />
           <div aria-live="assertive">
             {error && (
               <p id={errorId} role="alert" className="shp-dialog-error">

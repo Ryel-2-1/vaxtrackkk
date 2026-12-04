@@ -56,10 +56,16 @@ test("the Google Maps hosts are allowed by every content security policy", () =>
     assert.ok(netlify.includes(host), `netlify.toml: ${host}`);
     assert.equal(vite.split(host).length - 1 >= 2, true, `vite dev + preview: ${host}`);
   }
-  // Only Google's own script host — no blanket wildcard, no new 'unsafe-eval'.
+  // Only Google's own script host — no blanket wildcard, no JavaScript 'unsafe-eval'.
+  // 'wasm-unsafe-eval' (WebAssembly compile only) and connect-src data: are
+  // allowed: Google's vector-map label worker needs both, or labels don't draw.
   const prodScript = /script-src [^;"]*/.exec(netlify)[0];
-  assert.equal(prodScript.includes("unsafe-eval"), false);
+  assert.equal(prodScript.includes("'unsafe-eval'"), false);
   assert.equal(prodScript.includes("*"), false);
+  for (const [name, src] of [["netlify.toml", netlify], ["vite preview", vite.slice(vite.indexOf("const previewCsp"))]]) {
+    assert.match(src, /script-src 'self' 'wasm-unsafe-eval' /, `${name}: WebAssembly allowed for map labels`);
+    assert.match(src, /connect-src 'self' data: /, `${name}: data: fetches allowed for map labels`);
+  }
 });
 
 test("the key is read from the build env, never hard-coded", () => {

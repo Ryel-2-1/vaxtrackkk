@@ -60,7 +60,8 @@ test("Add Stock fills only empty price fields and offers the rest as one-click s
   assert.match(page, /const pricePristine = unitPrice\.trim\(\) === "" \|\| prefilledFrom !== null;/);
   assert.match(page, /with 12% VAT added \(it was entered before VAT\)/);
   assert.match(page, /\{!batchId && suggestion\?\.nextBatchId && \(/, "batch ID is a suggestion, never filled in");
-  assert.match(page, /\{!expiryDate && suggestedExpiry && \(/, "expiry is a suggestion, never filled in");
+  // Manufacturing and expiry dates come from the label only: no suggestion (2026-12-02).
+  assert.doesNotMatch(page, /suggestedExpiry|shelfLifeLabel|addShelfLife|expiry suggestion/);
   assert.match(page, /onClick=\{\(\) => setArrivalDate\(today\)\}/);
   assert.match(page, /Filled in from batch \{prefilledFrom\.batchId/);
 });

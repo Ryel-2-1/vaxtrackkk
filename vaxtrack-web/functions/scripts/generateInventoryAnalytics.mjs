@@ -2,8 +2,8 @@
  * AI Inventory Analytics generator (Phase 1, baseline forecasting).
  * PREPARED, NOT RUN against any real project. Dry run by default.
  *
- * Reads orders, inventory batches, the vaccine catalog and the Admin's
- * analytics configuration; computes demand, stock, a deterministic baseline
+ * Reads orders, imported past sales (salesHistory), inventory batches, the
+ * vaccine catalog and the Admin's analytics configuration; computes demand, stock, a deterministic baseline
  * forecast (7/30/90 days), stockout risk and reorder recommendations through
  * the SAME pure modules the tests cover (src/inventoryAnalyticsRun.js); prints
  * every data-quality warning and the exact document counts.
@@ -26,8 +26,8 @@
  * never change inventory.
  *
  * Guards (parseOptions): --project is required; production (vaxtrack-bef1b) is
- * refused always, emulator included; outside the emulator only
- * vaxtrack-staging is accepted; --apply requires --confirm, and the run refuses
+ * refused unless --production-approved is also given (never in the emulator);
+ * otherwise, outside the emulator only vaxtrack-staging is accepted; --apply requires --confirm, and the run refuses
  * unless --confirm equals the planned forecast count.
  *
  * Credentials: Application Default Credentials, or FIRESTORE_EMULATOR_HOST.
@@ -63,8 +63,12 @@ export function parseOptions(argv, { emulator = false } = {}) {
   };
   const project = arg("--project");
   if (!project) throw new Error("Refusing: --project is required.");
-  if (project === PRODUCTION_PROJECT) throw new Error("Refusing: production analytics generation is not approved.");
-  if (!emulator && project !== ALLOWED_PROJECT) {
+  const productionApproved = argv.includes("--production-approved");
+  if (project === PRODUCTION_PROJECT) {
+    if (emulator || !productionApproved) {
+      throw new Error("Refusing: production analytics generation needs --production-approved (and never runs in the emulator).");
+    }
+  } else if (!emulator && project !== ALLOWED_PROJECT) {
     throw new Error(`Refusing: only --project ${ALLOWED_PROJECT} is allowed outside the emulator.`);
   }
   const apply = argv.includes("--apply");
@@ -102,13 +106,15 @@ async function readAll(db, collection) {
  * Returns { applied, runId, forecastCount, runDocumentCount, replayed, written }.
  */
 export async function runGenerator({ db, FieldValue, options, now = asOfInstant(options.asOf), log = console.log }) {
-  const [orders, batches, vaccines, configs] = await Promise.all([
+  const [orders, salesHistory, batches, vaccines, configs] = await Promise.all([
     readAll(db, "orders"),
+    readAll(db, ANALYTICS_COLLECTIONS.SALES_HISTORY),
     readAll(db, "inventory"),
     readAll(db, "vaccines"),
     readAll(db, ANALYTICS_COLLECTIONS.CONFIG),
   ]);
-  const plan = buildAnalyticsPlan({ orders, batches, vaccines, configs, now, projectId: options.project });
+  const plan = buildAnalyticsPlan({ orders, salesHistory, batches, vaccines, configs, now, projectId: options.project });
+  if (salesHistory.length) log(`Imported past sales: ${salesHistory.length} salesHistory record(s) counted as demand.`);
 
   if (options.project === ALLOWED_PROJECT) log(`WARNING staging_data: ${STAGING_DATA_WARNING}`);
   log(`As of ${plan.window.asOfDate} — training weeks ${plan.window.earliestWeekStart} … ${plan.window.windowEnd} (complete weeks only).`);

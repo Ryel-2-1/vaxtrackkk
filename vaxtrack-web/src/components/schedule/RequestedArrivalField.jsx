@@ -17,9 +17,11 @@ import {
  * timezone, so what is typed is exactly what is sent.
  *
  * `problem` is a failed check ({ field, message }) or null; the input it names is
- * marked invalid and described by the message.
+ * marked invalid and described by the message. `earliest` is the 2-hour lead
+ * hint (services/requestedArrival.js earliestArrivalNote), shown only while a
+ * time is being chosen.
  */
-function RequestedArrivalField({ value, onChange, problem = null, disabled = false, summary = "" }) {
+function RequestedArrivalField({ value, onChange, problem = null, disabled = false, summary = "", earliest = null }) {
   const id = useId();
   const helpId = `${id}-help`;
   const errorId = `${id}-error`;
@@ -84,6 +86,10 @@ function RequestedArrivalField({ value, onChange, problem = null, disabled = fal
         {mode === "before" && <div className="arrival-times">{timeInput("time", "Arrive before")}</div>}
         {mode === "exact" && <div className="arrival-times">{timeInput("time", "Arrive at")}</div>}
       </div>
+
+      {mode !== "any_time" && earliest && !problem && (
+        <p className="arrival-summary arrival-earliest">{earliest}</p>
+      )}
 
       {problem ? (
         <p id={errorId} className="arrival-error" role="alert">

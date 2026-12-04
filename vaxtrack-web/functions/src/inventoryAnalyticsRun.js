@@ -38,6 +38,7 @@ const {
   toDate,
   createProductCatalog,
   extractDemand,
+  salesHistoryDemandOrders,
   backorderedByProduct,
   stockByProduct,
   trainingWindowFor,
@@ -133,8 +134,12 @@ const byId = (a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
  * A change to any of them changes the run id; a change to anything the
  * analytics never reads (a clinic name, an event log) does not.
  */
-function normalizedInputs({ orders, batches, vaccines, configs }) {
+function normalizedInputs({ orders, batches, vaccines, configs, salesHistory = [] }) {
   return {
+    // Only present when there is history, so runs without it keep their ids.
+    ...(salesHistory.length
+      ? { salesHistory: salesHistory.map(({ id, data }) => ({ id, ...pick(data, ["vaccineId", "saleDate", "quantity"]) })).sort(byId) }
+      : {}),
     orders: orders
       .map(({ id, data }) => ({
         id,
@@ -199,6 +204,7 @@ const textOrNull = (v) => (typeof v === "string" && v.trim() !== "" ? v.trim() :
  * The plan for one run.
  *
  * [orders] [batches] [vaccines] [configs]   arrays of { id, data }
+ * [salesHistory]  imported past sales [{ id, data: { vaccineId, saleDate, quantity } }]
  * [now]     the as-of instant (Manila calendar decides the weeks)
  * [engine]  a ForecastEngine (default: the baseline weighted moving average)
  */
@@ -207,6 +213,7 @@ function buildAnalyticsPlan({
   batches,
   vaccines,
   configs,
+  salesHistory = [],
   now,
   engine = createWeightedMovingAverageEngine(),
   projectId = null,
@@ -221,7 +228,8 @@ function buildAnalyticsPlan({
 
   // ONE catalog for demand AND backorders: the same deterministic identity rule.
   const catalog = createProductCatalog({ vaccines, batchesById });
-  const demand = extractDemand({ orders, batchesById, catalog, warnings });
+  // Imported past sales count as demand only — never as open/backordered orders.
+  const demand = extractDemand({ orders: [...orders, ...salesHistoryDemandOrders(salesHistory)], batchesById, catalog, warnings });
   const stock = stockByProduct({ batches, now, warnings });
   const backordered = backorderedByProduct(orders, catalog);
 
@@ -404,7 +412,7 @@ function buildAnalyticsPlan({
           lastWeekStart: window.lastWeekStart,
           windowEnd: window.windowEnd,
         },
-        inputs: normalizedInputs({ orders, batches, vaccines, configs }),
+        inputs: normalizedInputs({ orders, batches, vaccines, configs, salesHistory }),
         outputs: forecasts.map((f) => f.data),
       })
     )
@@ -428,6 +436,7 @@ function buildAnalyticsPlan({
     forecastIds: forecasts.map((f) => f.id),
     inputCounts: {
       ...demand.counts,
+      salesHistoryRead: salesHistory.length,
       batchesRead: batches.length,
       vaccinesRead: vaccines.length,
       configsRead: configs.length,
