@@ -248,7 +248,11 @@ function AdminDashboard() {
     };
   }, []);
 
-  const breakdownRows = BREAKDOWN_ORDER.filter((k) => statusBreakdown[k] > 0);
+  // Every canonical status gets a row, zero included: a status with no orders
+  // is information too (no failed deliveries, nothing delayed), and hiding it
+  // made the panel look like those statuses did not exist.
+  const breakdownRows = BREAKDOWN_ORDER;
+  const breakdownTotal = BREAKDOWN_ORDER.reduce((sum, k) => sum + (statusBreakdown[k] ?? 0), 0);
   const activeCount = deliveryCount;
 
   // Cells that can need action come first; routine totals follow (2026-11-14).
@@ -362,7 +366,7 @@ function AdminDashboard() {
               <strong>Orders unavailable</strong>
               <p>See the notice above.</p>
             </div>
-          ) : breakdownRows.length === 0 ? (
+          ) : breakdownTotal === 0 ? (
             <div className="adx-empty">
               <span className="adx-empty-icon">
                 <Package size={18} aria-hidden="true" />
@@ -373,10 +377,10 @@ function AdminDashboard() {
           ) : (
             <div className="adx-breakdown">
               {breakdownRows.map((key) => {
-                const count = statusBreakdown[key];
+                const count = statusBreakdown[key] ?? 0;
                 const pct = activeCount > 0 ? Math.round((count / activeCount) * 100) : 0;
                 return (
-                  <div key={key} className="adx-breakdown-row">
+                  <div key={key} className={`adx-breakdown-row${count === 0 ? " is-zero" : ""}`}>
                     <StatusBadge statusKey={key} />
                     {/* purely decorative: the count is already announced as
                         text in the adjacent cell, so the bar is hidden from AT */}

@@ -263,3 +263,13 @@ test("no other admin page depends on the removed rules", () => {
     }
   }
 });
+
+test("the breakdown shows every canonical status, including ones with zero orders", () => {
+  // Filtering to count > 0 hid statuses like "Delivery failed" whenever none existed,
+  // so the panel looked like those statuses did not exist (QA: zero-count statuses omitted).
+  assert.doesNotMatch(SRC, /BREAKDOWN_ORDER\.filter\(/);
+  assert.match(SRC, /const breakdownRows = BREAKDOWN_ORDER;/);
+  assert.match(SRC, /const count = statusBreakdown\[key\] \?\? 0;/);
+  // The empty state is for no orders at all, not for an all-zero row.
+  assert.match(SRC, /breakdownTotal === 0 \? \(/);
+});
