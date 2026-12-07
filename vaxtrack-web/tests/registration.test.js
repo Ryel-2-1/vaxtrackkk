@@ -232,7 +232,8 @@ test("a failed profile write deletes the orphaned auth account", () => {
     /import \{[\s\S]*?deleteUser[\s\S]*?\} from "firebase\/auth"/,
     "must import deleteUser"
   );
-  assert.match(src, /deleteUser\(credential\.user\)/, "must remove the orphaned account on write failure");
+  assert.match(src, /deleteAccount: \(user\) => deleteUser\(user\)/, "must remove the orphaned account on write failure");
+  // Only a newly created account is deleted: tests/registrationSubmit.test.js.
 });
 
 test("duplicate submissions are blocked by an in-flight guard", () => {

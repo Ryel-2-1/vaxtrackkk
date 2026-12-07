@@ -4,9 +4,10 @@ import {
   createUserWithEmailAndPassword,
   deleteUser,
   sendEmailVerification,
+  signInWithEmailAndPassword,
   signOut,
 } from "firebase/auth";
-import { doc, serverTimestamp, setDoc } from "firebase/firestore";
+import { doc, getDoc, serverTimestamp, setDoc } from "firebase/firestore";
 import {
   ArrowLeft,
   ArrowRight,
@@ -25,6 +26,7 @@ import {
   mapRegistrationError,
   passwordStrength,
   registrationErrorField,
+  submitApplication,
   validateApplication,
 } from "../services/registration";
 import TermsContent from "../components/terms/TermsContent";
@@ -113,48 +115,34 @@ function Register() {
     submittingRef.current = true;
     setSubmitting(true);
     try {
-      const credential = await createUserWithEmailAndPassword(
-        auth,
-        check.value.email,
-        password
-      );
-      try {
-        await setDoc(doc(db, "users", credential.user.uid), {
-          ...buildApplicationProfile({
-            name: check.value.name,
-            email: check.value.email,
-            role,
-            phone,
+      // Creates the sign-in, writes the pending profile (or finishes an
+      // earlier unfinished application with the same email and password),
+      // sends the verification link — an Admin can approve only a verified
+      // email — and signs out. The pending screen, never a dashboard.
+      await submitApplication({
+        createAccount: () =>
+          createUserWithEmailAndPassword(auth, check.value.email, password),
+        signIn: () =>
+          signInWithEmailAndPassword(auth, check.value.email, password),
+        profileExists: async (user) =>
+          (await getDoc(doc(db, "users", user.uid))).exists(),
+        writeProfile: (user) =>
+          setDoc(doc(db, "users", user.uid), {
+            ...buildApplicationProfile({
+              name: check.value.name,
+              email: check.value.email,
+              role,
+              phone,
+            }),
+            // The applicant agreed on this form; recorded with the server's time.
+            ...termsAcceptanceFields(serverTimestamp()),
+            createdAt: serverTimestamp(),
+            updatedAt: serverTimestamp(),
           }),
-          // The applicant agreed on this form; recorded with the server's time.
-          ...termsAcceptanceFields(serverTimestamp()),
-          createdAt: serverTimestamp(),
-          updatedAt: serverTimestamp(),
-        });
-      } catch (writeError) {
-        // The profile write failed (e.g. rules) after the auth account was
-        // created — delete the orphaned account so the email stays reusable,
-        // then surface the failure. Never leave a login with no profile.
-        try {
-          await deleteUser(credential.user);
-        } catch {
-          // best effort — nothing more we can do from the client
-        }
-        throw writeError;
-      }
-
-      // An Admin can approve only a verified email (2026-11-14), so the
-      // verification link goes out now. Best effort: a failed send never undoes
-      // the application; the applicant can ask for a new link after signing in.
-      try {
-        await sendEmailVerification(credential.user);
-      } catch {
-        // the pending page offers "Send the link again"
-      }
-
-      // Applied successfully. The account is pending and may do nothing yet, so
-      // sign out and show the pending screen — never a signed-in dashboard.
-      await signOut(auth);
+        deleteAccount: (user) => deleteUser(user),
+        sendVerification: (user) => sendEmailVerification(user),
+        signOut: () => signOut(auth),
+      });
       navigate("/pending", { state: { email: check.value.email } });
     } catch (err) {
       // Mapped from the code only — never Firebase's own text. Every value

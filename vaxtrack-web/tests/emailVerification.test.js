@@ -8,10 +8,13 @@ const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8").re
 // An Admin can approve a self sign-up only once its email is verified (2026-11-14).
 
 test("sign-up sends the verification link, and a failed send never undoes the application", () => {
+  // The steps live in submitApplication (behaviour: tests/registrationSubmit.test.js).
   const page = read("src/pages/Register.jsx");
-  assert.match(page, /try \{\s*await sendEmailVerification\(credential\.user\);\s*\} catch \{/);
+  const service = read("src/services/registration.js");
+  assert.match(page, /sendVerification: \(user\) => sendEmailVerification\(user\)/);
+  assert.match(service, /try \{\s*await deps\.sendVerification\(user\);\s*\} catch \{/);
   // Sent while still signed in: before the sign-out that ends a new application.
-  assert.ok(page.indexOf("sendEmailVerification(credential.user)") < page.indexOf("await signOut(auth);\n      navigate(\"/pending\""));
+  assert.ok(service.indexOf("await deps.sendVerification(user)") < service.indexOf("await deps.signOut();\n  return { resumed };"));
   assert.match(page, /navigate\("\/pending", \{ state: \{ email: check\.value\.email \} \}\);/);
 });
 
