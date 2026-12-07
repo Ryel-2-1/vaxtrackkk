@@ -17,6 +17,7 @@
     "lint": "eslint . --max-warnings 0",
     "test": "node scripts/runUnitTests.mjs",
     "preview": "vite preview",
+    "test:rtdb-prototype": "firebase emulators:exec --config firebase.rtdb-prototype.json --only database --project demo-vaxtrack-rtdb \"node --test tests/rtdbGps.prototype.mjs\"",
     "test:rules": "firebase emulators:exec --only firestore --project demo-vaxtrack-rules \"node tests/firestore.rules.test.js\"",
     "test:invoices": "node --test tests/invoiceModel.test.js",
     "test:password-reset": "node --test tests/passwordReset.test.js",

@@ -67,6 +67,9 @@ const CALLABLE_NAMES = [
   "removeUnusableStock", // free → quarantined, or quarantined → written off
   "correctStockQuantity", // a RECORD fix: category, reason, floor, expired rule, audit
   "updateBatchMetadata", // Admin: audited descriptive fields; no stock counters
+  // Read-only sales reports (functions/src/reportsOps.js): reads orders, the
+  // catalog and batches; writes nothing (checked below).
+  "getSalesReport",
 ];
 
 test("the callables are the only inventory-affecting entry points", () => {
@@ -129,7 +132,16 @@ test("the callables are the only inventory-affecting entry points", () => {
     "reconcileRiderDispatchOnOrderWrite",
   ];
   // Staff accounts (functions/src/staffAccounts.js): users and Auth only, never inventory.
-  const STAFF_CALLABLES = ["createStaffAccount", "createStaffSetupLink", "getStaffEmailVerification", "setStaffStatus", "setStaffRole"];
+  const STAFF_CALLABLES = ["createStaffAccount", "createStaffSetupLink", "getStaffEmailVerification", "setStaffStatus", "setStaffRole", "archiveStaffAccount"];
+  // Audit log (functions/src/auditLog.js, 2026-12-06): two config-change
+  // triggers. They read the changed config document and write only auditLog.
+  const AUDIT_EXPORTS = ["auditOperationsSettingsChange", "auditAnalyticsConfigChange"];
+  {
+    const code = read("functions/src/auditLog.js").replace(/^\s*(\*|\/\/).*$/gm, "");
+    // "inventory" appears only as a target-type label and a config collection name.
+    assert.equal(/reservedQuantity|quantity\s*:|collection\("orders"\)/i.test(code), false, "auditLog.js never touches stock fields or orders");
+    assert.deepEqual([...code.matchAll(/db\.collection\((\w+)\)/g)].map((m) => m[1]), ["AUDIT_LOG"], "auditLog.js writes only the auditLog collection");
+  }
   assert.equal(
     /inventory|reservedQuantity|Centavos/i.test(read("functions/src/staffAccounts.js").replace(/^\s*(\*|\/\/).*$/gm, "")),
     false,
@@ -155,7 +167,7 @@ test("the callables are the only inventory-affecting entry points", () => {
   const exported = [...index.matchAll(/^exports\.(\w+)\s*=/gm)].map((m) => m[1]);
   assert.deepEqual(
     exported.sort(),
-    [...CALLABLE_NAMES, "requestZeroRateApproval", "reviewZeroRateApproval", ...STAFF_CALLABLES, ...STOCK_ALERT_EXPORTS, ...PUSH_EXPORTS, ...NON_CALLABLE_EXPORTS].sort(),
+    [...CALLABLE_NAMES, "requestZeroRateApproval", "reviewZeroRateApproval", ...STAFF_CALLABLES, ...AUDIT_EXPORTS, ...STOCK_ALERT_EXPORTS, ...PUSH_EXPORTS, ...NON_CALLABLE_EXPORTS].sort(),
     "exactly these callables, plus the triggers / scheduled jobs listed above"
   );
   for (const p of ["functions/src/riderDispatch.js", "functions/src/riderDispatchOps.js"]) {
@@ -546,5 +558,13 @@ test("the confirmation shows the server's stored money, never a client figure", 
   assert.match(confirmation, /formatCentavos\(order\.subtotalCentavos\)/);
   for (const invented of ["handlingFee", "estimatedTotal", "fallbackOrder"]) {
     assert.equal(confirmation.includes(invented), false, `${invented} must not return`);
+  }
+});
+
+test("sales reports only read: no write anywhere in reports.js or reportsOps.js (2026-12-06)", () => {
+  for (const p of ["functions/src/reports.js", "functions/src/reportsOps.js"]) {
+    const code = read(p).replace(/^\s*(\*|\/\/).*$/gm, "");
+    // Firestore writes only (a Map's .set / a Set's .add are not writes).
+    assert.equal(/\b(tx|ref|writeBatch|bulkWriter)\.(update|set|create|delete)\(|\.doc\([^)]*\)\.(update|set|create|delete)\(|collection\([^)]*\)\.add\(|runTransaction|\.batch\(\)/.test(code), false, `${p} never writes`);
   }
 });
