@@ -9,6 +9,8 @@
 /// reviews it. Nothing here ever marks an order delivered.
 library;
 
+import '../utils/audit_correlation.dart';
+
 enum OfflineRecordKind { completion, failure }
 
 /// Where a record is on its way to the server.
@@ -114,6 +116,11 @@ class OfflineDeliveryRecord {
   });
 
   bool get isWaiting => stage == OfflineRecordStage.waiting;
+
+  /// This record's audit correlation id: the same on every retry, across
+  /// restarts, and for records saved before this existed (it is derived, not
+  /// stored).
+  String get correlationId => offlineCorrelationId(kind: kind.name, orderId: orderId, recordedAtMs: recordedAtMs);
 
   OfflineDeliveryRecord copyWith({OfflineRecordStage? stage, String? message, int? attempts}) => OfflineDeliveryRecord(
         riderUid: riderUid,

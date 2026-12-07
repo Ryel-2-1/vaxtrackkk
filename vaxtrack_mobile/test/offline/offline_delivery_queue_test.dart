@@ -58,6 +58,7 @@ class FakeSender implements OfflineDeliverySender {
   Object? submitError;
   final List<String> submitted = [];
   final List<String> failures = [];
+  final List<String?> correlationIds = [];
 
   void _net() {
     if (offline) throw FirebaseException(plugin: 'cloud_firestore', code: 'unavailable');
@@ -70,7 +71,8 @@ class FakeSender implements OfflineDeliverySender {
   }
 
   @override
-  Future<OfflineSubmitResult> submitOfflineCompletion(String orderId, OfflineCapture c) async {
+  Future<OfflineSubmitResult> submitOfflineCompletion(String orderId, OfflineCapture c, {String? correlationId}) async {
+    correlationIds.add(correlationId);
     _net();
     if (submitError != null) throw submitError!;
     submitted.add(orderId);
@@ -78,7 +80,8 @@ class FakeSender implements OfflineDeliverySender {
   }
 
   @override
-  Future<void> reportDeliveryFailure(String orderId, String currentStatus, String reason) async {
+  Future<void> reportDeliveryFailure(String orderId, String currentStatus, String reason, {String? correlationId}) async {
+    correlationIds.add(correlationId);
     _net();
     failures.add('$orderId:$reason');
   }
@@ -226,6 +229,39 @@ void main() {
     await queue.sync();
     expect(sender.failures, ['o2:Clinic closed, no one to receive']);
     expect(store.saved.single.stage, OfflineRecordStage.done);
+    expect(sender.correlationIds, [store.saved.single.correlationId], reason: "the report carries its record's audit id");
+  });
+
+  test('every retry of one offline record sends the same audit id, across a restart', () async {
+    await saveCompletion();
+    await queue.idle;
+    final id = store.saved.single.correlationId;
+    expect(id, startsWith('off_'));
+    expect(id.length, 36);
+    sender.offline = false;
+    sender.submitError = const WorkflowException('unavailable', 'dropped');
+    await queue.sync();
+    expect(store.saved.single.stage, OfflineRecordStage.waiting, reason: 'a dropped link keeps it waiting');
+    // A restart reads the record back from disk; the id is derived, not stored.
+    final reloaded = OfflineDeliveryRecord.fromJson(store.saved.single.toJson())!;
+    expect(reloaded.correlationId, id);
+    sender.submitError = null;
+    await queue.sync();
+    expect(store.saved.single.stage, OfflineRecordStage.done);
+    expect(sender.correlationIds, [id, id], reason: 'one submission, one id, however many attempts');
+  });
+
+  test('different offline records never share an audit id', () async {
+    OfflineDeliveryRecord rec(String orderId, OfflineRecordKind kind, int at) => OfflineDeliveryRecord(
+        riderUid: rider, orderId: orderId, orderNumber: 'VT', destinationName: 'T', kind: kind, recordedAtMs: at,
+        capture: capture, failureReason: 'Clinic closed today');
+    final ids = {
+      rec('o1', OfflineRecordKind.completion, 1).correlationId,
+      rec('o1', OfflineRecordKind.completion, 2).correlationId,
+      rec('o2', OfflineRecordKind.completion, 1).correlationId,
+      rec('o1', OfflineRecordKind.failure, 1).correlationId,
+    };
+    expect(ids.length, 4);
   });
 
   test('nothing required may be missing, and a poor GPS fix is refused at the clinic', () async {

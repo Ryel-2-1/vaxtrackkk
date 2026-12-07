@@ -33,9 +33,10 @@ class OfflineSubmitResult {
 }
 
 /// The server calls the queue needs (DeliveryService in the app; fakes in tests).
+/// [correlationId] is the record's own audit id (OfflineDeliveryRecord.correlationId).
 abstract class OfflineDeliverySender implements DeliveryLoader {
-  Future<OfflineSubmitResult> submitOfflineCompletion(String orderId, OfflineCapture capture);
-  Future<void> reportDeliveryFailure(String orderId, String currentStatus, String reason);
+  Future<OfflineSubmitResult> submitOfflineCompletion(String orderId, OfflineCapture capture, {String? correlationId});
+  Future<void> reportDeliveryFailure(String orderId, String currentStatus, String reason, {String? correlationId});
 }
 
 /// Rider-facing text for each review reason the server gives
@@ -298,7 +299,7 @@ class OfflineDeliveryQueue extends ChangeNotifier {
       final order = await _sender.fetchDelivery(record.orderId);
       if (record.kind == OfflineRecordKind.failure) {
         if (order.isDeliveryFailed) return attempted.copyWith(stage: OfflineRecordStage.done);
-        await _sender.reportDeliveryFailure(order.id, order.status, record.failureReason ?? '');
+        await _sender.reportDeliveryFailure(order.id, order.status, record.failureReason ?? '', correlationId: record.correlationId);
         return attempted.copyWith(stage: OfflineRecordStage.done);
       }
       if (order.isDelivered) return attempted.copyWith(stage: OfflineRecordStage.done);
@@ -325,7 +326,7 @@ class OfflineDeliveryQueue extends ChangeNotifier {
           if (e.code != 'invoice-already-finalized') rethrow;
         }
       }
-      final result = await _sender.submitOfflineCompletion(order.id, record.capture!);
+      final result = await _sender.submitOfflineCompletion(order.id, record.capture!, correlationId: record.correlationId);
       if (result.delivered) return attempted.copyWith(stage: OfflineRecordStage.done);
       return attempted.copyWith(
         stage: OfflineRecordStage.inReview,

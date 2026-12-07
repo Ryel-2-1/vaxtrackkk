@@ -3,12 +3,13 @@ import { getFunctions, httpsCallable } from "firebase/functions";
 import app, { db } from "../firebase";
 import { UserMessageError } from "./userMessageError.js";
 import { listenLive } from "./liveSnapshot.js";
+import { correlated } from "./auditCorrelation.js";
 
 export const MAX_DESTINATION_REASON_LENGTH = 500;
 
 async function callDestinationFunction(name, payload) {
   try {
-    const callable = httpsCallable(getFunctions(app, "asia-southeast1"), name);
+    const callable = correlated(name, httpsCallable(getFunctions(app, "asia-southeast1"), name));
     const result = await callable(payload);
     return result.data;
   } catch (error) {

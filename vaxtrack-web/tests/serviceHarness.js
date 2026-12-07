@@ -196,8 +196,18 @@ export default { __mockApp: true };
     join(tmp, "__functions.mjs"),
     `export function getFunctions(app, region) { return { __mockFunctions: true, region }; }
 export function httpsCallable(_fns, name) {
-  return async (data) => {
-    (globalThis.__vaxCalls ??= []).push({ name, data });
+  return async (sent) => {
+    // Like the server (auditLog.takeCorrelationId): the audit correlation id
+    // is split off before the operation sees the payload; kept for assertions.
+    let data = sent;
+    let correlationId;
+    if (sent && typeof sent === "object" && !Array.isArray(sent) && Object.prototype.hasOwnProperty.call(sent, "_correlationId")) {
+      ({ _correlationId: correlationId, ...data } = sent);
+    }
+    // Non-enumerable, so deepEqual on { name, data } records is unaffected.
+    const record = { name, data };
+    if (correlationId !== undefined) Object.defineProperty(record, "correlationId", { value: correlationId });
+    (globalThis.__vaxCalls ??= []).push(record);
     const handler = globalThis.__vaxCallables?.[name];
     if (!handler) {
       const error = new Error("internal");

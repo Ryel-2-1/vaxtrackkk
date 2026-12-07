@@ -1,6 +1,7 @@
 import { getFunctions, httpsCallable } from "firebase/functions";
 import app from "../firebase";
 import { RiderDispatchError } from "./riderDispatchService.js";
+import { correlated } from "./auditCorrelation.js";
 
 /**
  * Client side of the Admin Rider recovery (functions/src/riderRecoveryOps.js).
@@ -17,7 +18,7 @@ function callables() {
   const fns = getFunctions(app, FUNCTIONS_REGION);
   return {
     preview: httpsCallable(fns, "previewRiderRecovery"),
-    apply: httpsCallable(fns, "applyRiderRecovery"),
+    apply: correlated("applyRiderRecovery", httpsCallable(fns, "applyRiderRecovery")),
   };
 }
 

@@ -17,7 +17,8 @@ test("staff status and role change only through the server callables", () => {
   assert.match(page, /await setStaffRole\(uid, newRole\);/);
   assert.equal(/updateUserStatus|updateUserRole/.test(page), false, "no direct Firestore write of a staff status or role");
   for (const name of ["createStaffAccount", "createStaffSetupLink", "setStaffStatus", "setStaffRole"]) {
-    assert.match(service, new RegExp(`run\\("${name}"`), name);
+    // Status and role changes carry an audit correlation id (auditCorrelation.js).
+    assert.match(service, new RegExp(`(run|runCorrelated)\\("${name}"`), name);
   }
 });
 

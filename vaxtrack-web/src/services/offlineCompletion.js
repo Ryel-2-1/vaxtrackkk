@@ -2,13 +2,14 @@
 import { getFunctions, httpsCallable } from "firebase/functions";
 import app from "../firebase";
 import { UserMessageError } from "./userMessageError.js";
+import { correlated } from "./auditCorrelation.js";
 
 export * from "./offlineCompletionView.js";
 
 /** Approve or reject an offline record waiting for review. Rejecting needs a reason. */
 export async function resolveOfflineCompletion(orderId, decision, note = "") {
   try {
-    const call = httpsCallable(getFunctions(app, "asia-southeast1"), "resolveOfflineCompletionReview");
+    const call = correlated("resolveOfflineCompletionReview", httpsCallable(getFunctions(app, "asia-southeast1"), "resolveOfflineCompletionReview"));
     const result = await call({ orderId, decision, ...(note.trim() ? { note: note.trim() } : {}) });
     return result.data;
   } catch (error) {

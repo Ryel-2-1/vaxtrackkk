@@ -1,6 +1,7 @@
 import { getFunctions, httpsCallable } from "firebase/functions";
 import app from "../firebase";
 import { UserMessageError } from "./userMessageError.js";
+import { correlated } from "./auditCorrelation.js";
 
 /**
  * Admin "Check stock now" (functions/src/stockAlertsOps.js recheckStockAlerts):
@@ -20,7 +21,7 @@ export class StockAlertError extends UserMessageError {
 /** → { checked, changed, failed }. */
 export async function recheckStockAlerts() {
   try {
-    return (await httpsCallable(getFunctions(app, FUNCTIONS_REGION), "recheckStockAlerts")({})).data;
+    return (await correlated("recheckStockAlerts", httpsCallable(getFunctions(app, FUNCTIONS_REGION), "recheckStockAlerts"))({})).data;
   } catch (error) {
     const details = error?.details;
     if (details && typeof details.code === "string") throw new StockAlertError(details.code, error.message);

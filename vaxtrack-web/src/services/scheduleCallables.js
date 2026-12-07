@@ -1,6 +1,7 @@
 import { getFunctions, httpsCallable } from "firebase/functions";
 import app from "../firebase";
 import { InventoryCallableError } from "./inventoryCallables";
+import { correlated } from "./auditCorrelation.js";
 
 /**
  * Client side of the delivery-schedule boundary.
@@ -44,7 +45,7 @@ export async function rescheduleOrderDelivery({ orderId, requestedDeliveryDate, 
   if (scheduledDeliveryTime) payload.scheduledDeliveryTime = scheduledDeliveryTime;
   if (typeof reason === "string" && reason.trim()) payload.reason = reason.trim();
   try {
-    const call = httpsCallable(getFunctions(app, FUNCTIONS_REGION), "rescheduleOrderDelivery");
+    const call = correlated("rescheduleOrderDelivery", httpsCallable(getFunctions(app, FUNCTIONS_REGION), "rescheduleOrderDelivery"));
     const result = await call(payload);
     return result.data;
   } catch (error) {

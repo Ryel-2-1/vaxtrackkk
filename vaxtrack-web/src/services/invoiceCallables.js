@@ -2,6 +2,7 @@ import { getFunctions, httpsCallable } from "firebase/functions";
 import app from "../firebase";
 import { InventoryCallableError } from "./inventoryCallables";
 import { friendlyErrorMessage } from "./liveDataErrors";
+import { correlated } from "./auditCorrelation.js";
 
 /**
  * Client side of the invoice pricing boundary.
@@ -23,8 +24,8 @@ const FUNCTIONS_REGION = "asia-southeast1";
 function callables() {
   const fns = getFunctions(app, FUNCTIONS_REGION);
   return {
-    saveDraft: httpsCallable(fns, "saveInvoiceDraftForPricedOrder"),
-    issue: httpsCallable(fns, "issueInvoiceForPricedOrder"),
+    saveDraft: correlated("saveInvoiceDraftForPricedOrder", httpsCallable(fns, "saveInvoiceDraftForPricedOrder")),
+    issue: correlated("issueInvoiceForPricedOrder", httpsCallable(fns, "issueInvoiceForPricedOrder")),
   };
 }
 

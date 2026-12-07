@@ -162,10 +162,13 @@ test("Correct Stock is a server callable: the client sends the figures it saw an
     requestId: "req_abcdefghijklmnop", inventoryId: "inv1", expectedQuantity: 100, newQuantity: 120,
     reasonCode: "count_discrepancy", reason: "  Recount confirms 120  ",
   });
+  // Plus an audit correlation id (auditCorrelation.js); requestId is untouched.
+  assert.match(calls[0].correlationId, /^[A-Za-z0-9_-]{8,80}$/);
   assert.deepEqual(calls, [{
     name: "correctStockQuantity",
     data: { requestId: "req_abcdefghijklmnop", inventoryId: "inv1", expectedQuantity: 100, newQuantity: 120, reasonCode: "count_discrepancy", reason: "Recount confirms 120" },
   }]);
+  assert.equal(calls.length, 1);
   assert.equal(store.writes.length, 0, "no Firestore write from the browser");
 });
 
