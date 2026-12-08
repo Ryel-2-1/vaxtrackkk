@@ -36,7 +36,7 @@
 
 .arq-search:focus-within {
   border-color: var(--green-700);
-  box-shadow: 0 0 0 3px var(--green-100);
+  box-shadow: 0 0 0 1px var(--green-700), 0 0 0 4px var(--green-100); /* 2 px solid ring (border + 1 px) clears 3:1 non-text contrast */
 }
 
 .arq-search svg {
@@ -199,22 +199,6 @@
   color: var(--danger-text);
 }
 
-.arq-row-meta {
-  grid-area: meta;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 2px 12px;
-  margin: 4px 0 0;
-  min-width: 0;
-  color: var(--gray-600);
-  font-size: 13px;
-}
-
-.arq-row-meta > span {
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-
 .arq-hold {
   grid-area: hold;
   margin: 4px 0 0;
@@ -358,7 +342,7 @@
   margin-top: 4px;
   padding: 1px 8px;
   border-radius: var(--radius-pill);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   background: var(--gray-100);
   /* --gray-600: there is no --gray-700 token; the undefined variable made the
@@ -397,7 +381,7 @@
   top: 0;
   z-index: 2;
   padding: 8px 0 6px;
-  border-bottom: 1px solid var(--gray-100, #f3f4f6);
+  border-bottom: 1px solid var(--gray-100, var(--gray-100));
   background: #ffffff;
 }
 

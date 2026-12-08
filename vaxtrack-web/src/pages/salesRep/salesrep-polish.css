@@ -49,10 +49,8 @@
 .salesrep-main .salesrep-page-title h2,
 .salesrep-main .inventory-v2-title h2,
 .salesrep-main .request-v2-header h2,
-.salesrep-main .tracking-v2-header h2,
 .salesrep-main .alerts-v2-header h2,
-.salesrep-main .sales-alerts-header h2,
-.salesrep-main .settings-page-header h2 {
+.salesrep-main .sales-alerts-header h2 {
   font-family: var(--font-ui) !important;
   font-size: 17px !important;
   line-height: 1.3 !important;
@@ -67,10 +65,8 @@
 .salesrep-main .salesrep-page-title p,
 .salesrep-main .inventory-v2-title p,
 .salesrep-main .request-v2-header p,
-.salesrep-main .tracking-v2-header p,
 .salesrep-main .alerts-v2-header p,
-.salesrep-main .sales-alerts-header p,
-.salesrep-main .settings-page-header p {
+.salesrep-main .sales-alerts-header p {
   font-size: 13px !important;
   font-weight: 400 !important;
   line-height: 1.45 !important;
@@ -184,8 +180,7 @@ aside.salesrep-sidebar .salesrep-nav {
   padding-right: 2px;
 }
 aside.salesrep-sidebar .salesrep-brand,
-aside.salesrep-sidebar .m-role-chip,
-aside.salesrep-sidebar .salesrep-profile {
+aside.salesrep-sidebar .m-role-chip {
   flex: 0 0 auto !important;
 }
 aside.salesrep-sidebar .salesrep-logout {
@@ -266,68 +261,12 @@ aside.salesrep-sidebar .salesrep-logout {
   font-weight: 500 !important;
 }
 /* Type-filter pills: compact, less heavy — still clearly a filter row */
-.salesrep-main .inventory-type-tabs {
-  padding: 12px 16px !important;
-  gap: 8px !important;
-}
-.salesrep-main .inventory-type-tabs button {
-  height: 30px !important;
-  padding: 0 12px !important;
-  font-size: 13px !important;
-  min-height: 30px !important;   /* beat global button min-height:46 */
-}
 
 /* ---- Issue 3 · Request Order catalog density --------------
    Turn tall centered "promotional" cards into a compact, left-
    aligned operational catalog. Numbers become normal dark text;
    colour is reserved for the status chip. */
-.salesrep-main .request-v2-product-grid {
-  grid-template-columns: repeat(2, minmax(240px, 1fr)) !important;
-  gap: 14px !important;
-}
-.salesrep-main .request-v2-product-card {
-  min-height: 0 !important;
-  padding: 14px 16px !important;
-  border-radius: 12px !important;
-}
-.salesrep-main .request-v2-product-card:hover {
-  transform: none !important;             /* no marketing lift */
-  box-shadow: var(--shadow-card) !important;
-}
-.salesrep-main .request-v2-product-card h2 {
-  margin: 10px 0 2px !important;
-  font-size: 15px !important;
-  font-weight: 600 !important;
-  text-align: left !important;            /* left-align, not centered */
-  color: var(--gray-900) !important;
-}
-.salesrep-main .request-v2-product-card > p {
-  text-align: left !important;
-  font-size: 12px !important;
-  color: var(--gray-600) !important;
-  margin: 0 !important;
-}
-.salesrep-main .request-v2-product-card .product-meta {
-  margin: 12px 0 14px !important;
-  padding-bottom: 12px !important;
-}
-.salesrep-main .request-v2-product-card .product-meta span {
-  font-size: 10px !important;
-  color: var(--gray-500) !important;
-}
-.salesrep-main .request-v2-product-card .product-meta strong {
-  font-size: 16px !important;             /* was 25px, coloured */
-  font-weight: 700 !important;
-  color: var(--gray-900) !important;      /* normal dark text */
-  margin-top: 2px !important;
-}
-.salesrep-main .request-v2-product-card .product-meta small {
-  color: var(--gray-500) !important;
-}
 /* keep the type/status chips restrained (header row) */
-.salesrep-main .request-v2-product-card .product-type {
-  font-weight: 600 !important;
-}
 
 /* ---- Issue 4 · Checkout summary + controls ---------------
    Neutralise the solid-green Order Summary block; keep green ONLY
@@ -382,17 +321,15 @@ aside.salesrep-sidebar .salesrep-logout {
   background: var(--gray-100);
   color: var(--gray-600);
   padding: 4px 8px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
 }
-.salesrep-main .zero-rate-checkout-intro,
 .salesrep-main .zero-rate-checkout-form > p {
   margin: 0 !important;
   color: var(--gray-600) !important;
   font-size: 13px !important;
   line-height: 1.5;
 }
-.salesrep-main .zero-rate-checkout-toggle,
 .salesrep-main .zero-rate-checkout-submit {
   display: inline-flex;
   align-items: center;
@@ -405,13 +342,6 @@ aside.salesrep-sidebar .salesrep-logout {
   font-weight: 700;
   cursor: pointer;
 }
-.salesrep-main .zero-rate-checkout-toggle {
-  justify-self: start;
-  border: 1px solid var(--gray-300);
-  background: #fff;
-  color: var(--green-700);
-}
-.salesrep-main .zero-rate-checkout-toggle[aria-expanded="true"] svg { transform: rotate(180deg); }
 .salesrep-main .zero-rate-checkout-form { display: grid; gap: 9px; padding-top: 3px; }
 .salesrep-main .zero-rate-checkout-form label { margin: 0 !important; }
 .salesrep-main .zero-rate-checkout-form textarea { width: 100%; }
@@ -425,16 +355,16 @@ aside.salesrep-sidebar .salesrep-logout {
   display: flex;
   align-items: flex-start;
   gap: 10px;
-  border: 1px solid #c2dfd0;
+  border: 1px solid var(--success-border);
   border-radius: 10px;
-  background: #eef8f1;
-  color: #175c3f;
+  background: var(--success-bg);
+  color: var(--green-700);
   padding: 12px;
 }
 .salesrep-main .zero-rate-checkout-status.is-pending {
-  border-color: #f0d9a7;
-  background: #fff9e9;
-  color: #80510a;
+  border-color: var(--warning-border);
+  background: var(--warning-bg);
+  color: var(--warning-text);
 }
 .salesrep-main .zero-rate-checkout-status svg { flex: none; margin-top: 1px; }
 .salesrep-main .zero-rate-checkout-status strong { font-size: 13px; }
@@ -451,7 +381,7 @@ aside.salesrep-sidebar .salesrep-logout {
   line-height: 1.5;
 }
 .salesrep-main .zero-rate-checkout-denied,
-.salesrep-main .zero-rate-checkout-error { margin: 0 !important; color: #a52b23 !important; font-size: 12px !important; line-height: 1.5; }
+.salesrep-main .zero-rate-checkout-error { margin: 0 !important; color: var(--danger-text) !important; font-size: 12px !important; line-height: 1.5; }
 /* Compact delete control on the checkout rows (kept ≥36px target) */
 .salesrep-main .place-v2-remove-btn {
   min-height: 36px !important;
@@ -646,8 +576,7 @@ aside.salesrep-sidebar .salesrep-logout {
 .salesrep-page .place-v2-search input,
 .salesrep-page .tracking-v2-search input,
 .salesrep-page .alerts-v2-search input,
-.salesrep-page .inventory-search-box input,
-.salesrep-page .salesrep-search input {
+.salesrep-page .inventory-search-box input {
   min-height: 0 !important;
   height: auto !important;
   border: 0 !important;
@@ -667,8 +596,7 @@ aside.salesrep-sidebar .salesrep-logout {
 .salesrep-page .place-v2-search:focus-within,
 .salesrep-page .tracking-v2-search:focus-within,
 .salesrep-page .alerts-v2-search:focus-within,
-.salesrep-page .inventory-search-box:focus-within,
-.salesrep-page .salesrep-search:focus-within {
+.salesrep-page .inventory-search-box:focus-within {
   border-color: var(--green-700) !important;
   box-shadow: 0 0 0 3px var(--green-100) !important;
 }
@@ -676,8 +604,7 @@ aside.salesrep-sidebar .salesrep-logout {
 .salesrep-page .place-v2-search input:focus-visible,
 .salesrep-page .tracking-v2-search input:focus-visible,
 .salesrep-page .alerts-v2-search input:focus-visible,
-.salesrep-page .inventory-search-box input:focus-visible,
-.salesrep-page .salesrep-search input:focus-visible {
+.salesrep-page .inventory-search-box input:focus-visible {
   outline: none !important;
 }
 
@@ -723,21 +650,21 @@ aside.salesrep-sidebar .salesrep-logout {
   margin-top: 12px;
   font-size: 13px;
   font-weight: 600;
-  color: var(--gray-700, #374151);
+  color: var(--gray-700, var(--gray-700));
 }
 .salesrep-page .place-v2-date-input {
   margin-top: 6px;
   width: 100%;
   padding: 9px 12px;
-  border: 1px solid var(--gray-300, #d1d5db);
+  border: 1px solid var(--gray-300, var(--gray-300));
   border-radius: 8px;
   font-size: 14px;
-  color: var(--gray-900, #111827);
+  color: var(--gray-900, var(--gray-900));
   background: #fff;
 }
 .salesrep-page .place-v2-date-input:focus {
   outline: none;
-  border-color: var(--green-600, #16a34a);
+  border-color: var(--green-600, var(--success-text));
   box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.15);
 }
 
@@ -789,7 +716,7 @@ aside.salesrep-sidebar .salesrep-logout {
   padding: 0 4px;
   font-size: 13px;
   font-weight: 600;
-  color: var(--gray-700, #374151);
+  color: var(--gray-700, var(--gray-700));
 }
 .salesrep-main .place-v2-keep-together {
   white-space: nowrap;
@@ -814,7 +741,7 @@ aside.salesrep-sidebar .salesrep-logout {
   gap: 4px;
   font-size: 12px;
   font-weight: 600;
-  color: var(--gray-700, #374151);
+  color: var(--gray-700, var(--gray-700));
 }
 .salesrep-page .arrival-times {
   display: grid;
@@ -851,29 +778,29 @@ aside.salesrep-sidebar .salesrep-logout {
   border: 1px solid var(--gray-500);
   border-radius: 8px;
   font-size: 14px;
-  color: var(--gray-900, #111827);
+  color: var(--gray-900, var(--gray-900));
   background: #fff !important;
 }
 .salesrep-page .arrival-field select:focus,
 .salesrep-page .arrival-field input[type="time"]:focus {
   outline: none;
-  border-color: var(--green-600, #16a34a);
+  border-color: var(--green-600, var(--success-text));
   box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.15);
 }
 .salesrep-page .arrival-field [aria-invalid="true"] {
-  border-color: var(--danger-text, #b91c1c);
+  border-color: var(--danger-text, var(--danger-text));
 }
 .salesrep-page .arrival-error {
   margin: 8px 0 0;
   font-size: 12px;
   line-height: 1.45;
-  color: var(--danger-text, #b91c1c);
+  color: var(--danger-text, var(--danger-text));
 }
 .salesrep-page .arrival-summary {
   margin: 8px 0 0;
   font-size: 12px;
   font-weight: 600;
-  color: var(--green-800, #166534);
+  color: var(--green-800, var(--success-text));
 }
 .salesrep-page .arrival-clear {
   margin-top: 8px;
@@ -882,7 +809,7 @@ aside.salesrep-sidebar .salesrep-logout {
   border: 1px solid var(--gray-300);
   border-radius: 8px;
   background: #fff;
-  color: var(--gray-700, #374151);
+  color: var(--gray-700, var(--gray-700));
   font-size: 12px;
   font-weight: 600;
 }
@@ -920,22 +847,6 @@ aside.salesrep-sidebar .salesrep-logout {
 }
 
 /* Request Order — product VAT classification chip. */
-.salesrep-main .product-vat {
-  display: inline-flex;
-  align-self: flex-start;
-  margin: 6px 0 0;
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: var(--green-50);
-  color: var(--green-800);
-  font-size: 12px;
-  font-weight: 600;
-}
-
-.salesrep-main .product-vat.unclassified {
-  background: var(--warning-bg);
-  color: var(--warning-text);
-}
 
 /* Order confirmation: a one-line note when the live order could not be
    followed (the page then shows the order as placed). */
@@ -1465,10 +1376,6 @@ aside.salesrep-sidebar .salesrep-logout {
   padding: 14px 16px !important;
   border-bottom: 1px solid var(--gray-300) !important;
 }
-.salesrep-main .inventory-type-tabs {
-  padding: 10px 16px !important;
-  border-bottom: 1px solid var(--gray-300) !important;
-}
 .salesrep-main .inventory-selected-bar {
   padding: 0 16px !important;
   border-bottom: 1px solid var(--gray-300) !important;
@@ -1500,7 +1407,7 @@ aside.salesrep-sidebar .salesrep-logout {
   position: sticky;
   top: 0;
   z-index: 1;
-  background: var(--gray-50, #f9fafb);
+  background: var(--gray-50, var(--gray-50));
 }
 .salesrep-main .inventory-v2-page-nav {
   padding: 0 20px;
@@ -1705,8 +1612,7 @@ aside.salesrep-sidebar .salesrep-logout {
 .salesrep-main .inventory-selected-bar > div {
   color: var(--gray-600) !important;
 }
-.salesrep-main .inventory-search-box,
-.salesrep-main .inventory-v2-selects label {
+.salesrep-main .inventory-search-box {
   border: 1px solid var(--gray-500) !important;
 }
 
@@ -1943,7 +1849,6 @@ aside.salesrep-sidebar .salesrep-logout {
 }
 .salesrep-order-history .ohx-card,
 .salesrep-order-history .ohx-table-wrap,
-.salesrep-order-history .ohx-lookup,
 .salesrep-order-history .ohx-filters {
   border-color: var(--gray-300);
 }
@@ -2017,7 +1922,6 @@ aside.salesrep-sidebar .salesrep-logout {
 .salesrep-order-history .ohx-muted,
 .salesrep-order-history .ohx-field dt,
 .salesrep-order-history .ohx-disclaimer,
-.salesrep-order-history .ohx-lookup label,
 .salesrep-order-history .ohx-filters label {
   color: var(--gray-600);
 }
@@ -2093,7 +1997,7 @@ aside.salesrep-sidebar .salesrep-logout {
   flex-basis: 28px !important;
 }
 .salesrep-main .alerts-v2-card .sales-alert-card-top small {
-  font-size: 11px;
+  font-size: 12px;
 }
 .salesrep-main .alerts-v2-card h2 {
   margin-bottom: 6px !important;
@@ -2152,202 +2056,22 @@ aside.salesrep-sidebar .salesrep-logout-error {
    the action. Below 900px the action drops under the figures;
    on a phone each vaccine stacks in one readable column.
    ============================================================ */
-.salesrep-page .request-v2-product-grid {
-  grid-template-columns: minmax(0, 1fr) !important;
-  gap: 8px !important;
-}
-.salesrep-page .request-v2-product-card.rq-item {
-  display: grid !important;
-  /* The action column is capped: a blocked batch carries its full reason on
-     the button, and an `auto` column grew to fit it on one line, starving
-     the name and figures. The reason wraps inside the button instead. */
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr) minmax(258px, 282px);
-  grid-template-areas:
-    "name   figures actions"
-    "batch  figures actions"
-    "chips  chips   chips"
-    "reason reason  reason";
-  grid-template-rows: auto 1fr auto auto;
-  align-items: start;
-  gap: 2px 16px;
-  min-width: 0;
-  padding: 10px 14px !important;
-}
 /* The name, batch and chips are placed on the row grid directly, so the
    chips can run the full width under them instead of stacking in a narrow
    name column. */
-.salesrep-page .rq-item-main {
-  display: contents;
-}
-.salesrep-page .rq-item-main > h2 {
-  grid-area: name;
-}
-.salesrep-page .rq-item-main > .rq-item-batch {
-  grid-area: batch;
-}
-.salesrep-page .rq-item-main > .rq-item-chips {
-  grid-area: chips;
-}
-.salesrep-page .request-v2-product-card.rq-item h2 {
-  margin: 0 !important;
-  font-size: 15px !important;
-  line-height: 1.3;
-  overflow-wrap: anywhere;
-}
-.salesrep-page .rq-item-batch {
-  margin: 1px 0 0 !important;
-  color: var(--gray-600) !important;
-  font-size: 12px !important;
-  font-variant-numeric: tabular-nums;
-  overflow-wrap: anywhere;
-}
 /* The legacy card head had min-height: 34px; chips are 20px. (Page CSS is
    lazy-loaded after this layer, so a tie in specificity would lose: the
    extra .rq-item outranks `.request-v2-product-card .product-card-top`.) */
-.salesrep-page .rq-item .rq-item-chips {
-  min-height: 0 !important;
-  display: flex !important;
-  flex-wrap: wrap;
-  justify-content: flex-start !important;
-  gap: 4px 6px !important;
-  margin: 4px 0 0 !important;
-}
-.salesrep-page .rq-item .product-type,
-.salesrep-page .rq-item .stock,
-.salesrep-page .rq-item .product-vat {
-  margin: 0 !important;
-  max-width: 100%;
-  min-height: 0 !important;
-  padding: 2px 8px !important;
-  font-size: 11px !important;
-  white-space: normal !important;
-  overflow-wrap: anywhere;
-  line-height: 1.35;
-}
-.salesrep-page .rq-item .stock.blocked {
-  background: var(--warning-bg) !important;
-  color: var(--warning-text) !important;
-}
-.salesrep-page .request-v2-product-card.rq-item .product-meta {
-  grid-area: figures;
-  display: grid !important;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 4px 14px;
-  margin: 0 !important;
-  padding: 0 !important;
-  border: 0 !important;
-  min-width: 0;
-}
-.salesrep-page .rq-item .product-meta strong {
-  font-size: 15px !important;
-  font-variant-numeric: tabular-nums;
-}
 /* Label and figure share a line ("Available stock 191"); the explanatory
    note sits under them. */
-.salesrep-page .rq-item .product-meta span {
-  display: inline !important;
-  margin: 0 6px 0 0 !important;
-  padding: 0 !important;
-  background: none !important;
-  font-size: 11px !important;
-  line-height: 1.3;
-  white-space: nowrap;
-}
-.salesrep-page .rq-item .product-meta > div {
-  min-width: 0;
-}
-.salesrep-page .rq-item .product-meta strong {
-  display: inline-block !important;
-  max-width: 100%;
-  margin: 0 !important;
-  line-height: 1.3;
-  overflow-wrap: anywhere;
-}
-.salesrep-page .rq-item .product-meta small {
-  display: block;
-  margin-top: 1px;
-  font-size: 11px !important;
-  line-height: 1.3;
-  overflow-wrap: anywhere;
-}
-.salesrep-page .rq-item .qty-control {
-  flex: 0 0 auto;
-}
-.salesrep-page .rq-item .qty-control button {
-  width: 26px !important;
-  min-width: 26px !important;
-}
-.salesrep-page .rq-item .request-v2-actions {
-  grid-area: actions;
-  align-self: center;
-  display: flex !important;
-  align-items: center;
-  gap: 8px !important;
-  margin: 0 !important;
-  min-width: 0;
-}
-.salesrep-page .rq-item .request-v2-actions > button {
-  flex: 1 1 auto;
-  min-width: 0;
-  white-space: normal;
-  line-height: 1.2;
-  padding-top: 6px !important;
-  padding-bottom: 6px !important;
-}
 /* Narrower catalog (container < 880px, whatever the viewport — a 1366px
    screen with the cart beside it has a ~740px catalog): the name and batch
    share their lines with the quantity and action; chips, then stock and
    price, run full width under them. Every field stays visible. */
 @container rqcat (max-width: 879px) {
-  .salesrep-page .request-v2-product-card.rq-item {
-    grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-areas:
-      "name    actions"
-      "batch   actions"
-      "chips   chips"
-      "figures figures"
-      "reason  reason";
-    grid-template-rows: auto auto auto auto auto;
-    gap: 2px 12px;
-    padding: 8px 12px !important;
-  }
-  .salesrep-page .rq-item .request-v2-actions {
-    align-self: start;
-  }
-  .salesrep-page .rq-item .request-v2-actions > button {
-    flex: 0 1 auto;
-    max-width: 170px;
-    height: 36px !important;
-    min-height: 36px !important;
-    font-size: 13px !important;
-  }
-  .salesrep-page .rq-item .qty-control {
-    height: 36px !important;
-  }
-  .salesrep-page .rq-item .rq-item-chips {
-    margin-top: 4px !important;
-  }
-  .salesrep-page .request-v2-product-card.rq-item .product-meta {
-    margin-top: 2px !important;
-    /* Content-sized: the stock note keeps one line beside the price.
-       (!important: legacy .product-meta { 1fr 1fr !important }.) */
-    grid-template-columns: auto auto !important;
-    justify-content: start;
-    column-gap: 28px;
-  }
-  .salesrep-page .rq-item .product-meta > div {
-    text-align: left !important;
-  }
   /* Stock details continue the figure line ("0 · 7 on hand · 7 reserved or
      held") when it fits; otherwise the whole note moves to the next line
      (inline-block, so it never splits mid-phrase). */
-  .salesrep-page .rq-item .product-meta small {
-    display: inline-block !important;
-    margin: 0 0 0 6px !important;
-  }
-  .salesrep-page .rq-item .product-meta small::before {
-    content: "· ";
-  }
   .salesrep-page .request-v2-tabs > button {
     flex: 0 0 auto !important;
     width: auto !important;
@@ -2359,61 +2083,9 @@ aside.salesrep-sidebar .salesrep-logout-error {
 /* Phone: the price sits beside the name and batch, stock gets the full
    width (its note fits one line), and the action takes one compact line.
    The figures block is flattened so stock and price place separately. */
-@container rqcat (max-width: 440px) {
-  .salesrep-page .request-v2-product-card.rq-item {
-    grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-areas:
-      "name    price"
-      "batch   price"
-      "chips   chips"
-      "stock   stock"
-      "actions actions"
-      "reason  reason";
-    gap: 2px 10px;
-  }
-  .salesrep-page .request-v2-product-card.rq-item .product-meta {
-    display: contents !important;
-  }
-  .salesrep-page .rq-item .product-meta > div:first-child {
-    grid-area: stock;
-    margin-top: 6px;
-    text-align: left !important;
-  }
-  .salesrep-page .rq-item .product-meta > div:last-child {
-    grid-area: price;
-    align-self: start;
-    text-align: right !important;
-  }
-  .salesrep-page .rq-item .product-meta > div:last-child span {
-    display: block !important;
-    margin: 0 !important;
-  }
-  .salesrep-page .rq-item .product-meta > div:last-child strong {
-    white-space: nowrap;
-    overflow-wrap: normal;
-  }
-  .salesrep-page .rq-item .request-v2-actions {
-    margin-top: 8px !important;
-  }
-  .salesrep-page .rq-item .request-v2-actions > button {
-    flex: 1 1 auto;
-    max-width: none;
-  }
-}
 .salesrep-page .request-v2-tabs {
   flex-wrap: wrap;
   align-items: center;
-}
-.salesrep-page .rq-price-convention {
-  /* Beside the tabs when there is room (wrapping to two short lines), under
-     them when there is not — never clipped. */
-  flex: 1 1 200px;
-  min-width: 0;
-  text-align: right;
-  margin: 0 0 0 auto !important;
-  color: var(--gray-600) !important;
-  font-size: 12px !important;
-  line-height: 1.35;
 }
 /* The header grid sized its search column to the search box (420px), which
    ran 54px out of the catalog at 1280px. Both columns can shrink now, and
@@ -2487,10 +2159,6 @@ aside.salesrep-sidebar .salesrep-logout-error {
   }
 }
 /* Page numbers wrap instead of running 138px out of the footer. */
-.salesrep-page .salesrep-pagination-row > div {
-  flex-wrap: wrap;
-  row-gap: 6px;
-}
 
 /* Order tracking: a fixed-layout table gave Status 89px for a 136px
    "Pending Dispatch" badge (it spilled into Progress) and order numbers
@@ -2526,23 +2194,11 @@ aside.salesrep-sidebar .salesrep-logout-error {
    bordered label, but the global 46px control minimum made the select 46px,
    so it overhung the label's border by 2px at top and bottom — the
    overlapping borders. The select now fills its label exactly. */
-.salesrep-page .inventory-v2-selects label > select {
-  min-height: 0 !important;
-  height: 100% !important;
-  align-self: stretch;
-}
 
 /* Phone navigation (≤768px) is the off-canvas side menu in shell-chrome.css
    (2026-11-10); the old bottom bar that lived here was removed. */
 
 /* A blocked batch: why it cannot be ordered, one full-width line. */
-.salesrep-page .rq-item .rq-item-reason {
-  grid-area: reason;
-  margin: 4px 0 0 !important;
-  color: var(--warning-text) !important;
-  font-size: 12px !important;
-  line-height: 1.35;
-}
 
 /* ============================================================
    Request Order: catalog + Quick Cart layout (2026-10-22)
@@ -2562,13 +2218,6 @@ aside.salesrep-sidebar .salesrep-logout-error {
    catalog width it actually has, not from the viewport. */
 .salesrep-page .request-v2-layout > .request-catalog {
   container: rqcat / inline-size;
-}
-.salesrep-page .request-v2-product-grid {
-  align-content: start !important;
-  grid-auto-rows: max-content !important;
-}
-.salesrep-page .request-v2-product-card.rq-item {
-  min-height: 0 !important;
 }
 
 /* ---- sticky needs non-scrolling ancestors ----
@@ -2605,19 +2254,6 @@ body:has(> #root > .salesrep-page),
 }
 
 /* ---- the row's action: room for the quantity control and a readable label ---- */
-.salesrep-page .rq-item .request-v2-actions > button {
-  min-width: 150px;
-  max-width: 190px;
-  padding-left: 10px !important;
-  padding-right: 10px !important;
-  font-size: 13px !important;
-  line-height: 1.2 !important;
-  text-align: center;
-  white-space: normal;
-}
-.salesrep-page .rq-item .request-v2-actions .qty-control {
-  flex: 0 0 auto;
-}
 
 /* ---- wide screens: catalog | 312px cart ---- */
 @media (min-width: 1101px) {
@@ -2689,7 +2325,7 @@ body:has(> #root > .salesrep-page),
     justify-content: flex-end;
     margin: 0 0 8px;
     padding: 6px 0;
-    background: var(--rq-bar-bg, #f5f7ff);
+    background: var(--rq-bar-bg, var(--gray-50));
   }
   .salesrep-page .rq-cart-bar .rq-cart-bar-btn {
     display: inline-flex;
@@ -2708,7 +2344,7 @@ body:has(> #root > .salesrep-page),
     cursor: pointer;
   }
   .salesrep-page .rq-cart-bar .rq-cart-bar-btn:focus-visible {
-    outline: 3px solid var(--green-200, #a7d7bf);
+    outline: 3px solid var(--green-200, var(--success-border));
     outline-offset: 2px;
   }
 }
@@ -2739,7 +2375,7 @@ body:has(> #root > .salesrep-page),
     cursor: pointer;
   }
   .salesrep-page .rq-cart-toggle:focus-visible {
-    outline: 3px solid var(--green-200, #a7d7bf);
+    outline: 3px solid var(--green-200, var(--success-border));
     outline-offset: 2px;
   }
 }
@@ -2938,7 +2574,7 @@ body:has(> #root > .salesrep-page),
 .salesrep-page .rq-table td strong,
 .salesrep-page .rq-table td small { display: block; }
 .salesrep-page .rq-table td strong { font-size: 12px; font-weight: 600; }
-.salesrep-page .rq-table td small { margin-top: 2px; color: var(--gray-600); font-size: 11px; line-height: 1.3; }
+.salesrep-page .rq-table td small { margin-top: 2px; color: var(--gray-600); font-size: 12px; line-height: 1.3; }
 .salesrep-page .rq-table .rq-table-reason { color: var(--danger-text); }
 .salesrep-page .rq-table .rq-table-price { font-variant-numeric: tabular-nums; }
 .salesrep-page .rq-table-qty {
@@ -3008,7 +2644,7 @@ body:has(> #root > .salesrep-page),
   border-radius: var(--radius-control);
   background: var(--green-700);
   color: #fff;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   line-height: 1.2;
   cursor: pointer;
@@ -3028,7 +2664,7 @@ body:has(> #root > .salesrep-page),
   border-radius: var(--radius-control);
   background: var(--warning-bg);
   color: var(--warning-text);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   line-height: 1.2;
   cursor: pointer;
@@ -3401,7 +3037,7 @@ body:has(> #root > .salesrep-page),
    nothing moves. */
 @media (prefers-reduced-motion: no-preference) {
   .salesrep-main .confirmation-mark {
-    animation: mr-confirm-pop 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.25) both;
+    animation: mr-confirm-pop 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both;
   }
   .salesrep-main .confirmation-mark-ring {
     stroke-dasharray: 145;
@@ -3749,7 +3385,7 @@ body:has(> #root > .salesrep-page),
   border-radius: 0;
   background: var(--green-50);
   color: var(--green-800);
-  font-size: 11px;
+  font-size: 12px;
 }
 .salesrep-page .bell-notice-actions .bell-notice-delete {
   background: var(--danger-bg);
@@ -3783,7 +3419,7 @@ body:has(> #root > .salesrep-page),
   display: block;
   margin-top: 6px;
   color: var(--gray-500);
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.4;
 }
 .salesrep-page .bell-panel-undo { margin-bottom: 8px; color: var(--green-800); }
@@ -3860,7 +3496,7 @@ body:has(> #root > .salesrep-page),
 }
 .salesrep-main .place-v2-vat-breakdown .place-v2-tally-adjust dt,
 .salesrep-main .place-v2-vat-breakdown .place-v2-tally-adjust dd {
-  color: var(--warning-text, #b45309);
+  color: var(--warning-text, var(--warning-text));
   font-weight: 600;
 }
 .salesrep-main .place-v2-vat-breakdown .place-v2-tally-subtotal {
@@ -3968,9 +3604,9 @@ body:has(> #root > .salesrep-page),
   color: var(--gray-700) !important;
 }
 .salesrep-main .place-v2-price-cleared {
-  border: 1px solid var(--warning-border, #fde68a);
-  background: var(--warning-bg, #fffbeb);
-  color: var(--warning-text, #b45309) !important;
+  border: 1px solid var(--warning-border, var(--warning-border));
+  background: var(--warning-bg, var(--warning-bg));
+  color: var(--warning-text, var(--warning-text)) !important;
 }
 
 /* What approved zero-rating took off. */
@@ -4022,4 +3658,31 @@ body:has(> #root > .salesrep-page),
 .salesrep-main .tracking-reschedule-btn:focus-visible {
   outline: 2px solid var(--green-600);
   outline-offset: 2px;
+}
+
+/* Keyboard focus must always show (impeccable audit 2026-12-06).
+   - The vial-quantity field is borderless inside its stepper; the global
+     `#root input:…:focus { outline: none !important }` (styles.css) wins over
+     its own :focus-visible outline, so the stepper wrapper carries the ring.
+   - The arrival-preference select lost its focus shadow to the
+     `.arrival-field select` reset. Same 2 px green ring as the search fields. */
+.salesrep-page .rq-table-qty:focus-within {
+  border-color: var(--green-700);
+  box-shadow: 0 0 0 1px var(--green-700), 0 0 0 4px var(--green-100);
+}
+.salesrep-page .rq-table-qty:has(input[aria-invalid="true"]):focus-within {
+  border-color: var(--danger-text);
+  box-shadow: 0 0 0 1px var(--danger-text), 0 0 0 4px var(--danger-bg);
+}
+.salesrep-page .arrival-field select:focus-visible {
+  border-color: var(--green-700) !important;
+  box-shadow: 0 0 0 1px var(--green-700), 0 0 0 4px var(--green-100) !important;
+}
+
+/* Order History order numbers were 20 px tall tap targets on phones
+   (audit 2026-12-06): give them the 24 px WCAG 2.5.8 minimum. */
+.salesrep-page .ohx-link.ohx-ref {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px !important;
 }

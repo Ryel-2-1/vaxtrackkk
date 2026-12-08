@@ -46,6 +46,10 @@ test("batch numbers, shelf life and expiry are worked out exactly", () => {
   assert.equal(nextBatchId("LOT-099"), "LOT-100");
   assert.equal(nextBatchId("A9"), "A10");
   assert.equal(nextBatchId("BATCH-X"), null, "no trailing number, no guess");
+  // Never suggests a Batch ID that already exists (2026-12-03 demo check).
+  assert.equal(nextBatchId("VTSEED-BATCH-01", ["VTSEED-BATCH-01", "vtseed-batch-02 "]), "VTSEED-BATCH-03", "skips a taken ID, any case/spacing");
+  assert.equal(nextBatchId("LOT-099", ["LOT-100", "LOT-101"]), "LOT-102");
+  assert.equal(nextBatchId("A9", []), "A10");
   assert.deepEqual(shelfLife("2026-02-21", "2027-02-21"), { months: 12 });
   assert.deepEqual(shelfLife("2026-02-21", "2026-08-20"), { days: 180 });
   assert.equal(shelfLife("2027-01-01", "2026-01-01"), null);

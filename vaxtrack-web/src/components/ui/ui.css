@@ -76,7 +76,7 @@
 .m-badge-delivered .m-badge-dot { background: var(--success-text) !important; }
 
 .m-badge-cancelled {
-  color: var(--gray-500) !important;
+  color: var(--gray-600) !important;
   background: var(--gray-100) !important;
   border-color: var(--gray-200) !important;
 }

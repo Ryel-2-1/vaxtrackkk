@@ -7,7 +7,7 @@
       "green-700": { "role": "primary", "displayName": "Deep Pine", "canonical": "#1f5c41", "tonalRamp": ["#0b211a", "#123126", "#1a4534", "#1f5c41", "#27714f", "#4f9a76", "#a9d3bf", "#f1f8f4"] },
       "green-950": { "role": "primary", "displayName": "Console Pine (sidebar ground)", "canonical": "#0b211a", "tonalRamp": ["#0b211a", "#123126", "#1a4534", "#1f5c41", "#27714f", "#4f9a76", "#a9d3bf", "#f1f8f4"] },
       "gray-900": { "role": "neutral", "displayName": "Ink", "canonical": "#111827", "tonalRamp": ["#111827", "#1f2937", "#374151", "#4b5563", "#6b7280", "#d1d5db", "#f3f4f6", "#f9fafb"] },
-      "success-text": { "role": "secondary", "displayName": "Normal Green", "canonical": "#15803d", "tonalRamp": ["#0b3d1e", "#12622f", "#15803d", "#3a9a5c", "#7bbd93", "#bbdecb", "#e7f4ec", "#f2faf5"] },
+      "success-text": { "role": "secondary", "displayName": "Normal Green", "canonical": "#147a3a", "tonalRamp": ["#0b3d1e", "#12622f", "#15803d", "#3a9a5c", "#7bbd93", "#bbdecb", "#e7f4ec", "#f2faf5"] },
       "warning-text": { "role": "secondary", "displayName": "Attention Amber", "canonical": "#b45309", "tonalRamp": ["#6b3208", "#8a4109", "#b45309", "#d47b1e", "#e8a557", "#f2dbae", "#fef6e7", "#fffaf0"] },
       "danger-text": { "role": "secondary", "displayName": "Exception Red", "canonical": "#b42318", "tonalRamp": ["#6b1410", "#8f1a14", "#b42318", "#d1483c", "#e58b83", "#f5c6c0", "#fef1f0", "#fff7f6"] },
       "info-text": { "role": "secondary", "displayName": "Cold-Chain Teal", "canonical": "#0f766e", "tonalRamp": ["#063d38", "#0a5751", "#0f766e", "#2f9089", "#6bb5ae", "#b9dcd7", "#e8f4f2", "#f2fafa"] }
@@ -58,7 +58,7 @@
       "refersTo": "badge-delivered",
       "description": "Pill status badge with a leading state dot; sentence case. Shown: delivered (green).",
       "html": "<span class=\"ds-badge ds-badge-delivered\"><span class=\"ds-badge-dot\"></span>Delivered</span>",
-      "css": ".ds-badge { display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border-radius:999px; border:1px solid transparent; font-family:Inter,system-ui,sans-serif; font-size:12px; font-weight:600; line-height:1.2; white-space:nowrap; } .ds-badge-dot { width:6px; height:6px; border-radius:50%; flex-shrink:0; } .ds-badge-delivered { color:#15803d; background:#e7f4ec; border-color:#bbdecb; } .ds-badge-delivered .ds-badge-dot { background:#15803d; }"
+      "css": ".ds-badge { display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border-radius:999px; border:1px solid transparent; font-family:Inter,system-ui,sans-serif; font-size:12px; font-weight:600; line-height:1.2; white-space:nowrap; } .ds-badge-dot { width:6px; height:6px; border-radius:50%; flex-shrink:0; } .ds-badge-delivered { color:#147a3a; background:#e7f4ec; border-color:#bbdecb; } .ds-badge-delivered .ds-badge-dot { background:#147a3a; }"
     },
     {
       "name": "KPI Card",
