@@ -2442,3 +2442,21 @@ input[type="checkbox"]:focus {
   color: var(--gray-700, #374151) !important;
 }
 .pending-verify-notice.is-error { color: var(--danger-text, #b42318) !important; }
+
+/* /auth/action (AuthAction.jsx): email link handler. */
+.success-icon.auth-action-error-icon {
+  background: var(--danger-bg);
+  color: var(--danger-text);
+}
+
+.auth-action-spin {
+  animation: auth-action-spin 0.9s linear infinite;
+}
+
+@keyframes auth-action-spin {
+  to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-action-spin { animation: none; }
+}

@@ -18,6 +18,7 @@ import "./styles.css";
 const ForgotPassword = lazy(() => import("./pages/ForgotPassword"));
 const Register = lazy(() => import("./pages/Register"));
 const PendingApproval = lazy(() => import("./pages/PendingApproval"));
+const AuthAction = lazy(() => import("./pages/AuthAction"));
 const StyleGuide = lazy(() => import("./pages/StyleGuide"));
 
 const AdminShell = lazy(() => import("./components/admin/AdminShell"));
@@ -74,6 +75,8 @@ function App() {
           <Route path="/forgot-password" element={<ForgotPassword />} />
           <Route path="/register" element={<Register />} />
           <Route path="/pending" element={<PendingApproval />} />
+          {/* Firebase email links (verify, set/reset password): services/authAction.js */}
+          <Route path="/auth/action" element={<AuthAction />} />
           <Route path="/pending-approval" element={<Navigate to="/pending" replace />} />
 
           <Route element={<AdminRoute />}>
