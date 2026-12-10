@@ -93,10 +93,26 @@
 
 # Vite fingerprints every file it writes to /assets/ (index-BMTgLENq.js): a
 # changed file gets a new name, so these may be cached for a year and never
-# re-checked (TC_15_10). index.html and other paths keep Netlify's default
+# re-checked (TC_15_10). Other paths keep Netlify's default
 # (max-age=0, must-revalidate), so a new deploy is still picked up at once.
 [[headers]]
   for = "/assets/*"
 
   [headers.values]
     Cache-Control = "public, max-age=31536000, immutable"
+
+# The app page itself is never stored by the browser (ZAP "Re-examine
+# Cache-control Directives" on /). Only "/" and "/index.html": a "/*" rule
+# would also match /assets/* and Netlify would combine the two Cache-Control
+# values.
+[[headers]]
+  for = "/"
+
+  [headers.values]
+    Cache-Control = "no-cache, no-store, must-revalidate"
+
+[[headers]]
+  for = "/index.html"
+
+  [headers.values]
+    Cache-Control = "no-cache, no-store, must-revalidate"
