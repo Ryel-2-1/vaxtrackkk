@@ -36,3 +36,5 @@ dist
 # Generated per-module technical specifications (documentation, not code).
 # Kept on disk for reference but never tracked in the repository.
 docs/per-module-specifications/
+# Firebase CLI upload cache (rewritten on every Hosting deploy).
+.firebase/
