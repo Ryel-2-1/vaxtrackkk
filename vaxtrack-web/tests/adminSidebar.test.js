@@ -292,7 +292,7 @@ test("the Admin sidebar groups its destinations by workflow, each route exactly 
     .map((m) => (m[1] ? `#${m[1].replace("&amp;", "&")}` : m[2]));
   assert.deepEqual(sequence, [
     "/admin",
-    "#Supply & Stock", "/admin/inventory", "/admin/allocation", "/admin/ai-inventory-analytics",
+    "#Supply & Stock", "/admin/inventory", "/admin/allocation",
     "#Fulfillment & Dispatch", "/admin/deliveries", "/admin/delivery-calendar", "/admin/live-tracking",
     "#Directory", "/admin/clinics", "/admin/riders",
     "#Records", "/admin/order-history", "/admin/invoices", "/admin/analytics",

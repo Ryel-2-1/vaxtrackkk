@@ -12,7 +12,6 @@ import {
   Building2,
   FileText,
   BarChart3,
-  TrendingUp,
   AlertTriangle,
   Settings,
   LogOut,
@@ -182,14 +181,7 @@ export function AdminSidebar({ active: activeProp, onLogout }) {
             <span>Stock Allocation</span>
           </Link>
 
-          <Link
-            className={active === "aiInventoryAnalytics" ? "active" : ""}
-            aria-current={active === "aiInventoryAnalytics" ? "page" : undefined}
-            to="/admin/ai-inventory-analytics"
-          >
-            <TrendingUp size={16} aria-hidden="true" />
-            <span>Inventory Forecast</span>
-          </Link>
+          {/* Inventory Forecast is hidden in the demo-safe build; its page and server code are unchanged. */}
 
           <p className="admin-nav-group">Fulfillment &amp; Dispatch</p>
 

@@ -184,16 +184,16 @@ test("30 · the busy-season form accepts exactly what the server and rules accep
   assert.match(read("firestore.rules"), /d\.busyIncreasePercent >= 0 && d\.busyIncreasePercent <= 300/);
 });
 
-test("the page is an Admin route in the persistent shell, linked from the sidebar", () => {
+test("demo-safe: the forecast page is hidden (route redirects, no sidebar link) but kept", () => {
   const app = read("src/App.jsx");
-  assert.match(app, /const AiInventoryAnalytics = lazy\(\(\) => import\("\.\/pages\/admin\/AiInventoryAnalytics"\)\);/);
-  assert.match(app, /<Route path="\/admin\/ai-inventory-analytics" element=\{<AiInventoryAnalytics \/>\} \/>/);
+  assert.doesNotMatch(app, /import\("\.\/pages\/admin\/AiInventoryAnalytics"\)/);
+  assert.match(app, /<Route path="\/admin\/ai-inventory-analytics" element=\{<Navigate to="\/admin" replace \/>\} \/>/);
   const shell = read("src/components/admin/AdminShell.jsx");
   assert.match(shell, /"\/admin\/ai-inventory-analytics": "Inventory Forecast"/);
   // The route's wrapper class lives in the shell's class map (adminShellClasses.js).
   assert.match(read("src/components/admin/adminShellClasses.js"), /"\/admin\/ai-inventory-analytics": "inventory-page adl-root"/);
   const sidebar = read("src/components/admin/AdminSidebar.jsx");
-  assert.match(sidebar, /to="\/admin\/ai-inventory-analytics"/);
+  assert.doesNotMatch(sidebar, /to="\/admin\/ai-inventory-analytics"/);
   assert.match(sidebar, /"\/admin\/ai-inventory-analytics": "aiInventoryAnalytics"/);
   const page = read("src/pages/admin/AiInventoryAnalytics.jsx");
   assert.doesNotMatch(page, /<h1\b|<AdminSidebar|className="inventory-page/, "content only — the shell owns title and sidebar");
