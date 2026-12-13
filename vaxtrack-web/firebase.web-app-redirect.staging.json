@@ -1,0 +1,12 @@
+{
+  "hosting": {
+    "public": "web-app-redirect",
+    "redirects": [
+      {
+        "regex": "^/((?:[^_]|_[^_]).*|_)?$",
+        "destination": "https://vaxtrack-staging.netlify.app/:1",
+        "type": 302
+      }
+    ]
+  }
+}
