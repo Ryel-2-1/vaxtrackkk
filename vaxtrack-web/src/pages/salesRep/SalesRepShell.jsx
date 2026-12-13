@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { auth } from "../../firebase";
 import SidebarProfile from "../../components/shell/SidebarProfile";
+import { TOPBAR_ACTIONS_ID, TOPBAR_INFO_ID } from "../../components/ui/TopbarSlot";
 import { nextNavState, toggleLabel } from "../dispatcher/navDrawer";
 import OfflineNotice from "../../components/shell/OfflineNotice";
 import LogoutConfirmation from "../../components/shell/LogoutConfirmation";
@@ -260,9 +261,15 @@ function SalesRepShell() {
 
       <main className="salesrep-main" inert={navOpen || undefined}>
         <header className="salesrep-topbar m-topbar">
-          <h1 className="m-topbar-title">{meta.topbarTitle || meta.title}</h1>
+          <div className="m-topbar-heading">
+            <h1 className="m-topbar-title">{meta.topbarTitle || meta.title}</h1>
+            {/* A page's "About this page" hint and actions are portalled into
+                these mount points (components/ui/TopbarSlot.jsx). */}
+            <span id={TOPBAR_INFO_ID} className="m-topbar-info" />
+          </div>
 
           <div className="salesrep-topbar-right m-topbar-actions">
+            <div id={TOPBAR_ACTIONS_ID} className="m-topbar-page-actions" />
             <div className="salesrep-notification-wrap" ref={notificationRef}>
               <button
                 type="button"

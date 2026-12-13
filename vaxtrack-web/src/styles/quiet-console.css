@@ -722,3 +722,192 @@ html #root .inventory-page :is(.aia-disclaimer, .aia-note) {
     text-align: right !important;
   }
 }
+
+/* The heading group (title + page info) takes the free space in every
+   role's top bar, so a long title ellipsizes instead of pushing the bell. */
+html #root .m-topbar > .m-topbar-heading {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+/* The title only takes its own width so the ⓘ sits right after it
+   (older phone rules stretch the Med Rep title to fill the bar). */
+html #root .m-topbar > .m-topbar-heading > .m-topbar-title {
+  flex: 0 1 auto !important;
+  min-width: 0 !important;
+}
+
+/* ---------------------------------------------------------------
+   Dispatcher: the same quiet pages (2026-12-13).
+   --------------------------------------------------------------- */
+/* Live-feed status in the top bar: a dot and a short label; the
+   detail is on hover (title) and still read by the live region. */
+html #root .dispatcher-page :is(.m-topbar, .qc-page-intro) .dispatcher-dash-hero-status {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  min-height: 34px !important;
+  padding: 0 12px !important;
+  border: 0 !important;
+  border-radius: 999px !important;
+  background: var(--gray-100) !important;
+  color: var(--ink-2) !important;
+  box-shadow: none !important;
+}
+html #root .dispatcher-page :is(.m-topbar, .qc-page-intro) .dispatcher-dash-hero-status strong {
+  color: var(--ink) !important;
+  font-size: 13px !important;
+  font-weight: 500 !important;
+  white-space: nowrap;
+}
+html #root .dispatcher-page :is(.m-topbar, .qc-page-intro) .dispatcher-dash-hero-status small {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  overflow: hidden !important;
+  clip: rect(0 0 0 0) !important;
+  white-space: nowrap !important;
+}
+html #root .dispatcher-page :is(.m-topbar, .qc-page-intro) .dispatcher-dash-hero-status .status-dot {
+  flex: 0 0 8px !important;
+  width: 8px !important;
+  height: 8px !important;
+  border-radius: 50% !important;
+  background: var(--success-dot) !important;
+  box-shadow: none !important;
+}
+html #root .dispatcher-page :is(.m-topbar, .qc-page-intro) .dispatcher-dash-hero-status[data-tone="live"] .status-dot {
+  animation: qcLivePulse 2s var(--ease-out) infinite;
+}
+html #root .dispatcher-page :is(.m-topbar, .qc-page-intro) .dispatcher-dash-hero-status:is([data-tone="waiting"], [data-tone="partial"]) .status-dot {
+  background: var(--warning-dot) !important;
+}
+html #root .dispatcher-page :is(.m-topbar, .qc-page-intro) .dispatcher-dash-hero-status[data-tone="idle"] .status-dot {
+  background: var(--gray-400) !important;
+}
+html #root .dispatcher-page :is(.m-topbar, .qc-page-intro) .dispatcher-dash-hero-status[data-tone="error"] .status-dot {
+  background: var(--danger-dot) !important;
+}
+html #root .dispatcher-page :is(.m-topbar, .qc-page-intro) .dispatcher-dash-hero-status[data-tone="error"] strong {
+  color: var(--danger-text) !important;
+}
+@media (max-width: 900px) {
+  html #root .dispatcher-page .qc-page-intro .dispatcher-dash-hero-status {
+    margin-left: 0;
+  }
+}
+
+/* Sections without boxes. */
+html #root .dispatcher-page .dispatcher-content :is(
+  .dispatcher-dash-table-card, .dispatcher-dash-side-card, .dispatcher-dash-monitor-card,
+  .ar-card, .cl-return, .shp-card, .dcal-card, .geo3-card, .my-profile-panel
+) {
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+}
+html #root .dispatcher-page .dispatcher-content :is(
+  .dispatcher-dash-table-card, .dispatcher-dash-side-card, .dispatcher-dash-monitor-card,
+  .ar-card, .cl-return, .shp-card, .dcal-card, .my-profile-panel
+) > :is(header, [class*="head"], [class*="toolbar"], [class*="footer"], [class*="pager"], [class*="pagination"]) {
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+  background: transparent !important;
+}
+/* Boxed rows become a hairline list; small tiles become recessed. */
+html #root .dispatcher-page .dispatcher-content :is(.cl-return-row, .dcal-event) {
+  border: 0 !important;
+  border-bottom: 1px solid var(--separator) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  background: transparent !important;
+}
+html #root .dispatcher-page .dispatcher-content :is(.dispatcher-dash-op-item, .dto-waiting) {
+  border: 0 !important;
+  box-shadow: none !important;
+  background: var(--surface-recessed) !important;
+  border-radius: var(--radius-card) !important;
+}
+/* The alert keeps its tint (it is a real alert) but loses the outline. */
+html #root .dispatcher-page .dispatcher-content .dispatcher-dash-alert {
+  border: 0 !important;
+  box-shadow: none !important;
+  border-radius: var(--radius-card) !important;
+}
+/* Delivery Monitoring list: rows, with the selected one tinted. */
+html #root .dispatcher-page .dispatcher-content .geo3-order-item {
+  border: 0 !important;
+  border-bottom: 1px solid var(--separator) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  background: transparent !important;
+}
+html #root .dispatcher-page .dispatcher-content .geo3-order-item:hover {
+  background: var(--gray-50) !important;
+}
+html #root .dispatcher-page .dispatcher-content .geo3-order-item.active {
+  background: var(--green-50) !important;
+  box-shadow: none !important;
+}
+/* Empty states read as quiet text, not a dashed box. */
+html #root .dispatcher-page .dispatcher-content .cl-empty {
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+/* ---------------------------------------------------------------
+   Med Rep: the same quiet pages (2026-12-13).
+   --------------------------------------------------------------- */
+html #root .salesrep-page .inventory-v2-title:not(:has(*)) {
+  display: none !important;
+}
+/* Sections without boxes. */
+html #root .salesrep-page .salesrep-route-view :is(
+  .srd-card, .salesrep-card, .rq-table-card, .tracking-v2-table-wrap, .tracking-toolbar,
+  .ohx-filter-dock, .ohx-filters, .ohx-list-table-wrap, .my-profile-panel
+) {
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+}
+html #root .salesrep-page .salesrep-route-view :is(.srd-card, .salesrep-card, .rq-table-card)
+  > :is(header, [class*="head"], [class*="toolbar"], [class*="footer"], [class*="pager"], [class*="pagination"]) {
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+  background: transparent !important;
+}
+/* Small figure tiles: recessed, no outline (like the KPI tiles). */
+html #root .salesrep-page .salesrep-route-view .small-metric-card {
+  border: 0 !important;
+  box-shadow: none !important;
+  background: var(--surface-recessed) !important;
+  border-radius: var(--radius-card) !important;
+}
+/* Order updates stay a grid (one tile per order) but as recessed
+   tiles with no outline or shadow. */
+html #root .salesrep-page .salesrep-route-view .sales-alert-card {
+  border: 0 !important;
+  box-shadow: none !important;
+  background: var(--surface-recessed) !important;
+  border-radius: var(--radius-card) !important;
+}
+html #root .salesrep-page .salesrep-route-view .sales-alert-card:hover {
+  background: var(--gray-100) !important;
+}
+/* The selected order's detail beside the table: a quiet recessed panel. */
+html #root .salesrep-page .salesrep-route-view .tracking-v2-side {
+  border: 0 !important;
+  box-shadow: none !important;
+  background: var(--surface-recessed) !important;
+}
+html #root .salesrep-page .salesrep-route-view .tracking-v2-side .tracking-v2-info-box {
+  border: 0 !important;
+  box-shadow: none !important;
+  background: var(--surface) !important;
+}

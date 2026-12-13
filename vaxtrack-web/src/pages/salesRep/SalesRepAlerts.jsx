@@ -1,4 +1,4 @@
-import InfoHint from "../../components/ui/InfoHint";
+import TopbarSlot from "../../components/ui/TopbarSlot";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
 import {
@@ -123,11 +123,7 @@ function SalesRepAlerts() {
   return (
     <>
       <div className="alerts-v2-sticky-head">
-        <section className="sales-alerts-header alerts-v2-header no-filter-icon">
-          <div>
-            <h2>Order updates <InfoHint>Current status of your orders.</InfoHint></h2>
-          </div>
-        </section>
+        <TopbarSlot info="Current status of your orders." />
 
         {/* Order lifecycle tabs, a status filter, and search. */}
         <div className="alerts-v2-toolbar">

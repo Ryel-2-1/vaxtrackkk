@@ -24,6 +24,7 @@ import { subscribeArrivalProximity } from "../../services/riderTrackingService";
 import { buildDispatcherNotificationFeed } from "../../services/dispatcherNotificationFeed";
 import useMinuteClock from "../../components/useMinuteClock";
 import SidebarProfile from "../../components/shell/SidebarProfile";
+import { TOPBAR_ACTIONS_ID, TOPBAR_INFO_ID } from "../../components/ui/TopbarSlot";
 import OfflineNotice from "../../components/shell/OfflineNotice";
 import LogoutConfirmation from "../../components/shell/LogoutConfirmation";
 import useNotificationReadState from "../../components/useNotificationReadState";
@@ -418,12 +419,18 @@ function DispatcherLayout() {
           — and therefore inert is never in play at desktop widths. */}
       <main className="dispatcher-main" inert={navOpen || undefined}>
         <header className="dispatcher-topbar m-topbar" data-shipments-topbar={active === "shipments" || undefined}>
-          <h1 className="m-topbar-title">{title}</h1>
+          <div className="m-topbar-heading">
+            <h1 className="m-topbar-title">{title}</h1>
+            {/* A page's "About this page" hint and actions are portalled into
+                these mount points (components/ui/TopbarSlot.jsx). */}
+            <span id={TOPBAR_INFO_ID} className="m-topbar-info" />
+          </div>
 
           {/* The bell on the right, as in the Med Rep top bar. The keyword
               "search" that only navigated between pages was removed
               (2026-10-31); each page keeps its own real search. */}
           <div className="m-topbar-actions">
+          <div id={TOPBAR_ACTIONS_ID} className="m-topbar-page-actions" />
 
           <div className="dispatcher-notification-wrap" ref={notificationWrapRef}>
             <button

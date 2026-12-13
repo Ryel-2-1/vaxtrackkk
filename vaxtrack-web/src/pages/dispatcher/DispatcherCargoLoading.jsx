@@ -1,4 +1,5 @@
 import InfoHint from "../../components/ui/InfoHint";
+import TopbarSlot from "../../components/ui/TopbarSlot";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
@@ -254,9 +255,7 @@ function DispatcherCargoLoading() {
   return (
     <>
       <div className="dispatcher-v2-page cl-page">
-        <div className="cl-header">
-          <h2 className="disp-section-title">Loading queue <InfoHint>Confirm each order as loaded, then finalize dispatch per rider.</InfoHint></h2>
-        </div>
+        <TopbarSlot info="Confirm each order as loaded, then finalize dispatch per rider." />
 
         <section className="cl-summary">
           <KpiCard

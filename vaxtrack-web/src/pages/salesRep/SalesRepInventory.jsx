@@ -1,4 +1,5 @@
 import InfoHint from "../../components/ui/InfoHint";
+import TopbarSlot from "../../components/ui/TopbarSlot";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertTriangle,
@@ -238,10 +239,11 @@ function SalesRepInventory() {
 
   return (
     <>
+      {/* Kept as the marker the route view's fixed-height layout keys on
+          (:has(> .inventory-v2-title)); empty on desktop, where the hint
+          is in the top bar. */}
       <section className="salesrep-page-title inventory-v2-title">
-        <div>
-          <h2>Stock overview <InfoHint>Real-time stock availability and expiry tracking.</InfoHint></h2>
-        </div>
+        <TopbarSlot info="Real-time stock availability and expiry tracking." />
       </section>
 
       <section className="inventory-v2-summary">

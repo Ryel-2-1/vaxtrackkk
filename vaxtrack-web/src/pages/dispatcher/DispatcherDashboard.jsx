@@ -1,4 +1,5 @@
 import InfoHint from "../../components/ui/InfoHint";
+import TopbarSlot from "../../components/ui/TopbarSlot";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { subscribePendingDispatchOrders } from "../../services/orderService";
@@ -15,7 +16,6 @@ import {
 } from "../../services/dispatchEligibility";
 import useManilaDayNow from "../../components/useManilaDayNow";
 import {
-  Activity,
   AlertTriangle,
   CalendarClock,
   Loader2,
@@ -250,22 +250,16 @@ function DispatcherDashboard() {
   return (
     <>
       <div className="dispatcher-dash-page">
-        <section className="dispatcher-dash-hero">
-          <div className="dispatcher-dash-hero-heading">
-            <span className="dispatcher-dash-hero-icon" aria-hidden="true"><Activity size={20} /></span>
-            <div>
-              <h2 className="disp-section-title">Dispatch overview <InfoHint>Orders, riders, and delivery progress in one place.</InfoHint></h2>
-            </div>
-          </div>
-
-          <div className="dispatcher-dash-hero-status" data-tone={liveMonitor.tone} role="status" aria-live="polite">
+        {/* The live-feed status sits in the top bar beside the bell. */}
+        <TopbarSlot info="Orders, riders, and delivery progress in one place.">
+          <div className="dispatcher-dash-hero-status" data-tone={liveMonitor.tone} role="status" aria-live="polite" title={liveMonitor.detail}>
             <span className="status-dot" aria-hidden="true" />
             <div>
               <strong>{liveMonitor.label}</strong>
               <small>{liveMonitor.detail}</small>
             </div>
           </div>
-        </section>
+        </TopbarSlot>
 
         {latestAlert && (
           <section className="dispatcher-dash-alert">

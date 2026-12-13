@@ -1,4 +1,4 @@
-import InfoHint from "../../components/ui/InfoHint";
+import TopbarSlot from "../../components/ui/TopbarSlot";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertTriangle,
@@ -270,11 +270,7 @@ function DispatcherAssignRider() {
   return (
     <>
       <div className="ar-page">
-        <header className="ar-header">
-          <div>
-            <h2 className="disp-section-title">Rider assignment <InfoHint>Orders waiting for a rider · updates live</InfoHint></h2>
-          </div>
-        </header>
+        <TopbarSlot info="Orders waiting for a rider · updates live" />
 
         {toast && (
           <div

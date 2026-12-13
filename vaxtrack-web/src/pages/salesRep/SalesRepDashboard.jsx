@@ -1,4 +1,5 @@
 import InfoHint from "../../components/ui/InfoHint";
+import TopbarSlot from "../../components/ui/TopbarSlot";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
@@ -317,19 +318,16 @@ function SalesRepDashboard() {
   return (
     <>
       <div className="srd">
-        <header className="srd-head">
-          <div>
-            <h2>Order overview <InfoHint>Track your vaccine orders and stock at a glance.</InfoHint></h2>
-          </div>
+        <TopbarSlot info="Track your vaccine orders and stock at a glance.">
           <button
             type="button"
-            className="srd-btn srd-btn-primary"
+            className="qc-btn qc-btn-primary"
             onClick={() => navigate("/sales-rep/request-order")}
           >
             <Plus size={15} />
             Place order
           </button>
-        </header>
+        </TopbarSlot>
 
         <section className="srd-kpis">
           <KpiCard
