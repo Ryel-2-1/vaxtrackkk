@@ -1,0 +1,478 @@
+/* ============================================================
+   Quiet Console — the 2026-12-13 visual layer for every web role.
+
+   Imported LAST in main.jsx so it settles what the older layers fought
+   over. It restyles; it never changes layout geometry that tests and the
+   persistent shells rely on (rail width, top-bar height, scroll owners).
+
+   Direction (DESIGN.md): a white, minimal sidebar beside
+   the work area, which is one near-white field with Apple-like type,
+   hairline structure instead of boxes, colour only for state, and short
+   eased motion that switches off under "reduce motion".
+
+   Why `html #root …` + `!important`: the role layers and legacy sheets
+   declare these elements many times with `!important`; this prefix
+   outweighs them regardless of the order the bundler emits lazy page CSS.
+   ============================================================ */
+
+/* ---------------------------------------------------------------
+   Base type and browser surfaces
+   --------------------------------------------------------------- */
+html,
+body {
+  font-family: var(--font-ui);
+  color: var(--ink);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  font-feature-settings: "kern" 1;
+}
+
+html #root,
+html .vt-dialog-layer {
+  font-family: var(--font-ui);
+}
+
+::selection {
+  background: rgba(22, 104, 63, 0.18);
+  color: inherit;
+}
+
+html #root input,
+html #root textarea,
+html .vt-dialog-layer input,
+html .vt-dialog-layer textarea {
+  caret-color: var(--accent);
+}
+
+html #root a {
+  text-underline-offset: 0.18em;
+  text-decoration-thickness: 1px;
+}
+
+/* Thin, quiet scrollbars that appear on a neutral track. */
+html #root *,
+html .vt-dialog-layer * {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(0, 0, 0, 0.22) transparent;
+}
+html ::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+html ::-webkit-scrollbar-track {
+  background: transparent;
+}
+html ::-webkit-scrollbar-thumb {
+  background: rgba(0, 0, 0, 0.2);
+  border: 3px solid transparent;
+  border-radius: 999px;
+  background-clip: padding-box;
+}
+html ::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(0, 0, 0, 0.32);
+}
+
+/* One focus ring everywhere a keyboard user lands. */
+html #root :is(a, button, input, select, textarea, [tabindex]):focus-visible,
+html .vt-dialog-layer :is(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--accent) !important;
+  outline-offset: 2px !important;
+}
+
+/* Every number that can line up, does. */
+html #root :is(td, .m-kpi-value, .tnum, time) {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Calm, consistent feedback on controls (colour only; no movement). */
+html #root :is(button, a, select, input, textarea),
+html .vt-dialog-layer :is(button, a, select, input, textarea) {
+  transition-property: background-color, border-color, color, box-shadow, opacity;
+  transition-duration: var(--dur-fast);
+  transition-timing-function: var(--ease-out);
+}
+
+/* ---------------------------------------------------------------
+   The work field: one near-white canvas for every role
+   --------------------------------------------------------------- */
+html #root > .inventory-page,
+html #root > .inventory-page > main,
+html #root > .salesrep-page,
+html #root > .salesrep-page > main.salesrep-main,
+html #root > .dispatcher-page,
+html #root > .dispatcher-page > main.dispatcher-main {
+  background: var(--canvas) !important;
+}
+
+/* ---------------------------------------------------------------
+   Sidebar — white, minimal (macOS source-list feel)
+   Brand row with the app mark, the role as a quiet subtitle, compact
+   items, sentence-case group labels, and the signed-in person pinned at
+   the bottom. Applies at every width, so the phone drawers match.
+   --------------------------------------------------------------- */
+html #root aside.inventory-sidebar,
+html #root aside.dispatcher-sidebar,
+html #root aside.salesrep-sidebar {
+  background: var(--sidebar-bg) !important;
+  border: 0 !important;
+  border-right: 1px solid var(--separator) !important;
+  box-shadow: none !important;
+  color: var(--ink) !important;
+}
+@media (min-width: 1025px) {
+  html #root aside.inventory-sidebar,
+  html #root aside.dispatcher-sidebar,
+  html #root aside.salesrep-sidebar {
+    padding: 18px 12px 12px !important;
+  }
+}
+
+/* Brand: the VaxTrack mark beside the wordmark. */
+html #root aside .m-brand,
+html #root aside.inventory-sidebar > h2,
+html #root aside.dispatcher-sidebar .dispatcher-brand .m-brand,
+html #root aside.salesrep-sidebar .salesrep-brand {
+  display: flex !important;
+  align-items: center !important;
+  gap: 10px !important;
+  margin: 0 !important;
+  padding: 0 6px !important;
+  color: var(--ink) !important;
+  -webkit-text-fill-color: var(--ink) !important;
+  font-family: var(--font-display) !important;
+  font-size: 15px !important;
+  font-weight: 650 !important;
+  line-height: 20px !important;
+  letter-spacing: -0.015em !important;
+}
+html #root aside .m-brand::before {
+  content: "";
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  background: url("/favicon.svg") center / cover no-repeat;
+}
+
+/* The role reads as the brand's subtitle, aligned under the wordmark. */
+html #root aside .m-role-chip {
+  display: block !important;
+  margin: -6px 0 18px 46px !important;
+  padding: 0 !important;
+  background: transparent !important;
+  color: var(--ink-3) !important;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  line-height: 16px !important;
+}
+html #root aside .m-role-dot {
+  display: none !important;
+}
+html #root aside.dispatcher-sidebar .dispatcher-brand {
+  margin-bottom: 0 !important;
+}
+
+/* Group labels: small, grey, sentence case. */
+html #root aside :is(.admin-nav-group, .salesrep-nav-group, .dispatcher-nav-group) {
+  margin: 12px 0 2px !important;
+  padding: 0 10px !important;
+  color: var(--ink-3) !important;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+}
+
+/* Items: compact rows; hover is a faint grey, the current page a green wash. */
+html #root aside.inventory-sidebar nav a,
+html #root aside.dispatcher-sidebar .dispatcher-nav a,
+html #root aside.salesrep-sidebar .salesrep-nav a {
+  height: 34px !important;
+  min-height: 34px !important;
+  max-height: 34px !important;
+  margin: 0 !important;
+  padding: 0 10px !important;
+  gap: 10px !important;
+  border: 0 !important;
+  border-radius: var(--radius-control) !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: var(--ink-2) !important;
+  font-size: 14px !important;
+  font-weight: 500 !important;
+  transition: background-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out) !important;
+}
+html #root aside.inventory-sidebar nav a svg,
+html #root aside.dispatcher-sidebar .dispatcher-nav a svg,
+html #root aside.salesrep-sidebar .salesrep-nav a svg {
+  width: 16px !important;
+  height: 16px !important;
+  color: var(--ink-3) !important;
+}
+html #root aside.inventory-sidebar nav a:hover,
+html #root aside.dispatcher-sidebar .dispatcher-nav a:hover,
+html #root aside.salesrep-sidebar .salesrep-nav a:hover {
+  background: var(--gray-100) !important;
+  color: var(--ink) !important;
+}
+html #root aside.inventory-sidebar nav a.active,
+html #root aside.inventory-sidebar nav a.active:hover,
+html #root aside.dispatcher-sidebar .dispatcher-nav a.active,
+html #root aside.dispatcher-sidebar .dispatcher-nav a.active:hover,
+html #root aside.salesrep-sidebar .salesrep-nav a.active,
+html #root aside.salesrep-sidebar .salesrep-nav a.active:hover {
+  background: var(--green-50) !important;
+  box-shadow: none !important;
+  color: var(--accent) !important;
+  font-weight: 600 !important;
+}
+html #root aside nav a::before,
+html #root aside nav a::after,
+html #root aside .dispatcher-nav a::before,
+html #root aside .salesrep-nav a::before {
+  content: none !important;
+  display: none !important;
+}
+html #root aside nav a.active svg,
+html #root aside .dispatcher-nav a.active svg,
+html #root aside .salesrep-nav a.active svg {
+  color: var(--accent) !important;
+}
+
+/* Logout sits quietly above the person, both at the foot of the rail. */
+html #root aside :is(.sidebar-logout, .dispatcher-logout, .salesrep-logout) {
+  order: 98;
+  height: 34px !important;
+  min-height: 34px !important;
+  margin-top: auto !important;
+  padding: 0 10px !important;
+  border: 0 !important;
+  border-radius: var(--radius-control) !important;
+  background: transparent !important;
+  color: var(--ink-2) !important;
+  font-size: 14px !important;
+}
+html #root aside :is(.sidebar-logout, .dispatcher-logout, .salesrep-logout) svg {
+  color: var(--ink-3) !important;
+}
+html #root aside :is(.sidebar-logout, .dispatcher-logout, .salesrep-logout):hover {
+  background: var(--gray-100) !important;
+  color: var(--ink) !important;
+}
+
+html #root aside .m-profile,
+html #root aside.inventory-sidebar .profile-mini,
+html #root aside.salesrep-sidebar .salesrep-profile {
+  order: 99;
+  display: flex !important;
+  align-items: center !important;
+  gap: 10px !important;
+  margin: 8px 0 0 !important;
+  padding: 12px 6px 2px !important;
+  border: 0 !important;
+  border-top: 1px solid var(--separator) !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+html #root aside .m-profile-avatar,
+html #root aside.inventory-sidebar .profile-mini .avatar,
+html #root aside.salesrep-sidebar .salesrep-profile-icon {
+  width: 30px !important;
+  height: 30px !important;
+  min-width: 30px !important;
+  border-radius: 50% !important;
+  background: var(--gray-100) !important;
+  color: var(--ink-2) !important;
+  font-size: 11px !important;
+  font-weight: 600 !important;
+}
+html #root aside .m-profile-text strong,
+html #root aside .profile-mini h3,
+html #root aside .salesrep-profile h3 {
+  color: var(--ink) !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+}
+html #root aside .m-profile-text span,
+html #root aside .profile-mini :is(p, small),
+html #root aside .salesrep-profile :is(p, small) {
+  color: var(--ink-3) !important;
+  font-size: 12px !important;
+}
+
+html #root aside nav a:focus-visible,
+html #root aside .dispatcher-nav a:focus-visible,
+html #root aside .salesrep-nav a:focus-visible,
+html #root aside :is(.sidebar-logout, .dispatcher-logout, .salesrep-logout):focus-visible {
+  outline: 2px solid var(--accent) !important;
+  outline-offset: -2px !important;
+}
+
+/* ---------------------------------------------------------------
+   Top bar — the page's large title, on the canvas
+   --------------------------------------------------------------- */
+html #root .admin-shell-topbar,
+html #root .m-topbar,
+html #root header.dispatcher-topbar,
+html #root header.salesrep-topbar {
+  background: rgba(255, 255, 255, 0.86) !important;
+  -webkit-backdrop-filter: saturate(180%) blur(16px);
+  backdrop-filter: saturate(180%) blur(16px);
+  border-bottom: 1px solid var(--separator) !important;
+  box-shadow: none !important;
+}
+
+html #root .m-topbar-title,
+html #root .admin-shell-topbar .m-topbar-title,
+html #root header.dispatcher-topbar h2,
+html #root header.salesrep-topbar h1 {
+  font-family: var(--font-display) !important;
+  font-size: clamp(21px, 2.1vw, 26px) !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.024em !important;
+  color: var(--ink) !important;
+  -webkit-text-fill-color: var(--ink) !important;
+}
+
+html #root :is(.m-topbar-search, .dispatcher-search, .salesrep-search) {
+  background: var(--gray-100) !important;
+  border-color: transparent !important;
+  border-radius: 10px !important;
+}
+html #root :is(.m-topbar-search, .dispatcher-search, .salesrep-search):focus-within {
+  background: #ffffff !important;
+  border-color: var(--accent) !important;
+  box-shadow: var(--focus-ring) !important;
+}
+
+html #root :is(.m-topbar-icon-btn, .dispatcher-bell, .salesrep-icon-btn) {
+  border-color: transparent !important;
+  background: transparent !important;
+  color: var(--ink-2) !important;
+}
+html #root :is(.m-topbar-icon-btn, .dispatcher-bell, .salesrep-icon-btn):hover {
+  background: var(--gray-100) !important;
+  color: var(--ink) !important;
+}
+
+/* ---------------------------------------------------------------
+   Status — a coloured dot and a word, no filled pill
+   --------------------------------------------------------------- */
+html .m-badge {
+  gap: 7px !important;
+  padding: 2px 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  font-size: 13px !important;
+  font-weight: 500 !important;
+  color: var(--ink-2) !important;
+}
+html .m-badge .m-badge-dot {
+  width: 7px !important;
+  height: 7px !important;
+}
+html .m-badge.m-badge-pending .m-badge-dot { background: var(--gray-400) !important; }
+html .m-badge.m-badge-cancelled { color: var(--ink-3) !important; }
+html .m-badge.m-badge-cancelled .m-badge-dot { background: transparent !important; box-shadow: inset 0 0 0 1.5px var(--gray-400); }
+html .m-badge.m-badge-assigned .m-badge-dot { background: var(--info-dot) !important; }
+html .m-badge.m-badge-transit { color: var(--info-text) !important; }
+html .m-badge.m-badge-transit .m-badge-dot {
+  background: var(--info-dot) !important;
+  animation: qcLivePulse 2.4s var(--ease-out) infinite;
+}
+html .m-badge.m-badge-loading { color: var(--warning-text) !important; }
+html .m-badge.m-badge-loading .m-badge-dot { background: var(--warning-dot) !important; }
+html .m-badge.m-badge-delayed { color: var(--danger-text) !important; font-weight: 600 !important; }
+html .m-badge.m-badge-delayed .m-badge-dot { background: var(--danger-dot) !important; }
+html .m-badge.m-badge-delivered .m-badge-dot { background: var(--success-dot) !important; }
+html .m-badge.m-badge-unknown {
+  color: var(--ink-3) !important;
+  font-style: italic;
+}
+html .m-badge.m-badge-unknown .m-badge-dot {
+  background: transparent !important;
+  box-shadow: inset 0 0 0 1.5px var(--gray-400);
+  border-radius: 2px !important;
+}
+
+/* In transit is the one status that is moving: a slow ring, nothing else. */
+@keyframes qcLivePulse {
+  0% { box-shadow: 0 0 0 0 rgba(20, 160, 144, 0.45); }
+  70% { box-shadow: 0 0 0 6px rgba(20, 160, 144, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(20, 160, 144, 0); }
+}
+
+/* ---------------------------------------------------------------
+   Summary figures (KpiCard): a quiet recessed tile, large figure
+   --------------------------------------------------------------- */
+html #root .m-kpi {
+  border: 0 !important;
+  border-radius: var(--radius-card) !important;
+  background: var(--surface-recessed) !important;
+  box-shadow: none !important;
+}
+html #root .m-kpi::before {
+  display: none !important;
+}
+html #root .m-kpi-label {
+  color: var(--ink-2) !important;
+  font-size: 13px !important;
+  font-weight: 500 !important;
+}
+html #root .m-kpi-value {
+  font-family: var(--font-display) !important;
+  font-size: 30px !important;
+  font-weight: 650 !important;
+  letter-spacing: -0.025em !important;
+  color: var(--ink) !important;
+}
+html #root .m-kpi-value.m-kpi-value-danger {
+  color: var(--danger-text) !important;
+}
+html #root .m-kpi.m-kpi-clickable:hover {
+  background: var(--gray-100) !important;
+}
+
+/* ---------------------------------------------------------------
+   Motion
+   --------------------------------------------------------------- */
+
+/* Page change: a short cross-fade. (A rise was tried in 2026-11 and read as
+   the page shaking when something was opened, so nothing moves.) */
+html #root .route-view,
+html #root .inventory-page > main {
+  animation: qcPageIn var(--dur-base) var(--ease-out) both !important;
+}
+@keyframes qcPageIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* Windows rise into place like a sheet. Uses the individual `scale` and
+   `translate` properties so the drag/resize `transform` that
+   floatingWindow.js writes inline is never overridden, and `backwards` so
+   nothing is held once the window has arrived. */
+html [role="dialog"][aria-modal="true"],
+html [role="alertdialog"] {
+  animation: qcSheetIn var(--dur-slow) var(--ease-out) backwards;
+}
+@keyframes qcSheetIn {
+  from {
+    opacity: 0;
+    scale: 0.97;
+    translate: 0 10px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html #root .route-view,
+  html #root .inventory-page > main,
+  html [role="dialog"][aria-modal="true"],
+  html [role="alertdialog"],
+  html .m-badge.m-badge-transit .m-badge-dot {
+    animation: none !important;
+  }
+}

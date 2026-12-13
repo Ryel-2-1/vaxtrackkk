@@ -1,80 +1,100 @@
 /* ============================================================
-   Admin Dashboard styles.
+   Admin Dashboard — Quiet Console pilot (2026-12-13).
 
-   The legacy v2-* half of this file was deleted. It styled a fabricated
-   live map: a painted canvas with four invented city dots, a dashed
-   "planned route" and a red "current route" at literal pixel offsets and
-   rotations, a rider marker pinned at left:307px/top:280px pulsing as
-   though it were tracking somebody, and a tooltip anchored to that
-   invented position — plus a rider contact panel, metric-card trend
-   chips, a notification drawer, an inspect modal and a toast.
+   One white field, no boxes: a band of four figures split by hairlines,
+   then "Needs attention" (first, widest) beside the delivery breakdown,
+   then recent orders as a plain table. Structure comes from space, type
+   weight and hairlines; colour appears only where a figure or row needs
+   someone.
 
-   None of it had any markup left. The components were removed in an
-   earlier pass and only the stylesheet stayed behind, so the whole
-   apparatus for drawing a hardcoded rider as a live one kept shipping in
-   every bundle. Admin live rider mapping remains a client/adviser
+   Rules are prefixed `.inventory-page` so they outrank the shared Admin
+   foundation layer (admin-foundation.css), which still styles the older
+   pages the same class names were first written for.
+
+   History: the legacy v2-* half of this file (a fabricated live map with
+   invented city dots and a rider marker pinned at fixed pixels) was
+   deleted earlier; Admin live rider mapping remains a client/adviser
    decision and is deliberately not implemented here.
    ============================================================ */
-
 
 .adx-main {
   flex: 1;
   min-width: 0;
   min-height: 100vh;
-  background: #f3f7f5;
-  padding: 24px;
+  background: var(--canvas);
+  padding: 8px clamp(20px, 3vw, 40px) 48px;
   font-family: var(--font-ui);
+  color: var(--ink);
 }
 
-/* Stronger page identity without changing the shared Admin shell. */
-.inventory-page .adx-hero {
-  margin-bottom: 14px;
-  padding: 16px 22px;
-  border-radius: var(--admin-radius);
-  background: linear-gradient(115deg, #104d38, #176a4e 70%, #24785c);
-  color: #fff;
-  box-shadow: 0 10px 24px rgba(16, 77, 56, 0.12);
+/* ---------- error banner ---------- */
+.inventory-page .adx-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin: 8px 0 20px;
+  padding: 14px 16px;
+  border-radius: var(--radius-card);
+  background: var(--danger-bg);
+  color: var(--danger-text);
 }
-.adx-hero-kicker {
+.inventory-page .adx-banner strong {
   display: block;
-  margin-bottom: 3px;
-  color: #c8e9d7;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
+  font-size: 14px;
+  font-weight: 600;
 }
-.inventory-page .adx-hero h2 {
-  margin: 0;
-  color: #fff;
-  font-size: clamp(20px, 2vw, 25px);
-  font-weight: 700;
-  letter-spacing: -0.025em;
-}
-.inventory-page .adx-hero p {
-  margin: 3px 0 0;
-  color: #e0f2e8;
+.inventory-page .adx-banner p {
+  margin: 2px 0 0;
   font-size: 13px;
+  color: var(--ink-2);
 }
 
-.inventory-page .adx-hero .m-info-hint .m-info-trigger {
-  color: #ffffff !important;
-}
-.inventory-page .adx-hero .m-info-hint .m-info-trigger:hover,
-.inventory-page .adx-hero .m-info-hint .m-info-trigger:focus-visible {
-  background: #ffffff26 !important;
-}
-
+/* ---------- the figures band ---------- */
 .inventory-page .adx-ledger {
-  border-color: #d3e3d9;
-  box-shadow: 0 5px 16px rgba(16, 77, 56, 0.06);
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 4px 0 40px;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--separator);
+  border-radius: 0;
+  box-shadow: none;
+  overflow: visible;
 }
-.inventory-page .adx-ledger-cell { background: #fff; }
+.inventory-page .adx-ledger-cell {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 20px 24px 24px;
+  background: transparent;
+  border: 0;
+  border-left: 1px solid var(--separator);
+  border-radius: 0;
+  transition: background-color var(--dur-fast) var(--ease-out);
+}
+.inventory-page .adx-ledger-cell:first-child {
+  border-left: 0;
+  padding-left: 0;
+}
+.inventory-page .adx-ledger-cell::before {
+  content: none;
+  display: none;
+}
+.inventory-page .adx-ledger-cell:hover {
+  background: transparent;
+  filter: none;
+}
+.inventory-page .adx-ledger-cell:hover .adx-ledger-value {
+  color: var(--accent);
+}
 .inventory-page .adx-ledger-target,
 .inventory-page .adx-check-target {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
+  min-height: 0 !important;
   padding: 0 !important;
   border: 0 !important;
   border-radius: 0 !important;
@@ -82,467 +102,446 @@
   cursor: pointer;
   z-index: 1;
 }
+.inventory-page .adx-ledger-target:focus-visible {
+  outline-offset: -2px !important;
+  border-radius: 8px !important;
+}
 .inventory-page .adx-ledger-cell .m-info-hint {
   position: relative;
   z-index: 2;
 }
-.inventory-page .adx-check-row { position: relative; }
-.inventory-page .adx-check-row .m-info-hint { position: relative; z-index: 2; }
-.inventory-page .adx-ledger-cell.is-attention { background: #fffbf1; }
-.inventory-page .adx-ledger-cell.is-exception { background: #fff6f4; }
-.inventory-page .adx-ledger-cell:hover { filter: brightness(0.98); }
-.inventory-page .adx-ledger-cell.is-attention::before,
-.inventory-page .adx-ledger-cell.is-exception::before { height: 4px; }
-
-/* ---------- header ---------- */
-.adx-header {
-  margin-bottom: 20px;
-}
-.adx-header h1 {
-  margin: 0 !important;
-  font-family: var(--font-ui) !important;
-  font-size: 22px !important;
-  font-weight: 600 !important;
-  color: var(--gray-900) !important;
-  letter-spacing: -0.01em;
-}
-.adx-header p {
-  margin: 3px 0 0 !important;
-  font-size: 13px !important;
-  color: var(--gray-600) !important;
-}
-
-/* ---------- error banner ---------- */
-.adx-banner {
-  display: flex;
+.inventory-page .adx-ledger-label {
+  display: inline-flex;
   align-items: center;
-  gap: 12px;
-  padding: 12px 16px;
-  border-radius: var(--radius-card);
-  background: var(--danger-bg);
-  border: 1px solid var(--danger-border);
-  color: var(--danger-text);
-  margin-bottom: 16px;
-}
-.adx-banner strong {
-  display: block;
-  font-size: 14px;
-  font-weight: 600;
-}
-.adx-banner p {
-  margin: 0;
+  gap: 6px;
+  color: var(--ink-2);
   font-size: 13px;
-  color: var(--gray-600);
+  font-weight: 500;
+  line-height: 1.3;
 }
-
-/* ---------- KPI row ---------- */
-.adx-kpis {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 16px;
-  margin-bottom: 16px;
+.inventory-page .adx-ledger-value {
+  font-family: var(--font-display);
+  font-size: clamp(30px, 3.2vw, 40px);
+  font-weight: 600;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+  transition: color var(--dur-fast) var(--ease-out);
 }
-
-/* ---------- main grid ---------- */
-.adx-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1.6fr) minmax(300px, 1fr);
-  gap: 16px;
-  /* Both cards take the row's height, so the shorter one never leaves
-     uneven dead space beneath it; their bodies fill it (below). */
-  align-items: stretch;
-  margin-bottom: 16px;
-}
-.adx-grid > .adx-card {
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-}
-.adx-grid > .adx-card > .adx-card-head {
+/* Only a figure that needs someone carries colour, with a dot by its label. */
+.inventory-page .adx-ledger-cell.is-exception .adx-ledger-value { color: var(--danger-text); }
+.inventory-page .adx-ledger-cell.is-attention .adx-ledger-value { color: var(--warning-text); }
+.inventory-page .adx-ledger-cell.is-exception .adx-ledger-label::before,
+.inventory-page .adx-ledger-cell.is-attention .adx-ledger-label::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
   flex: none;
 }
-.adx-grid > .adx-card > :not(.adx-card-head) {
-  flex: 1 1 auto;
-}
+.inventory-page .adx-ledger-cell.is-exception .adx-ledger-label::before { background: var(--danger-dot); }
+.inventory-page .adx-ledger-cell.is-attention .adx-ledger-label::before { background: var(--warning-dot); }
 
-/* ---------- cards ---------- */
-.adx-card {
-  background: #ffffff;
-  border: 1px solid var(--gray-200);
-  border-radius: var(--radius-card);
-  box-shadow: 0 5px 18px rgba(16, 77, 56, 0.06);
-  overflow: hidden;
+/* ---------- two working columns ---------- */
+.inventory-page .adx-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: 56px;
+  align-items: start;
+  margin-bottom: 48px;
 }
-.adx-attention-card { border-color: #cfe1d5; }
-.adx-attention-card .adx-card-head { background: #f2faf5; }
-.adx-card-head {
+/* Needs attention leads: it is what an Admin opens the dashboard for. */
+.adx-grid > .adx-attention-card { order: -1; }
+
+/* ---------- sections (formerly cards): no box, just a heading rule ---------- */
+.inventory-page .adx-card {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  overflow: visible;
+}
+.inventory-page .adx-attention-card .adx-card-head {
+  background: transparent;
+}
+.inventory-page .adx-card-head {
   display: flex;
-  align-items: center;
+  align-items: baseline;
   justify-content: space-between;
   gap: 12px;
-  padding: 16px 20px;
-  border-bottom: 1px solid var(--gray-200);
+  padding: 0 0 12px;
+  border-bottom: 1px solid var(--separator);
 }
-.adx-card-head h2 {
+.inventory-page .adx-card-head h2 {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   margin: 0 !important;
-  font-family: var(--font-ui) !important;
-  font-size: 16px !important; /* documented title role: 16/600 */
-  font-weight: 600 !important;
-  color: var(--gray-900) !important;
+  padding: 0;
+  font-family: var(--font-display) !important;
+  font-size: 19px !important;
+  font-weight: 650 !important;
+  letter-spacing: -0.018em !important;
+  color: var(--ink) !important;
 }
-.adx-card-head p {
-  margin: 2px 0 0 !important;
-  font-size: 12px !important;
-  color: var(--gray-500) !important;
+.inventory-page .adx-card-head h2::before {
+  content: none;
+  display: none;
 }
-.adx-link {
+.inventory-page .adx-link {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  /* owns its own box: the global button rule no longer inflates text
-     links to 46px. min-height keeps a WCAG 2.5.8 target without the
-     card header carrying a button-sized void. */
-  min-height: 24px;
+  min-height: 0 !important;
+  padding: 4px 0 !important;
+  border: 0 !important;
   background: transparent !important;
-  border: none !important;
-  padding: 0 !important;
-  font-family: var(--font-ui) !important;
-  font-size: 13px !important;
-  font-weight: 600 !important;
-  color: var(--green-700) !important;
+  color: var(--accent) !important;
+  font-size: 14px;
+  font-weight: 500;
   cursor: pointer;
-  white-space: nowrap;
 }
-.adx-link:hover {
-  color: var(--green-800) !important;
+.inventory-page .adx-link svg {
+  transition: translate var(--dur-fast) var(--ease-out);
+}
+.inventory-page .adx-link:hover {
+  color: var(--accent-hover) !important;
+}
+.inventory-page .adx-link:hover svg {
+  translate: 2px 0;
 }
 
-/* ---------- delivery status breakdown ---------- */
-.adx-breakdown {
-  padding: 12px 20px;
+/* ---------- needs attention ---------- */
+.inventory-page .adx-alert-list {
   display: flex;
   flex-direction: column;
-  gap: 12px;
 }
-.adx-breakdown-row {
-  display: grid;
-  grid-template-columns: 132px minmax(0, 1fr) 40px;
-  align-items: center;
-  gap: 12px;
-}
-/* A status with no orders still shows, its count muted. */
-.adx-breakdown-row.is-zero .adx-breakdown-count {
-  color: var(--gray-500);
-}
-.adx-breakdown-bar {
-  height: 8px;
-  border-radius: 999px;
-  background: var(--gray-100);
-  overflow: hidden;
-}
-.adx-breakdown-bar i {
-  display: block;
-  height: 100%;
-  border-radius: 999px;
-  background: var(--gray-400, #9ca3af);
-}
-.adx-breakdown-bar i.tone-pending_dispatch { background: var(--gray-400, #9ca3af); }
-.adx-breakdown-bar i.tone-assigned { background: var(--info-text); }
-.adx-breakdown-bar i.tone-loading { background: var(--warning-text); }
-.adx-breakdown-bar i.tone-in_transit { background: var(--info-text); }
-.adx-breakdown-bar i.tone-delayed { background: var(--danger-text); }
-/* Added with the row itself: `delivery_failed` is a canonical status that had
-   no row in the breakdown, so it had no bar colour either. It takes the danger
-   tone, the same one StatusBadge already gives it. */
-.adx-breakdown-bar i.tone-delivery_failed { background: var(--danger-text); }
-.adx-breakdown-bar i.tone-delivered { background: var(--success-text); }
-.adx-breakdown-bar i.tone-cancelled { background: #374151; }
-.adx-breakdown-count {
-  text-align: right;
-  font-size: 13px;
+.inventory-page .adx-attention-label {
+  margin: 20px 0 4px;
+  color: var(--ink-3);
+  font-size: 12px;
   font-weight: 600;
-  color: var(--gray-900);
 }
-
-/* ---------- alerts list ---------- */
-.adx-alert-list {
-  padding: 4px 0;
+.inventory-page .adx-attention-unavailable {
+  margin: 14px 0 0;
+  color: var(--ink-2);
+  font-size: 13px;
 }
-/* In the attention card the list fills the card: its rows share the height
-   (centred), so no blank strip trails the last check. Labels, notes and the
-   "View all" link keep their natural height. */
-.adx-attention-card .adx-alert-list {
-  display: flex;
-  flex-direction: column;
-}
-.adx-attention-card .adx-alert-list > .adx-alert-row {
-  flex: 1 0 auto;
+.inventory-page .adx-alert-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
-}
-.adx-attention-card .adx-alert-list > .adx-alert-row .adx-alert-dot {
-  margin-top: 0;
-}
-.adx-attention-card .adx-alert-list > :not(.adx-alert-row) {
-  flex: none;
-}
-.adx-alert-row {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
+  gap: 14px;
   width: 100%;
-  padding: 10px 20px;
+  min-height: 0 !important;
+  margin: 0;
+  padding: 14px 0;
+  border: 0;
+  border-bottom: 1px solid var(--separator);
+  border-radius: 0;
   background: transparent;
-  border: none;
-  border-bottom: 1px solid var(--gray-100);
+  color: inherit;
+  font: inherit;
   text-align: left;
   cursor: pointer;
-  font-family: var(--font-ui);
-  transition: background 120ms ease;
 }
-.adx-alert-row:last-child {
-  border-bottom: none;
+.inventory-page .adx-alert-row:last-child {
+  border-bottom: 0;
 }
-.adx-alert-row:hover {
-  background: var(--green-50);
+.inventory-page .adx-alert-row:hover strong {
+  color: var(--accent);
 }
-.adx-alert-dot {
+.inventory-page .adx-alert-dot {
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  margin-top: 5px;
-  flex-shrink: 0;
+  flex: none;
 }
-.adx-alert-row > div {
-  flex: 1;
+.inventory-page .adx-alert-row > div {
   min-width: 0;
 }
-.adx-alert-row strong {
+.inventory-page .adx-alert-row strong {
   display: block;
-  font-size: 13px;
+  color: var(--ink);
+  font-size: 15px;
   font-weight: 600;
-  color: var(--gray-900);
+  line-height: 1.35;
+  transition: color var(--dur-fast) var(--ease-out);
 }
-.adx-alert-row small {
+.inventory-page .adx-alert-row small {
   display: block;
-  font-size: 12px;
-  color: var(--gray-500);
-  margin-top: 1px;
+  margin-top: 2px;
   overflow: hidden;
+  color: var(--ink-2);
+  font-size: 13px;
+  line-height: 1.4;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.adx-alert-time {
-  font-size: 11px;
-  /* gray-400 measured 2.5:1 on the white card, too faint for 11px text;
-     gray-500 is 4.8:1. */
-  color: var(--gray-500, #6b7280);
-  white-space: nowrap;
-  flex-shrink: 0;
-}
-.adx-attention-label {
-  margin: 0;
-  padding: 8px 20px 4px;
-  color: var(--green-700);
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-}
-.adx-attention-unavailable {
-  margin: 0;
-  padding: 12px 20px;
-  color: var(--danger-text);
+.inventory-page .adx-alert-time {
+  color: var(--ink-3);
   font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
-.adx-check-icon {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 30px;
-  height: 30px;
-  flex: 0 0 30px;
-  border-radius: 8px;
-  background: var(--warning-bg);
-  color: var(--warning-text);
+.inventory-page .adx-check-row .m-info-hint {
+  position: relative;
+  z-index: 2;
 }
-.adx-check-icon.is-critical { background: var(--danger-bg); color: var(--danger-text); }
-.adx-check-arrow { color: var(--gray-500); flex-shrink: 0; align-self: center; }
-.adx-alert-more {
+.inventory-page .adx-check-row > div {
   display: flex;
   align-items: center;
   gap: 6px;
-  width: 100%;
-  padding: 12px 20px;
-  border: 0;
-  background: #f2faf5;
-  color: var(--green-700);
-  font: 600 12px var(--font-ui);
+}
+.inventory-page .adx-check-icon {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-control);
+  flex: none;
+}
+.inventory-page .adx-check-icon.is-critical { background: var(--danger-bg); color: var(--danger-text); }
+.inventory-page .adx-check-icon.is-warning { background: var(--warning-bg); color: var(--warning-text); }
+.inventory-page .adx-check-arrow {
+  color: var(--ink-3);
+  flex: none;
+  transition: translate var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
+}
+.inventory-page .adx-check-row:hover .adx-check-arrow {
+  color: var(--accent);
+  translate: 2px 0;
+}
+.inventory-page .adx-alert-more {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  align-self: flex-start;
+  min-height: 0 !important;
+  margin-top: 12px;
+  padding: 6px 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+  color: var(--accent) !important;
+  font-size: 14px;
+  font-weight: 500;
   cursor: pointer;
 }
-.adx-alert-more:hover { background: #e8f5ed; }
 
-/* ---------- recent orders table ---------- */
-/* Visually hidden, still announced. Used for the table caption so the
-   table describes itself when navigated out of its card context. */
-.adx-sr-only {
+/* ---------- delivery status breakdown ---------- */
+.inventory-page .adx-breakdown {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  width: 100%;
+  padding-top: 6px;
+}
+.inventory-page .adx-breakdown-row {
+  display: grid;
+  grid-template-columns: 140px minmax(0, 1fr) 40px;
+  align-items: center;
+  gap: 16px;
+  padding: 9px 0;
+}
+.inventory-page .adx-breakdown-row.is-zero .m-badge {
+  opacity: 0.55;
+}
+.inventory-page .adx-breakdown-row.is-zero .adx-breakdown-count {
+  color: var(--ink-3);
+}
+.inventory-page .adx-breakdown-bar {
+  height: 6px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--gray-100);
+}
+.inventory-page .adx-breakdown-bar i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  transform-origin: left center;
+  animation: adxBarIn var(--dur-slow) var(--ease-out) backwards;
+  transition: width var(--dur-slow) var(--ease-move);
+}
+@keyframes adxBarIn {
+  from { transform: scaleX(0); }
+}
+.adx-breakdown-bar i.tone-pending_dispatch { background: var(--gray-400); }
+.adx-breakdown-bar i.tone-assigned { background: var(--info-dot); }
+.adx-breakdown-bar i.tone-loading { background: var(--warning-dot); }
+.adx-breakdown-bar i.tone-in_transit { background: var(--info-text); }
+.adx-breakdown-bar i.tone-delayed { background: var(--danger-dot); }
+.adx-breakdown-bar i.tone-delivery_failed { background: var(--danger-text); }
+.adx-breakdown-bar i.tone-delivered { background: var(--success-dot); }
+.adx-breakdown-bar i.tone-cancelled { background: var(--gray-300); }
+.inventory-page .adx-breakdown-count {
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+/* ---------- recent orders ---------- */
+.inventory-page .adx-sr-only {
   position: absolute;
   width: 1px;
   height: 1px;
-  padding: 0;
-  margin: -1px;
   overflow: hidden;
-  clip: rect(0, 0, 0, 0);
+  clip: rect(0 0 0 0);
   white-space: nowrap;
-  border: 0;
 }
-.adx-table-wrap {
+.inventory-page .adx-table-wrap {
   overflow-x: auto;
 }
-.adx-table {
+.inventory-page .adx-table {
   width: 100%;
+  min-width: 640px;
   border-collapse: collapse;
 }
-.adx-table thead th {
-  height: 42px;
-  background: var(--gray-50) !important;
-  color: var(--gray-500) !important;
-  font-family: var(--font-ui) !important;
-  font-size: 12px !important;
-  font-weight: 600 !important;
-  text-align: left !important;
-  padding: 0 20px !important;
-  border-bottom: 1px solid var(--gray-200) !important;
-  text-transform: none !important;
-  letter-spacing: normal !important;
-  white-space: nowrap;
+.inventory-page .adx-table thead th {
+  padding: 12px 16px 10px 0;
+  border-bottom: 1px solid var(--separator);
+  background: transparent;
+  color: var(--ink-3);
+  font-size: 12px;
+  font-weight: 600;
+  text-align: left;
+  text-transform: none;
+  letter-spacing: 0;
 }
-.adx-table tbody td {
-  padding: 10px 20px !important;
-  border-bottom: 1px solid var(--gray-100) !important;
-  font-family: var(--font-ui) !important;
-  font-size: 15px !important; /* documented body role: 15/400 */
-  font-weight: 400 !important;
-  color: var(--gray-900);
-  vertical-align: middle;
-  background: transparent !important;
+.inventory-page .adx-table tbody td {
+  padding: 14px 16px 14px 0;
+  border-bottom: 1px solid var(--separator);
+  color: var(--ink);
+  font-size: 14px;
+  vertical-align: top;
 }
-.adx-table tbody tr {
+.inventory-page .adx-table tbody tr {
   cursor: pointer;
-  transition: background 120ms ease;
 }
-.adx-table tbody tr:hover td {
-  background: var(--green-50) !important;
+.inventory-page .adx-table tbody tr:hover td {
+  background: var(--gray-50);
 }
-.adx-table tbody tr:last-child td {
-  border-bottom: none !important;
+.inventory-page .adx-table tbody tr:last-child td {
+  border-bottom: 0;
 }
-.adx-order-id {
+.inventory-page .adx-order-id {
+  display: block;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-  color: var(--gray-900);
+  letter-spacing: -0.005em;
 }
-.adx-td-meta {
-  color: var(--gray-500) !important;
-  font-size: 12px !important;
+.inventory-page .adx-td-meta {
+  color: var(--ink-3);
   white-space: nowrap;
 }
 
 /* ---------- empty states ---------- */
-.adx-empty {
+.inventory-page .adx-empty {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  justify-content: center;
+  align-items: flex-start;
   gap: 4px;
-  padding: 40px 20px;
-  text-align: center;
+  padding: 28px 0;
 }
-.adx-empty.compact {
-  padding: 28px 20px;
+.inventory-page .adx-empty.compact {
+  padding: 22px 0;
 }
-.adx-empty-icon {
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
+.inventory-page .adx-empty-icon {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  margin-bottom: 8px;
+  border-radius: var(--radius-control);
   background: var(--gray-100);
-  color: var(--gray-500);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  margin-bottom: 6px;
+  color: var(--ink-2);
 }
-.adx-empty-icon.success {
+.inventory-page .adx-empty-icon.success {
   background: var(--success-bg);
   color: var(--success-text);
 }
-.adx-empty strong {
-  font-size: 14px;
+.inventory-page .adx-empty strong {
+  color: var(--ink);
+  font-size: 15px;
   font-weight: 600;
-  color: var(--gray-900);
 }
-.adx-empty p {
+.inventory-page .adx-empty p {
   margin: 0;
+  color: var(--ink-2);
   font-size: 13px;
-  color: var(--gray-500);
-  max-width: 320px;
 }
 
-/* ---------- responsive ---------- */
-@media (max-width: 1000px) {
-  .adx-kpis {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .adx-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  /* One column: what needs action comes before the status breakdown (2026-11-14). */
-  .adx-grid > .adx-attention-card { order: -1; }
-}
-@media (max-width: 560px) {
-  /* Phones: the decorative banner gives way so "Needs attention" is on the
-     first screen, and the four counters stay 2 × 2 instead of 4 rows. */
-  .inventory-page .adx-hero { display: none; }
-  .inventory-page .adx-ledger { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .inventory-page .adx-ledger-cell { padding: 12px 14px; border-left: 1px solid var(--admin-divider); border-top: 1px solid var(--admin-divider); }
-  .inventory-page .adx-ledger-cell:nth-child(odd) { border-left: none; }
-  .inventory-page .adx-ledger-cell:nth-child(-n + 2) { border-top: none; }
-  .adx-breakdown-row {
-    grid-template-columns: 110px minmax(0, 1fr) 34px;
-  }
-}
-
-/* ---------- loading skeletons (opacity-only animation) ---------- */
+/* ---------- loading placeholders ---------- */
 .adx-skel {
   display: inline-block;
-  vertical-align: middle;
-  background: var(--gray-200);
-  border-radius: 6px;
-  animation: adx-skel-pulse 1.4s ease-in-out infinite;
+  background: linear-gradient(90deg, var(--gray-100) 0%, var(--gray-50) 50%, var(--gray-100) 100%);
+  background-size: 200% 100%;
+  animation: adxShimmer 1.4s linear infinite;
 }
-@keyframes adx-skel-pulse {
-  0%,
-  100% {
-    opacity: 1;
-  }
-  50% {
-    opacity: 0.5;
-  }
+@keyframes adxShimmer {
+  from { background-position: 200% 0; }
+  to { background-position: -200% 0; }
 }
-.adx-skel-rows {
-  padding: 6px 0;
+.inventory-page .adx-skel-rows {
+  display: flex;
+  flex-direction: column;
 }
-.adx-skel-row {
+.inventory-page .adx-skel-row {
   display: flex;
   align-items: center;
-  gap: 16px;
-  padding: 12px 20px;
-  border-bottom: 1px solid var(--gray-100);
+  gap: 24px;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--separator);
 }
-.adx-skel-row:last-child {
-  border-bottom: none;
+.inventory-page .adx-skel-row:last-child {
+  border-bottom: 0;
 }
+
+/* ---------- smaller screens ---------- */
+@media (max-width: 1000px) {
+  .inventory-page .adx-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 40px;
+  }
+  .adx-grid > .adx-attention-card { order: -1; }
+}
+@media (max-width: 720px) {
+  .adx-main {
+    padding: 4px 16px 40px;
+  }
+  .inventory-page .adx-ledger {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin-bottom: 32px;
+  }
+  .inventory-page .adx-ledger-cell,
+  .inventory-page .adx-ledger-cell:first-child {
+    padding: 16px 0 18px 16px;
+    border-left: 1px solid var(--separator);
+    border-top: 1px solid var(--separator);
+  }
+  .inventory-page .adx-ledger-cell:nth-child(odd) {
+    padding-left: 0;
+    border-left: 0;
+  }
+  .inventory-page .adx-ledger-cell:nth-child(-n + 2) {
+    border-top: 0;
+  }
+  .inventory-page .adx-breakdown-row {
+    grid-template-columns: 124px minmax(0, 1fr) 32px;
+    gap: 12px;
+  }
+  .inventory-page .adx-alert-row small {
+    white-space: normal;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .adx-skel {
+  .adx-skel,
+  .inventory-page .adx-breakdown-bar i {
     animation: none;
   }
 }

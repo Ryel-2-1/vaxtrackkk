@@ -141,7 +141,10 @@ test("the shared stylesheet states one rail and one bar, and loads last", () => 
 
   const main = read("src", "main.jsx");
   const cssImports = main.match(/^import "[^"]+\.css";/gm);
-  assert.equal(cssImports.at(-1), 'import "./styles/shell-chrome.css";');
+  // Shell geometry settles last of the structural layers; only the Quiet
+  // Console look (colour, type, motion — no geometry) loads after it.
+  assert.equal(cssImports.at(-2), 'import "./styles/shell-chrome.css";');
+  assert.equal(cssImports.at(-1), 'import "./styles/quiet-console.css";');
 });
 
 test("the shell layer stays inside the role shells", () => {

@@ -1,71 +1,120 @@
 /* ============================================================
-   VaxTrack "Meridian" design tokens
+   VaxTrack design tokens — "Quiet Console" (2026-12-13)
    Pure CSS custom properties — safe to import anywhere.
-   No element selectors, no visual side effects on existing pages.
+   No element selectors, no visual side effects on their own.
+
+   The names are the ones every stylesheet already reads (--gray-*,
+   --green-*, the semantic trios), so re-tuning a value here restyles the
+   whole portal at once. The ramp moved from a cool Tailwind grey to a
+   neutral, Apple-like grey; the accent green is a touch brighter so it
+   reads as a working accent rather than a heavy block.
    ============================================================ */
 
 :root {
-  /* Brand greens (deep pine) */
+  color-scheme: light;
+
+  /* Brand greens. 700 is the accent; 950/900 remain for dark surfaces. */
   --green-950: #0b211a;
   --green-900: #123126;
-  --green-800: #1a4534;
-  --green-700: #1f5c41; /* primary CTA, active nav, links, focus */
-  --green-600: #27714f;
-  --green-100: #dbeee3;
-  --green-50: #f1f8f4;
+  --green-800: #135438; /* accent hover / pressed */
+  --green-700: #16683f; /* accent: primary buttons, selection, links, focus — 6.6:1 on white */
+  --green-600: #1f7d4d;
+  --green-100: #dcefe4;
+  --green-50: #eff7f2;
 
-  /* Neutrals (true gray — no blue cast) */
-  --gray-900: #111827;
-  /* 800 / 700 / 400 were referenced across the app (22 places) but never
-     defined, so those colours were silently dropped — e.g. the Live Tracking
-     "Returning to hub" tag inherited its button's white text. */
-  --gray-800: #1f2937;
-  --gray-700: #374151;
-  --gray-600: #4b5563;
-  --gray-500: #6b7280;
-  --gray-400: #9ca3af;
-  --gray-300: #d1d5db;
-  --gray-200: #e5e7eb;
-  --gray-100: #f3f4f6;
-  --gray-50: #f9fafb;
+  /* Neutral grey, no blue cast. 600 and darker pass 4.5:1 on white and on --gray-50. */
+  --gray-900: #1d1d1f; /* ink */
+  --gray-800: #2c2c2e;
+  --gray-700: #3a3a3c;
+  --gray-600: #55555a; /* secondary text — 7.4:1 */
+  --gray-500: #6e6e73; /* tertiary text, captions — 5.0:1 */
+  --gray-400: #a1a1a6; /* icons, disabled */
+  --gray-300: #d2d2d7; /* field borders */
+  --gray-200: #e5e5ea; /* separators */
+  --gray-100: #f0f0f3; /* hover fill, quiet chips */
+  --gray-50: #f6f6f8;  /* table header band, recessed areas */
 
   /* Semantic: success (delivered / approved / active) */
-  --success-text: #147a3a; /* was #15803d: 4.43:1 on --success-bg; now 4.79:1 (2026-12-06 audit) */
-  --success-bg: #e7f4ec;
-  --success-border: #bbdecb;
+  --success-text: #147a3a;
+  --success-bg: #e8f5ed;
+  --success-border: #c3e2cf;
+  --success-dot: #28a35a;
 
-  /* Semantic: danger (delayed / cancelled / rejected / urgent) */
+  /* Semantic: danger (delayed / failed / cancelled / urgent) */
   --danger-text: #b42318;
-  --danger-bg: #fef1f0;
-  --danger-border: #f5c6c0;
+  --danger-bg: #fdf1f0;
+  --danger-border: #f4cbc6;
+  --danger-dot: #e5484d;
 
   /* Semantic: warning (loading / expiring) — use sparingly */
-  --warning-text: #b45309;
-  --warning-bg: #fef6e7;
-  --warning-border: #f2dbae;
+  --warning-text: #a8510a;
+  --warning-bg: #fdf6e8;
+  --warning-border: #f0dcb2;
+  --warning-dot: #f0a020;
 
-  /* Semantic: info (in transit / assigned) — muted teal, not blue */
+  /* Semantic: info / cold chain (assigned / in transit) — teal, not blue */
   --info-text: #0f766e;
-  --info-bg: #e8f4f2;
-  --info-border: #b9dcd7;
+  --info-bg: #e9f5f3;
+  --info-border: #bcdeda;
+  --info-dot: #14a090;
 
-  /* Sidebar */
-  --sidebar-bg: var(--green-950);
-  --sidebar-item: #9db8ac;
-  --sidebar-item-hover-bg: var(--green-900);
-  --sidebar-item-active-bg: var(--green-700);
+  /* Surfaces (the names dark mode will re-point later) */
+  --canvas: #ffffff;          /* the page field */
+  --surface: #ffffff;         /* panels that sit on the canvas */
+  --surface-recessed: var(--gray-50);
+  --ink: var(--gray-900);
+  --ink-2: var(--gray-600);
+  --ink-3: var(--gray-500);
+  --separator: rgba(60, 60, 67, 0.13);
+  --separator-strong: rgba(60, 60, 67, 0.22);
+  --accent: var(--green-700);
+  --accent-hover: var(--green-800);
+  --accent-wash: rgba(22, 104, 63, 0.08);
+  --focus-ring: 0 0 0 3px rgba(22, 104, 63, 0.28);
 
-  /* Structure */
-  --radius-control: 8px;  /* buttons, inputs, table containers */
-  --radius-card: 12px;    /* cards, modals, banners */
-  --radius-pill: 999px;   /* badges, avatars */
+  /* Sidebar: white, minimal (2026-12-13, replaces the deep-pine rail) */
+  --sidebar-bg: #fbfbfc;
+  --sidebar-item: var(--ink-2);
+  --sidebar-item-hover-bg: var(--gray-100);
+  --sidebar-item-active-bg: var(--green-50);
 
-  --shadow-card: 0 1px 2px rgba(16, 24, 40, 0.05);
-  --shadow-float: 0 12px 32px rgba(16, 24, 40, 0.12);
+  /* Shape */
+  --radius-control: 8px;  /* inputs, small controls */
+  --radius-card: 12px;    /* panels, dialogs, banners */
+  --radius-pill: 999px;   /* chips, avatars */
 
+  /* Depth: resting surfaces are flat; only temporary layers float. */
+  --shadow-card: none;
+  --shadow-float: 0 24px 48px -12px rgba(0, 0, 0, 0.22), 0 0 0 0.5px rgba(0, 0, 0, 0.1);
   --border-card: 1px solid var(--gray-200);
 
-  --font-ui: "Inter", -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  /* Type: the platform's own UI face (SF Pro on Apple, Segoe UI Variable on
+     Windows 11, Roboto on Android). No web font is downloaded. */
+  --font-ui: system-ui, -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI Variable Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-display: system-ui, -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI Variable Display", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", "Cascadia Mono", Consolas, monospace;
+
+  /* Motion. Exponential ease-out for things arriving; a softer curve for
+     things moving between two resting places. */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-move: cubic-bezier(0.32, 0.72, 0, 1);
+  --dur-fast: 140ms;
+  --dur-base: 220ms;
+  --dur-slow: 360ms;
+}
+
+/* Dark mode is prepared, not shipped: nothing sets data-theme="dark" yet.
+   Re-point the surface tokens here when the dark pass is done page by page. */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-fast: 0ms;
+    --dur-base: 0ms;
+    --dur-slow: 0ms;
+  }
 }
 
 /* Tabular numerals for KPI values, table numbers, timestamps */

@@ -12,6 +12,7 @@ import { manilaToday } from "../../services/expiry";
 import { countExpiringOrExpiredBatches } from "../../services/inventoryRemovalModel";
 import { ORDER_STATUSES } from "../../services/orderWorkflow";
 import StatusBadge from "../../components/ui/StatusBadge";
+import CountUp from "../../components/ui/CountUp";
 import RequestedArrivalNote from "../../components/schedule/RequestedArrivalNote";
 import { liveErrorMessage, logSafeError } from "../../services/liveDataErrors";
 import { presentAlert } from "../../services/alertPresentation";
@@ -308,11 +309,6 @@ function AdminDashboard() {
         </div>
       )}
 
-      <section className="adx-hero" aria-label="Dashboard overview">
-        <span className="adx-hero-kicker">VAXTRACK OPERATIONS</span>
-        <h2>Keep every handoff in view. <InfoHint>Follow orders, stock, and delivery issues from one place.</InfoHint></h2>
-      </section>
-
       {/* Operational status strip — the same real KPI values presented as one
           connected ledger rather than four floating cards. */}
       <section className="adx-ledger" aria-label="Operational status summary">
@@ -326,7 +322,7 @@ function AdminDashboard() {
             />
             <span className="adx-ledger-label">{c.label} <InfoHint label={`About ${c.label}`}>{c.note}</InfoHint></span>
             <span className="adx-ledger-value tnum">
-              {loading ? <Skel w="42px" h={20} /> : c.value}
+              {loading ? <Skel w="56px" h={30} /> : <CountUp value={c.value} />}
             </span>
           </div>
         ))}
@@ -434,7 +430,7 @@ function AdminDashboard() {
           ) : (
             <div className="adx-alert-list">
               {failed.alerts && <p className="adx-attention-unavailable">System alerts are unavailable. See the notice above.</p>}
-              {!failed.alerts && activeAlerts.length > 0 && <p className="adx-attention-label">SYSTEM ALERTS</p>}
+              {!failed.alerts && activeAlerts.length > 0 && <p className="adx-attention-label">System alerts</p>}
               {!failed.alerts && activeAlerts.slice(0, 3).map((alert) => (
                 <button
                   key={alert.id}
@@ -453,7 +449,7 @@ function AdminDashboard() {
                   <span className="adx-alert-time">{alert.time}</span>
                 </button>
               ))}
-              {operationalChecks.length > 0 && <p className="adx-attention-label">OPERATIONAL CHECKS</p>}
+              {operationalChecks.length > 0 && <p className="adx-attention-label">Operational checks</p>}
               {operationalChecks.map((check) => {
                 const Icon = check.icon;
                 return (
