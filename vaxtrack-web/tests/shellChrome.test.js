@@ -63,7 +63,9 @@ test("only working controls sit in the top bar", () => {
   // Admin has no search; its bell counts unread active system alerts.
   const admin = shellCode("admin");
   assert.doesNotMatch(admin, /m-topbar-search/);
-  assert.match(admin, /<div className="m-topbar-actions">\s*<AdminAlertsBell \/>\s*<\/div>/);
+  // Its actions: the page's own controls (portalled in by TopbarSlot), then the bell.
+  assert.match(admin, /<div className="m-topbar-actions">\s*<div id=\{TOPBAR_ACTIONS_ID\} className="m-topbar-page-actions" \/>\s*<AdminAlertsBell \/>\s*<\/div>/);
+  assert.match(admin, /<span id=\{TOPBAR_INFO_ID\} className="m-topbar-info" \/>/);
   const bell = code("src/components/admin/AdminAlertsBell.jsx");
   assert.match(bell, /<Link to="\/admin\/alerts" className="m-topbar-icon-btn admin-alerts-bell" aria-label=\{label\}/);
   assert.match(bell, /rows\.filter\(\(alert\) => alert\.read !== true\)\.length/);

@@ -1,5 +1,5 @@
 import "./AdminLayout.css";
-import InfoHint from "../ui/InfoHint";
+import TopbarSlot from "../ui/TopbarSlot";
 
 /// Content region for the AdminLayout-based admin pages (Dashboard, Inventory,
 /// Analytics). It renders ONLY the `<main class="adx-main">` — the persistent
@@ -14,13 +14,10 @@ import InfoHint from "../ui/InfoHint";
 function AdminLayout({ description, actions, children }) {
   return (
     <main className="adx-main">
-      {(description || actions) && (
-        <header className="adl-topbar adl-page-intro">
-          {description && (description.startsWith("Loading")
-            ? <p role="status">{description}</p>
-            : <InfoHint label="About this page">{description}</InfoHint>)}
-          {actions && <div className="adl-topbar-actions">{actions}</div>}
-        </header>
+      {description?.startsWith("Loading") ? (
+        <p className="adl-loading-note" role="status">{description}</p>
+      ) : (
+        (description || actions) && <TopbarSlot info={description}>{actions}</TopbarSlot>
       )}
       {children}
     </main>

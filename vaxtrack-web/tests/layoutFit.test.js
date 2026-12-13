@@ -208,12 +208,13 @@ test("role pages fill the window without the 100vw scrollbar overflow", () => {
   assert.doesNotMatch(read("src/pages/salesRep/salesrep-polish.css"), /rq-cart-drawer \{\n {4}width: 100vw/);
 });
 
-test("the Admin alerts link keeps its words apart and shortens only on narrow phones", () => {
+test("the Admin alerts bell is an icon button that still says where it goes", () => {
   const jsx = read("src/components/admin/AdminAlertsBell.jsx");
-  // One inline run: as separate flex items the space after "Go to" collapsed ("Go toAlerts").
-  assert.match(jsx, /<span><span className="admin-alerts-bell-prefix">Go to <\/span>Alerts<\/span>/);
-  const css = read("src/components/admin/AdminAlertsBell.css");
-  assert.match(css, /@media \(max-width: 370px\) \{\s*\.inventory-page \.admin-alerts-bell-prefix \{\s*display: none;/);
+  // Icon only (2026-12-13); the accessible name and hover title carry the words.
+  assert.match(jsx, /<Bell size=\{18\} aria-hidden="true" \/>/);
+  assert.match(jsx, /aria-label=\{label\} title=\{label\}/);
+  assert.match(jsx, /"Go to Alerts\. No unread alerts or pending reviews\."/);
+  assert.doesNotMatch(jsx, /admin-alerts-bell-prefix/);
 });
 
 test("every staff row's actions button has a name", () => {

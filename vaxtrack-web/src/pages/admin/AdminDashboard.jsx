@@ -43,6 +43,14 @@ function formatRelativeTime(timestamp) {
   return `${Math.floor(hours / 24)}d ago`;
 }
 
+// The exact time behind "2d ago", shown on hover. Manila time, like every
+// other date in the portal.
+function formatExactTime(timestamp) {
+  const ms = timestamp?.toMillis ? timestamp.toMillis() : timestamp;
+  if (!Number.isFinite(ms)) return undefined;
+  return new Date(ms).toLocaleString("en-PH", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Manila" });
+}
+
 const ALERT_TYPE_MAP = {
   stock_expiry: "warning",
   route_deviation: "critical",
@@ -191,6 +199,7 @@ function AdminDashboard() {
             originalRequestedDeliveryDate: o.originalRequestedDeliveryDate ?? null,
             requestedArrival: o.requestedArrival ?? null,
             time: formatRelativeTime(o.createdAt),
+            placedAt: formatExactTime(o.createdAt),
           }))
         );
       },
@@ -545,7 +554,7 @@ function AdminDashboard() {
                     <td>
                       <StatusBadge statusKey={o.statusKey} />
                     </td>
-                    <td className="adx-td-meta">{o.time}</td>
+                    <td className="adx-td-meta" title={o.placedAt}>{o.time}</td>
                   </tr>
                 ))}
               </tbody>

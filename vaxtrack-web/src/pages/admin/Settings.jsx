@@ -1,4 +1,5 @@
 import InfoHint from "../../components/ui/InfoHint";
+import TopbarSlot from "../../components/ui/TopbarSlot";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import {
   Building2,
@@ -118,17 +119,16 @@ function Settings() {
         <ToastRegion toast={toast} onDismiss={dismissToast} />
 
         <header className="settings-v3-header">
-          <div>
-            <InfoHint label="About these settings">
-              {activeTab === "general"
-                ? "Manage organization details and system-wide logistics rules."
-                : activeTab === "profile"
-                  ? "Your own account: name, phone and password."
-                  : activeTab === "routing"
-                    ? "The hub riders depart from, and the defaults for planning departures."
-                  : "Manage personnel, permissions, and registration requests."}
-            </InfoHint>
-          </div>
+          <TopbarSlot
+            infoLabel="About these settings"
+            info={activeTab === "general"
+              ? "Manage organization details and system-wide logistics rules."
+              : activeTab === "profile"
+                ? "Your own account: name, phone and password."
+                : activeTab === "routing"
+                  ? "The hub riders depart from, and the defaults for planning departures."
+                : "Manage personnel, permissions, and registration requests."}
+          />
 
           {/* The bell, clock and shield buttons that sat here only raised
               invented toasts ("Last settings update: Today, 6:18 PM.") —

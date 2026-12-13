@@ -48,6 +48,8 @@ import { subscribeDoctorAddresses } from "../../services/doctorAddressService";
 import { subscribeDeliveries } from "../../services/deliveryService";
 import { lastDeliveryIndex, lastDeliveryMs, lastDeliveryText } from "../../services/clinicDeliveries";
 import KpiCard from "../../components/ui/KpiCard";
+import TopbarSlot from "../../components/ui/TopbarSlot";
+import ActionMenu, { MenuItem } from "../../components/ui/ActionMenu";
 import { Notice, ToastRegion } from "../../components/ui/Feedback";
 import ConfirmDialog from "../../components/ui/ConfirmDialog";
 import DialogLayer from "../../components/ui/DialogLayer";
@@ -772,34 +774,32 @@ function Clinics() {
               <CircleHelp size={15} />
             </button>
 
-            <button
-              type="button"
-              className="clinics-v2-secondary-btn"
-              onClick={(e) => openAreas(e.currentTarget)}
-            >
-              <MapPin size={15} />
-              Manage Areas
-            </button>
-
-            <button
-              type="button"
-              className="clinics-v2-secondary-btn"
-              onClick={(e) => openDoctors(e.currentTarget)}
-            >
-              <UserRound size={15} />
-              Manage Doctors
-            </button>
-
-            <button
-              type="button"
-              className="clinics-v2-primary-btn"
-              onClick={(e) => openNewClinic(e.currentTarget)}
-            >
-              <Plus size={15} />
-              Register New Clinic
-            </button>
           </div>
         </header>
+
+        {/* Page actions sit in the top bar: one primary action, the rest
+            under "More". A menu item hands the More button to the opener, so
+            focus returns to a control that is still on the page. */}
+        <TopbarSlot>
+          <ActionMenu>
+            <MenuItem onClick={(e) => openAreas(e.currentTarget)}>
+              <MapPin size={15} />
+              Manage Areas
+            </MenuItem>
+            <MenuItem onClick={(e) => openDoctors(e.currentTarget)}>
+              <UserRound size={15} />
+              Manage Doctors
+            </MenuItem>
+          </ActionMenu>
+          <button
+            type="button"
+            className="qc-btn qc-btn-primary"
+            onClick={(e) => openNewClinic(e.currentTarget)}
+          >
+            <Plus size={15} />
+            Register New Clinic
+          </button>
+        </TopbarSlot>
 
         <section className="clinics-summary-grid">
           <KpiCard

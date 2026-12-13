@@ -1,11 +1,11 @@
-/* Admin uses a text link to the Alerts page with a live count badge. */
+/* Admin bell: an icon button to the Alerts page with a live count badge. */
 .inventory-page .admin-shell-topbar .m-topbar-actions {
   margin-inline-start: auto;
 }
 
 .inventory-page .admin-alerts-bell {
-  --topbar-control-width: auto;
-  --topbar-control-padding: 0 12px;
+  --topbar-control-width: 40px;
+  --topbar-control-padding: 0;
   position: relative;
   display: inline-flex;
   align-items: center;
@@ -95,8 +95,3 @@
 /* Narrow phones (360px): "Alerts" alone, so titles such as "Inventory
    Forecast" and "Delivery Calendar" are not cut. The accessible name still
    starts "Go to Alerts". */
-@media (max-width: 370px) {
-  .inventory-page .admin-alerts-bell-prefix {
-    display: none;
-  }
-}

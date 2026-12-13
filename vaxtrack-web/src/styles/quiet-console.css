@@ -476,3 +476,249 @@ html [role="alertdialog"] {
     animation: none !important;
   }
 }
+
+/* ---------------------------------------------------------------
+   Top bar: page info beside the title, page actions at the right
+   (components/ui/TopbarSlot.jsx portals them here).
+   --------------------------------------------------------------- */
+html #root .m-topbar-heading {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+html #root .m-topbar-info:empty,
+html #root .m-topbar-page-actions:empty {
+  display: none;
+}
+html #root .m-topbar-info {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+}
+html #root .m-topbar-page-actions {
+  display: flex;
+  align-items: center;
+}
+html #root .qc-page-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+html #root .m-topbar-page-actions .qc-page-actions select {
+  height: 34px !important;
+  min-height: 34px !important;
+}
+/* Narrow screens: the same controls at the top of the content instead. */
+html #root .qc-page-intro {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 12px;
+  margin: 0 0 18px;
+}
+html #root .qc-page-intro .qc-page-actions {
+  margin-left: auto;
+}
+html #root .adl-loading-note {
+  margin: 0 0 16px;
+  color: var(--ink-2);
+  font-size: 14px;
+}
+
+/* The bell: an icon button with its count badge. */
+html #root .admin-alerts-bell {
+  width: 36px !important;
+  min-width: 36px !important;
+  height: 36px !important;
+  min-height: 36px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 50% !important;
+  background: transparent !important;
+  color: var(--ink-2) !important;
+}
+html #root .admin-alerts-bell:hover {
+  background: var(--gray-100) !important;
+  color: var(--ink) !important;
+}
+html #root .admin-alerts-bell-badge {
+  top: 1px !important;
+  right: 0 !important;
+  min-width: 17px !important;
+  height: 17px !important;
+  border-width: 2px !important;
+  border-color: #ffffff !important;
+  background: var(--danger-dot) !important;
+  font-size: 10px !important;
+}
+
+/* ---------------------------------------------------------------
+   Buttons used by the new page chrome (qc-btn); older page buttons
+   keep their own classes until their page is reworked.
+   --------------------------------------------------------------- */
+html :is(#root, .vt-dialog-layer) .qc-btn {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 6px !important;
+  height: 34px !important;
+  min-height: 34px !important;
+  padding: 0 14px !important;
+  border: 1px solid transparent !important;
+  border-radius: var(--radius-control) !important;
+  font-family: var(--font-ui) !important;
+  font-size: 14px !important;
+  font-weight: 500 !important;
+  line-height: 1 !important;
+  white-space: nowrap !important;
+  box-shadow: none !important;
+  cursor: pointer;
+}
+html :is(#root, .vt-dialog-layer) .qc-btn-primary {
+  background: var(--accent) !important;
+  color: #ffffff !important;
+}
+html :is(#root, .vt-dialog-layer) .qc-btn-primary:hover:not(:disabled) {
+  background: var(--accent-hover) !important;
+}
+html :is(#root, .vt-dialog-layer) .qc-btn-secondary {
+  background: var(--gray-100) !important;
+  color: var(--ink) !important;
+}
+html :is(#root, .vt-dialog-layer) .qc-btn-secondary:hover:not(:disabled) {
+  background: var(--gray-200) !important;
+}
+html :is(#root, .vt-dialog-layer) .qc-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+html :is(#root, .vt-dialog-layer) .qc-btn:active:not(:disabled) {
+  filter: brightness(0.94);
+}
+
+/* ---------------------------------------------------------------
+   Sections without boxes (Admin pages).
+   A page's top-level panels lose their border, fill, corner and
+   shadow and become plain sections separated by space; their heading
+   row keeps a hairline. Grouped items inside become rows or quiet
+   recessed tiles instead of nested boxes.
+   --------------------------------------------------------------- */
+html #root .inventory-page :is(
+  .aia-card, .alerts-list-card, .alerts-panel-card, .alloc-card, .analytics-card,
+  .aud-card, .clinics-v2-table-card, .mdl-card, .dcal-card, .v2-hub-card,
+  .v2-inventory-table-card, .inv-table-card, .ohx-filters, .ohx-list-table-wrap,
+  .riders-personnel-card, .settings-v3-card
+) {
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+}
+html #root .inventory-page :is(
+  .aia-card, .alerts-list-card, .alerts-panel-card, .alloc-card, .analytics-card,
+  .aud-card, .clinics-v2-table-card, .mdl-card, .dcal-card, .v2-hub-card,
+  .v2-inventory-table-card, .inv-table-card, .riders-personnel-card, .settings-v3-card
+) > :is(header, [class*="head"], [class*="toolbar"], [class*="filters"]) {
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+  background: transparent !important;
+}
+html #root .inventory-page :is(.aud-card, .inv-table-card, .clinics-v2-table-card, .riders-personnel-card, .mdl-card) > :is([class*="pagination"], [class*="pager"], .ohx-pager) {
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+}
+
+/* Rows that were boxed: now a list separated by hairlines. */
+html #root .inventory-page :is(.alert-row, .alloc-return, .inventory-watch-row) {
+  border: 0 !important;
+  border-bottom: 1px solid var(--separator) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  background: transparent !important;
+}
+html #root .inventory-page :is(.alert-row, .alloc-return, .inventory-watch-row):hover {
+  background: var(--gray-50) !important;
+}
+/* Small grouped tiles: recessed, no outline. */
+html #root .inventory-page :is(.alert-category-item, .inventory-watch-filter) {
+  border: 0 !important;
+  box-shadow: none !important;
+  background: var(--surface-recessed) !important;
+  border-radius: var(--radius-card) !important;
+}
+html #root .inventory-page :is(.alert-category-item, .inventory-watch-filter):hover {
+  background: var(--gray-100) !important;
+}
+html #root .inventory-page :is(.alert-category-item, .inventory-watch-filter)[aria-pressed="true"],
+html #root .inventory-page :is(.alert-category-item, .inventory-watch-filter).active,
+html #root .inventory-page :is(.alert-category-item, .inventory-watch-filter).is-active {
+  background: var(--green-50) !important;
+  box-shadow: inset 0 0 0 1.5px var(--accent) !important;
+}
+/* A genuine priority callout keeps a tint but no outline box. */
+html #root .inventory-page :is(.priority-alert-card, .alerts-exceptions) {
+  border: 0 !important;
+  box-shadow: none !important;
+}
+/* Info notes and disclaimers read as text, not as boxes. */
+html #root .inventory-page :is(.aia-disclaimer, .aia-note) {
+  border: 0 !important;
+  box-shadow: none !important;
+}
+
+/* ---------------------------------------------------------------
+   One table style for every page (desktop and tablet; phones keep
+   each table's own card layout). Invoice documents are excluded:
+   they mirror the client's printed template.
+   --------------------------------------------------------------- */
+@media (min-width: 769px) {
+  html #root :is(.inventory-page, .salesrep-page, .dispatcher-page) table[class]:not(.sit-items, .sg-table) {
+    border-collapse: collapse !important;
+    border-spacing: 0 !important;
+  }
+  html #root :is(.inventory-page, .salesrep-page, .dispatcher-page) table[class]:not(.sit-items, .sg-table) thead,
+  html #root :is(.inventory-page, .salesrep-page, .dispatcher-page) table[class]:not(.sit-items, .sg-table) thead tr {
+    background: transparent !important;
+  }
+  html #root :is(.inventory-page, .salesrep-page, .dispatcher-page) table[class]:not(.sit-items, .sg-table) th {
+    padding-top: 10px !important;
+    padding-bottom: 10px !important;
+    border: 0 !important;
+    border-bottom: 1px solid var(--separator) !important;
+    background: transparent !important;
+    color: var(--ink-3) !important;
+    font-size: 12px !important;
+    font-weight: 600 !important;
+    letter-spacing: 0 !important;
+    text-transform: none !important;
+    white-space: nowrap;
+  }
+  html #root :is(.inventory-page, .salesrep-page, .dispatcher-page) table[class]:not(.sit-items, .sg-table) td {
+    padding-top: 12px !important;
+    padding-bottom: 12px !important;
+    border-left: 0 !important;
+    border-right: 0 !important;
+    border-top: 0 !important;
+    border-bottom: 1px solid var(--separator) !important;
+    color: var(--ink);
+    font-size: 14px;
+    font-variant-numeric: tabular-nums;
+    transition: background-color var(--dur-fast) var(--ease-out);
+  }
+  html #root :is(.inventory-page, .salesrep-page, .dispatcher-page) table[class]:not(.sit-items, .sg-table) tbody tr:last-child > td {
+    border-bottom: 0 !important;
+  }
+  html #root :is(.inventory-page, .salesrep-page, .dispatcher-page) table[class]:not(.sit-items, .sg-table) tbody tr:hover > td {
+    background: var(--gray-50) !important;
+  }
+  /* Right-align columns the page marks as numeric. */
+  html #root :is(.inventory-page, .salesrep-page, .dispatcher-page) :is(th, td):is(.num, .is-num, [data-num]) {
+    text-align: right !important;
+  }
+}

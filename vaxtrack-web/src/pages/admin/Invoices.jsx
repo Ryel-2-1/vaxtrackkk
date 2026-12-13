@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from "react";
-import InfoHint from "../../components/ui/InfoHint";
 import { useNavigate } from "react-router-dom";
 import {
   AlertTriangle,
@@ -18,6 +17,7 @@ import {
 import { subscribeMedReps } from "../../services/orderHistoryService";
 import { toCsv, downloadCsv } from "../../utils/csv";
 import KpiCard from "../../components/ui/KpiCard";
+import TopbarSlot from "../../components/ui/TopbarSlot";
 import { friendlyErrorMessage, kpiValue, liveErrorMessage, logSafeError } from "../../services/liveDataErrors";
 import { ToastRegion } from "../../components/ui/Feedback";
 import { useToast } from "../../components/ui/useToast";
@@ -222,11 +222,7 @@ function Invoices() {
     <main className="inv-page">
         <ToastRegion toast={toast} onDismiss={dismissToast} />
 
-        <header className="inv-header">
-          <div>
-            <InfoHint label="About invoices">Manage approved customer orders and prioritize sales invoice preparation.</InfoHint>
-          </div>
-        </header>
+        <TopbarSlot info="Manage approved customer orders and prioritize sales invoice preparation." infoLabel="About invoices" />
 
         <section className="inv-summary-grid">
           <KpiCard

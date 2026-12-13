@@ -4,6 +4,7 @@ import { AdminSidebar } from "./AdminSidebar";
 import OfflineNotice from "../shell/OfflineNotice";
 import LogoutConfirmation from "../shell/LogoutConfirmation";
 import AdminAlertsBell from "./AdminAlertsBell";
+import { TOPBAR_ACTIONS_ID, TOPBAR_INFO_ID } from "../ui/TopbarSlot";
 import { adminWrapperClassFor } from "./adminShellClasses";
 import "./AdminLayout.css";
 
@@ -69,8 +70,14 @@ function AdminShell() {
           direct flex child the existing admin page CSS expects. Admin has no
           global search; the bell counts unread system alerts. */}
       <header className="m-topbar admin-shell-topbar">
-        <h1 className="m-topbar-title">{adminTitleFor(location.pathname)}</h1>
+        <div className="m-topbar-heading">
+          <h1 className="m-topbar-title">{adminTitleFor(location.pathname)}</h1>
+          {/* A page's "About this page" hint and its own actions are portalled
+              into these two empty spans (components/ui/TopbarSlot.jsx). */}
+          <span id={TOPBAR_INFO_ID} className="m-topbar-info" />
+        </div>
         <div className="m-topbar-actions">
+          <div id={TOPBAR_ACTIONS_ID} className="m-topbar-page-actions" />
           <AdminAlertsBell />
         </div>
       </header>

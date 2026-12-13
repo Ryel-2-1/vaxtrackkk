@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useMemo, useState } from "react";
 import { AlertTriangle, ChevronDown, ChevronRight, Download, Loader2, RotateCcw, ScrollText, Search } from "lucide-react";
-import InfoHint from "../../components/ui/InfoHint";
+import TopbarSlot from "../../components/ui/TopbarSlot";
 import KpiCard from "../../components/ui/KpiCard";
 import { ToastRegion } from "../../components/ui/Feedback";
 import { useToast } from "../../components/ui/useToast";
@@ -126,13 +126,10 @@ function AuditTrail() {
     <main className="aud-page">
       <ToastRegion toast={toast} onDismiss={dismissToast} />
 
-      <header className="aud-header">
-        <InfoHint label="About the audit trail">
-          Every action that changes something in VaxTrack, who did it and whether the server allowed it: orders,
-          dispatch, deliveries, stock, invoices, staff accounts and settings. Refused attempts are listed too. Entries
-          are written by the server and cannot be edited or deleted. Recorded since 7 December 2026.
-        </InfoHint>
-      </header>
+      <TopbarSlot
+        infoLabel="About the audit trail"
+        info="Every action that changes something in VaxTrack, who did it and whether the server allowed it: orders, dispatch, deliveries, stock, invoices, staff accounts and settings. Refused attempts are listed too. Entries are written by the server and cannot be edited or deleted. Recorded since 7 December 2026."
+      />
 
       <section className="aud-kpis" aria-label="Summary for the filtered entries">
         <KpiCard label="Entries" value={kpiValue(counts.total, kpiState)} tone="neutral" />

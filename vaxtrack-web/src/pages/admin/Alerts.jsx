@@ -34,6 +34,7 @@ import { subscribeDeliveryExceptions } from "../../services/deliveryService";
 import { activeAlertCountOfType, filterAdminAlerts } from "../../services/adminAlertCategories";
 import DeliveryExceptions from "./DeliveryExceptions";
 import ZeroRateReviews from "./ZeroRateReviews";
+import TopbarSlot from "../../components/ui/TopbarSlot";
 
 const TYPE_MAP = {
   route_deviation: {
@@ -310,14 +311,7 @@ function Alerts() {
           </div>
         )}
 
-        <header className="alerts-v2-topbar">
-          <div>
-            <small>
-              Review system alerts and delivery exceptions. Exceptions clear when an order moves on.
-            </small>
-          </div>
-
-          <div className="alerts-v2-actions">
+        <TopbarSlot info="Review system alerts and delivery exceptions. Exceptions clear when an order moves on.">
             <button
               type="button"
               className="alerts-outline-btn"
@@ -329,9 +323,7 @@ function Alerts() {
               <CheckCircle2 size={16} />
               {markingAll ? "Marking as read…" : unreadActive > 0 ? `Mark ${unreadActive} read` : "All alerts read"}
             </button>
-
-          </div>
-        </header>
+        </TopbarSlot>
 
         <section className="alert-kpi-grid">
           <KpiCard

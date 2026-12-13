@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { X } from "lucide-react";
+import { Bell, X } from "lucide-react";
 import { subscribeActiveAlerts } from "../../services/alertService";
 import { logSafeError } from "../../services/liveDataErrors";
 import { subscribePendingZeroRateRequests } from "../../services/zeroRateRequests";
@@ -40,8 +40,9 @@ export default function AdminAlertsBell() {
     : "Go to Alerts. No unread alerts or pending reviews.";
   return <>
     <Link to="/admin/alerts" className="m-topbar-icon-btn admin-alerts-bell" aria-label={label} title={label}>
-      {/* One inline run, so the space after "Go to" survives the flex layout. */}
-      <span><span className="admin-alerts-bell-prefix">Go to </span>Alerts</span>
+      {/* An icon button, like the other roles' bells; the label above says
+          "Go to Alerts" and the counts, and the title shows it on hover. */}
+      <Bell size={18} aria-hidden="true" />
       {badge !== null && <span className={`admin-alerts-bell-badge tnum${badge === "!" ? " is-unavailable" : ""}`} aria-hidden="true">{badge}</span>}
     </Link>
     {priorityNotice > 0 && !reviewsUnavailable && <div className="admin-zero-rate-notice" role="status" aria-live="polite">

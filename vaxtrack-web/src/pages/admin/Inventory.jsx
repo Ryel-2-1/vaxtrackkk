@@ -41,6 +41,7 @@ import {
   readPriceCentavos,
 } from "../../services/money";
 import KpiCard from "../../components/ui/KpiCard";
+import ActionMenu, { MenuItem } from "../../components/ui/ActionMenu";
 import { friendlyErrorMessage, liveErrorMessage, logSafeError } from "../../services/liveDataErrors";
 import { ToastRegion } from "../../components/ui/Feedback";
 import StaleEditNotice from "../../components/ui/StaleEditNotice";
@@ -804,45 +805,37 @@ function Inventory() {
       title="Inventory"
       description="Real-time vaccine stock and batch status."
       actions={
-        <div className="inventory-action-bar">
-          {/* Exports the currently filtered inventory to a real .xlsx workbook.
-              Disabled while loading, while a workbook is generating, or when no
-              rows match — so it never produces a misleading empty file. */}
+        <>
+          {/* One primary action; the rest wait under "More" (2026-12-13). */}
+          <ActionMenu>
+            {/* Exports the currently filtered inventory to a real .xlsx workbook.
+                Disabled while loading, while a workbook is generating, or when no
+                rows match — so it never produces a misleading empty file. */}
+            <MenuItem
+              onClick={handleExport}
+              disabled={loading || exporting || filteredVaccines.length === 0}
+            >
+              <Download size={16} aria-hidden="true" />
+              {exporting ? "Exporting…" : "Export to Excel"}
+            </MenuItem>
+            <MenuItem onClick={() => setManagingVaccines(true)} disabled={loading}>
+              <Archive size={16} aria-hidden="true" />
+              Manage vaccines
+            </MenuItem>
+            <MenuItem onClick={() => navigate("/admin/add-vaccine")}>
+              <Plus size={16} aria-hidden="true" />
+              Add Vaccine
+            </MenuItem>
+          </ActionMenu>
           <button
             type="button"
-            className="v2-light-action inventory-action"
-            onClick={handleExport}
-            disabled={loading || exporting || filteredVaccines.length === 0}
-          >
-            <Download size={16} aria-hidden="true" />
-            {exporting ? "Exporting…" : "Export to Excel"}
-          </button>
-          <button
-            type="button"
-            className="v2-light-action inventory-action"
-            onClick={() => setManagingVaccines(true)}
-            disabled={loading}
-          >
-            <Archive size={16} aria-hidden="true" />
-            Manage vaccines
-          </button>
-          <button
-            type="button"
-            className="v2-light-action inventory-action"
-            onClick={() => navigate("/admin/add-vaccine")}
-          >
-            <Plus size={16} aria-hidden="true" />
-            Add Vaccine
-          </button>
-          <button
-            type="button"
-            className="v2-blue-action inventory-action"
+            className="qc-btn qc-btn-primary"
             onClick={() => navigate("/admin/add-stock")}
           >
             <Plus size={16} aria-hidden="true" />
             Add Stock
           </button>
-        </div>
+        </>
       }
     >
       <ToastRegion toast={toast} onDismiss={dismissToast} />

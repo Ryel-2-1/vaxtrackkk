@@ -1,4 +1,4 @@
-import InfoHint from "../../components/ui/InfoHint";
+import TopbarSlot from "../../components/ui/TopbarSlot";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   CircleHelp,
@@ -236,16 +236,10 @@ function Riders() {
         <ToastRegion toast={toast} onDismiss={dismissToast} />
 
         <header className="riders-v2-header">
-          <div>
-            {/* Admin does not create rider accounts — riders self-register in
-                the Flutter app and arrive here as pending for approval. Saying
-                so avoids the page implying a capability it does not have. */}
-            <InfoHint>
-              Monitor rider assignments and delivery progress.
-              Riders register through the VaxTrack mobile app. New accounts
-              appear here for approval.
-            </InfoHint>
-          </div>
+          {/* Admin does not create rider accounts — riders self-register in
+              the Flutter app and arrive here as pending for approval. Saying
+              so avoids the page implying a capability it does not have. */}
+          <TopbarSlot info="Monitor rider assignments and delivery progress. Riders register through the VaxTrack mobile app. New accounts appear here for approval." />
 
           <div className="riders-v2-header-actions">
             <div className="riders-v2-search">
