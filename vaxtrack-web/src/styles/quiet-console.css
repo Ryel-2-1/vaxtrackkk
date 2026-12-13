@@ -911,3 +911,65 @@ html #root .salesrep-page .salesrep-route-view .tracking-v2-side .tracking-v2-in
   box-shadow: none !important;
   background: var(--surface) !important;
 }
+
+/* ---------------------------------------------------------------
+   Order History stages and invoice statuses use the same dot-and-word
+   style as every other status (.m-badge above): no filled pill, a
+   coloured dot, the word in ink. Red words only where something went
+   wrong; cancelled is a hollow dot.
+   --------------------------------------------------------------- */
+html #root :is(.ohx-stage, .inv-status-badge) {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 7px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  color: var(--ink-2) !important;
+  font-size: 13px !important;
+  font-weight: 500 !important;
+  white-space: nowrap;
+}
+html #root :is(.ohx-stage, .inv-status-badge)::before {
+  content: "";
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--gray-400);
+}
+html #root :is(.ohx-stage-delivered, .ohx-stage-fully_reserved, .inv-status-badge.issued)::before {
+  background: var(--success-dot);
+}
+html #root :is(.ohx-stage-awaiting_stock, .ohx-stage-partially_reserved, .ohx-stage-loading, .inv-status-badge.ready)::before {
+  background: var(--warning-dot);
+}
+html #root :is(.ohx-stage-assigned, .ohx-stage-in_transit, .inv-status-badge.progress)::before {
+  background: var(--info-dot);
+}
+html #root .ohx-stage-in_transit::before {
+  animation: qcLivePulse 2s var(--ease-out) infinite;
+}
+html #root :is(.ohx-stage-delayed, .ohx-stage-failed) {
+  color: var(--danger-text) !important;
+  font-weight: 600 !important;
+}
+html #root :is(.ohx-stage-delayed, .ohx-stage-failed)::before {
+  background: var(--danger-dot);
+}
+html #root :is(.ohx-stage-cancelled, .inv-status-badge.cancelled)::before {
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px var(--gray-400);
+}
+/* Word colours match .m-badge: moving = info, waiting on a step = warning. */
+html #root .ohx-stage-in_transit { color: var(--info-text) !important; }
+html #root :is(.ohx-stage-loading, .ohx-stage-awaiting_stock) { color: var(--warning-text) !important; }
+html #root .ohx-stage-cancelled { color: var(--ink-3) !important; }
+
+@media (prefers-reduced-motion: reduce) {
+  html #root .ohx-stage-in_transit::before,
+  html #root .dispatcher-page .dispatcher-dash-hero-status .status-dot {
+    animation: none !important;
+  }
+}
