@@ -38,6 +38,7 @@ const AiInventoryAnalytics = lazy(() => import("./pages/admin/AiInventoryAnalyti
 const Settings = lazy(() => import("./pages/admin/Settings"));
 const Clinics = lazy(() => import("./pages/admin/Clinics"));
 const Invoices = lazy(() => import("./pages/admin/Invoices"));
+const AuditTrail = lazy(() => import("./pages/admin/AuditTrail"));
 const InvoiceEditor = lazy(() => import("./pages/admin/InvoiceEditor"));
 
 const SalesRepShell = lazy(() => import("./pages/salesRep/SalesRepShell"));
@@ -100,6 +101,7 @@ function App() {
               <Route path="/admin/settings" element={<Settings />} />
               <Route path="/admin/clinics" element={<Clinics />} />
               <Route path="/admin/invoices" element={<Invoices />} />
+              <Route path="/admin/audit-trail" element={<AuditTrail />} />
               <Route path="/admin/invoices/:orderId" element={<InvoiceEditor />} />
               {/* The old standalone Register Clinic page saved nothing and then
                   showed a "registered" success page. Clinics are registered in

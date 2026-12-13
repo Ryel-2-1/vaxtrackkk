@@ -295,7 +295,7 @@ test("the Admin sidebar groups its destinations by workflow, each route exactly 
     "#Supply & Stock", "/admin/inventory", "/admin/allocation", "/admin/ai-inventory-analytics",
     "#Fulfillment & Dispatch", "/admin/deliveries", "/admin/delivery-calendar", "/admin/live-tracking",
     "#Directory", "/admin/clinics", "/admin/riders",
-    "#Records", "/admin/order-history", "/admin/invoices", "/admin/analytics",
+    "#Records", "/admin/order-history", "/admin/invoices", "/admin/analytics", "/admin/audit-trail",
     "#System", "/admin/alerts", "/admin/settings",
   ]);
 });

@@ -42,6 +42,7 @@ const ROUTE_TITLE = {
   "/admin/settings": "Settings",
   "/admin/clinics": "Clinics",
   "/admin/invoices": "Invoices",
+  "/admin/audit-trail": "Audit Trail",
 };
 
 function adminTitleFor(pathname) {

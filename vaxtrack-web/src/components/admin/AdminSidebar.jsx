@@ -14,6 +14,7 @@ import {
   BarChart3,
   TrendingUp,
   AlertTriangle,
+  ScrollText,
   Settings,
   LogOut,
   Menu,
@@ -56,6 +57,7 @@ const ROUTE_ACTIVE = {
   "/admin/invoices": "invoices",
   "/admin/analytics": "analytics",
   "/admin/ai-inventory-analytics": "aiInventoryAnalytics",
+  "/admin/audit-trail": "auditTrail",
   "/admin/alerts": "alerts",
   "/admin/settings": "settings",
 };
@@ -267,6 +269,15 @@ export function AdminSidebar({ active: activeProp, onLogout }) {
           >
             <BarChart3 size={16} aria-hidden="true" />
             <span>Analytics</span>
+          </Link>
+
+          <Link
+            className={active === "auditTrail" ? "active" : ""}
+            aria-current={active === "auditTrail" ? "page" : undefined}
+            to="/admin/audit-trail"
+          >
+            <ScrollText size={16} aria-hidden="true" />
+            <span>Audit Trail</span>
           </Link>
 
           <p className="admin-nav-group">System</p>
