@@ -5,6 +5,7 @@ import { UserMessageError } from "./userMessageError.js";
 import { listenLive } from "./liveSnapshot.js";
 import { logSafeError } from "./liveDataErrors.js";
 import { newRequestId } from "./orderDraftRequest";
+import { correlated } from "./auditCorrelation.js";
 
 /**
  * Admin inventory removal controls — client side of the trusted boundary
@@ -18,10 +19,10 @@ const AUDIT = "inventoryAuditEvents";
 function callables() {
   const fns = getFunctions(app, FUNCTIONS_REGION);
   return {
-    archive: httpsCallable(fns, "setVaccineArchived"),
-    voidBatch: httpsCallable(fns, "voidInventoryBatch"),
-    remove: httpsCallable(fns, "removeUnusableStock"),
-    correct: httpsCallable(fns, "correctStockQuantity"),
+    archive: correlated("setVaccineArchived", httpsCallable(fns, "setVaccineArchived")),
+    voidBatch: correlated("voidInventoryBatch", httpsCallable(fns, "voidInventoryBatch")),
+    remove: correlated("removeUnusableStock", httpsCallable(fns, "removeUnusableStock")),
+    correct: correlated("correctStockQuantity", httpsCallable(fns, "correctStockQuantity")),
   };
 }
 
@@ -112,6 +113,9 @@ export async function correctStockQuantity({
   largeQuantityConfirmed,
 }) {
   try {
+    // callables() adds the audit correlation id, separate from requestId:
+    // requestId makes the server replay a correction; the correlation id only
+    // labels the audit entry.
     const result = await callables().correct({
       requestId,
       inventoryId,

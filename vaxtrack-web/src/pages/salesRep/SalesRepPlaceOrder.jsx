@@ -1117,7 +1117,7 @@ function SalesRepPlaceOrder() {
 
             <label htmlFor="checkout-doctor">Select Doctor</label>
             {doctorListLoading ? (
-              <p style={{ fontSize: 13, color: "#64748b" }}>
+              <p style={{ fontSize: 13, color: "var(--gray-500)" }}>
                 <Loader2 size={14} className="spin" style={{ verticalAlign: "middle", marginRight: 6 }} />
                 Loading doctors...
               </p>
@@ -1126,7 +1126,7 @@ function SalesRepPlaceOrder() {
                 {NO_TERRITORY_MESSAGE}
               </p>
             ) : allowedDoctors.length === 0 ? (
-              <p style={{ fontSize: 13, color: "#94a3b8" }}>
+              <p style={{ fontSize: 13, color: "var(--gray-500)" }}>
                 No doctor in your assigned territory has an active delivery address. Contact an administrator.
               </p>
             ) : (
@@ -1154,16 +1154,16 @@ function SalesRepPlaceOrder() {
 
             <label htmlFor="checkout-destination">Select Delivery Address</label>
             {doctorSelectValue && (addressesLoading || clinicsLoading) ? (
-              <p style={{ fontSize: 13, color: "#64748b" }}>
+              <p style={{ fontSize: 13, color: "var(--gray-500)" }}>
                 <Loader2 size={14} className="spin" style={{ verticalAlign: "middle", marginRight: 6 }} />
                 Loading this doctor's addresses...
               </p>
             ) : !doctorSelectValue ? (
-              <p style={{ fontSize: 13, color: "#94a3b8" }}>
+              <p style={{ fontSize: 13, color: "var(--gray-500)" }}>
                 Choose a doctor first.
               </p>
             ) : destinationOptions.length === 0 ? (
-              <p style={{ fontSize: 13, color: "#94a3b8" }}>
+              <p style={{ fontSize: 13, color: "var(--gray-500)" }}>
                 This doctor has no active delivery address in your assigned territory.
               </p>
             ) : (
@@ -1185,7 +1185,7 @@ function SalesRepPlaceOrder() {
             )}
 
             {destinationLoadError && (
-              <p style={{ fontSize: 13, color: "#b91c1c" }}>
+              <p style={{ fontSize: 13, color: "var(--danger-text)" }}>
                 {destinationLoadError}
               </p>
             )}

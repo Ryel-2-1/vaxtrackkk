@@ -3,6 +3,7 @@ import { getFunctions, httpsCallable } from "firebase/functions";
 import app, { db } from "../firebase";
 import { listenLive } from "./liveSnapshot";
 import { UserMessageError } from "./userMessageError";
+import { correlated } from "./auditCorrelation.js";
 
 const requests = collection(db, "zeroRateRequests");
 
@@ -20,7 +21,7 @@ export function subscribePendingZeroRateRequests(onData, onError) {
 
 async function call(name, payload) {
   try {
-    const result = await httpsCallable(getFunctions(app, "asia-southeast1"), name)(payload);
+    const result = await correlated(name, httpsCallable(getFunctions(app, "asia-southeast1"), name))(payload);
     return result.data;
   } catch (error) {
     if (typeof error?.details?.code === "string") {

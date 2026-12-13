@@ -120,7 +120,8 @@ test("the Flutter service exposes no loading, dispatch or arbitrary status write
   assert.match(service, /Future<void>\s+markDelivered\(String orderId, String currentStatus\)/);
   assert.match(
     service,
-    /Future<void>\s+reportDeliveryFailure\(\s*String orderId, String currentStatus, String reason\)/
+    // Plus the optional audit correlation id an offline record passes.
+    /Future<void>\s+reportDeliveryFailure\(\s*String orderId, String currentStatus, String reason, \{String\? correlationId\}\)/
   );
 
   // Each validates before writing.

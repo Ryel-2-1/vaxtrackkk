@@ -167,3 +167,76 @@ export function registrationErrorField(code) {
   if (code === "auth/weak-password") return "password";
   return null;
 }
+
+/**
+ * The application steps, with Firebase injected so they can be tested.
+ *
+ * Recovery (2026-12-07): if the email already has a sign-in record, the
+ * applicant may be finishing their own unfinished application (an earlier
+ * attempt created the sign-in, then the profile write failed and the clean-up
+ * did not run). Signing in with the password just typed proves it is theirs; if
+ * that account has no profile yet, the pending profile is written now. Anything
+ * else (wrong password, a profile already there, any failure) gives the
+ * original "already exists" message and leaves the account untouched.
+ *
+ * deps: { createAccount(), signIn(), profileExists(user), writeProfile(user),
+ *         deleteAccount(user), sendVerification(user), signOut() }
+ * Resolves `{ resumed }`; rejects with an error carrying the Firebase `code`.
+ */
+export async function submitApplication(deps) {
+  let user;
+  let resumed = false;
+  try {
+    user = (await deps.createAccount()).user;
+  } catch (createError) {
+    if (createError?.code !== "auth/email-already-in-use") throw createError;
+    user = await resumableAccount(deps);
+    if (!user) throw createError;
+    resumed = true;
+  }
+
+  try {
+    await deps.writeProfile(user);
+  } catch (writeError) {
+    // Never leave a login with no profile. A resumed account existed before
+    // this attempt, so it is only signed out, never deleted.
+    try {
+      if (resumed) await deps.signOut();
+      else await deps.deleteAccount(user);
+    } catch {
+      // best effort — nothing more we can do from the client
+    }
+    throw writeError;
+  }
+
+  try {
+    await deps.sendVerification(user);
+  } catch {
+    // the pending page offers "Send the link again"
+  }
+  await deps.signOut();
+  return { resumed };
+}
+
+/** The signed-in user if this email is an unfinished application, else null. */
+async function resumableAccount(deps) {
+  let user;
+  try {
+    user = (await deps.signIn()).user;
+  } catch {
+    return null; // wrong password or any sign-in failure: not provably theirs
+  }
+  let exists;
+  try {
+    exists = await deps.profileExists(user);
+  } catch {
+    exists = true; // unknown: treat as a real account
+  }
+  if (!exists) return user;
+  try {
+    await deps.signOut();
+  } catch {
+    // ignore
+  }
+  return null;
+}

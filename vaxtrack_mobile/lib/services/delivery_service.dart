@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import '../models/delivery.dart';
+import '../utils/audit_correlation.dart';
 import '../utils/delivery_geofence_messages.dart';
 import '../utils/order_mapping.dart';
 import '../utils/order_workflow.dart';
@@ -234,8 +235,11 @@ class DeliveryService implements DeliveryLoader, DeliveryCompleter, DeliveryGeof
   /// argument; the server re-checks that the caller is the assigned rider and
   /// that the order is in transit or delayed. A repeated report by the same
   /// rider is answered as a replay, not a second return.
+  ///
+  /// [correlationId] labels the server audit entry: the offline queue passes
+  /// its record's own id so every retry of that record shares it.
   Future<void> reportDeliveryFailure(
-      String orderId, String currentStatus, String reason) async {
+      String orderId, String currentStatus, String reason, {String? correlationId}) async {
     assertTransition(kActorRider, currentStatus, 'delivery_failed');
     final checked = validateReason(reason, label: 'reason this delivery failed');
     if (!checked.valid) {
@@ -246,9 +250,13 @@ class DeliveryService implements DeliveryLoader, DeliveryCompleter, DeliveryGeof
           'not-signed-in', 'Your session has expired. Please sign in again.');
     }
     try {
-      await _functions
-          .httpsCallable('reportDeliveryFailure')
-          .call<Map<String, dynamic>>({'orderId': orderId, 'reason': checked.value});
+      final call = _functions.httpsCallable('reportDeliveryFailure');
+      await sendCorrelated(
+        'reportDeliveryFailure',
+        {'orderId': orderId, 'reason': checked.value},
+        (tagged) => call.call<Map<String, dynamic>>(tagged),
+        correlationId: correlationId,
+      );
     } on FirebaseFunctionsException catch (e) {
       // Same mapping as markDelivered: the server's domain code when present,
       // Firebase's own code otherwise (a dropped connection is not a refusal).
@@ -290,9 +298,12 @@ class DeliveryService implements DeliveryLoader, DeliveryCompleter, DeliveryGeof
   Future<void> markDelivered(String orderId, String currentStatus) async {
     assertTransition(kActorRider, currentStatus, 'delivered');
     try {
-      await _functions
-          .httpsCallable('markOrderDeliveredWithInventoryConsumption')
-          .call<Map<String, dynamic>>({'orderId': orderId});
+      final call = _functions.httpsCallable('markOrderDeliveredWithInventoryConsumption');
+      await sendCorrelated(
+        'markOrderDeliveredWithInventoryConsumption',
+        {'orderId': orderId},
+        (tagged) => call.call<Map<String, dynamic>>(tagged),
+      );
     } on FirebaseFunctionsException catch (e) {
       // The server's domain code travels in `details`. The completion repeats
       // the delivery-geofence decision, so a Rider who moved out, went stale
@@ -306,9 +317,12 @@ class DeliveryService implements DeliveryLoader, DeliveryCompleter, DeliveryGeof
   @override
   Future<DeliveryGeofenceResult> checkDeliveryGeofence(String orderId) async {
     try {
-      final result = await _functions
-          .httpsCallable('validateDeliveryCompletionGeofence')
-          .call<Map<String, dynamic>>({'orderId': orderId});
+      final call = _functions.httpsCallable('validateDeliveryCompletionGeofence');
+      final result = await sendCorrelated(
+        'validateDeliveryCompletionGeofence',
+        {'orderId': orderId},
+        (tagged) => call.call<Map<String, dynamic>>(tagged),
+      );
       final data = result.data;
       int n(String key) => (data[key] as num?)?.round() ?? 0;
       return DeliveryGeofenceResult(

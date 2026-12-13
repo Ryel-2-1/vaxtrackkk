@@ -756,6 +756,25 @@ async function main() {
     await assertSucceeds(getDoc(doc(salesRep, "clinics", "cl1")));
   });
 
+  await check("P9b only office staff read the catalog, stock and clinics; a rider reads none of them (2026-12-06)", async () => {
+    await testEnv.withSecurityRulesDisabled((ctx) =>
+      setDoc(doc(ctx.firestore(), "vaccines", "vacReadCheck"), { vaccineName: "Read check", vatClassification: "vatable" })
+    );
+    for (const db of [admin, dispatcher, salesRep]) {
+      await assertSucceeds(getDoc(doc(db, "vaccines", "vacReadCheck")));
+      await assertSucceeds(getDoc(doc(db, "inventory", "inv1")));
+      await assertSucceeds(getDoc(doc(db, "clinics", "cl1")));
+    }
+    // Selling prices live on inventory batches; clinic records hold every
+    // address and contact. The rider app reads only its own orders.
+    await assertFails(getDoc(doc(rider, "vaccines", "vacReadCheck")));
+    await assertFails(getDoc(doc(rider, "inventory", "inv1")));
+    await assertFails(getDoc(doc(rider, "clinics", "cl1")));
+    await assertFails(getDocs(collection(rider, "vaccines")));
+    await assertFails(getDocs(collection(rider, "inventory")));
+    await assertFails(getDocs(collection(rider, "clinics")));
+  });
+
   await check("P10 rider reads assigned order (direct + query)", async () => {
     await assertSucceeds(getDoc(doc(rider, "orders", "ordRider1")));
     await assertSucceeds(getDocs(query(collection(rider, "orders"), where("assignedRiderId", "==", riderUid))));
@@ -2122,10 +2141,10 @@ async function main() {
     }));
   });
 
-  await check("Pclin2 dispatcher, sales rep and rider can still READ clinics", async () => {
+  await check("Pclin2 dispatcher and sales rep can still READ clinics; a rider cannot (2026-12-06)", async () => {
     await assertSucceeds(getDoc(doc(dispatcher, "clinics", "cl1")));
     await assertSucceeds(getDoc(doc(salesRep, "clinics", "cl1")));
-    await assertSucceeds(getDoc(doc(rider, "clinics", "cl1")));
+    await assertFails(getDoc(doc(rider, "clinics", "cl1")));
   });
 
   await check("Pclin3 only an admin can edit details on an existing clinic", async () => {
@@ -5028,6 +5047,60 @@ async function main() {
     await assertFails(updateDoc(doc(admin, "staffAccountEvents", "ev1"), { action: "forged" }));
   });
 
+  await check("ACC8 archive fields are server-only; an archived rider's status never changes from a browser", async () => {
+    // Seeded the way archiveStaffAccount leaves an account (functions/src/staffAccounts.js).
+    await testEnv.withSecurityRulesDisabled((ctx) =>
+      setDoc(doc(ctx.firestore(), "users", "accArchRider"), {
+        role: "rider", status: "disabled", email: "accArchRider@x.com", name: "accArchRider",
+        archivedAt: new Date("2026-12-06T00:00:00Z"), archivedAtMs: 1796515200000, archivedByUid: adminUid,
+        archiveReason: "Left the company in November", statusBeforeArchive: "approved",
+      })
+    );
+    // The Riders page's reactivate path is closed for an archived rider...
+    await assertFails(setStatus(admin, "accArchRider", "approved"));
+    // ...and nobody un-archives or re-stamps one from a browser.
+    await assertFails(updateDoc(doc(admin, "users", "accArchRider"), { archivedAt: null }));
+    await assertFails(updateDoc(doc(admin, "users", "accArchRider"), { archiveReason: "changed" }));
+    await seedUser("accLiveRider", "approved");
+    await assertFails(updateDoc(doc(admin, "users", "accLiveRider"), { archivedAt: serverTimestamp(), archivedByUid: adminUid }));
+    // An account with no archive fields (every account before 2026-12-06) is unaffected.
+    await assertSucceeds(setStatus(admin, "accLiveRider", "disabled"));
+    // The archived person reads only their own profile (to see why), nothing operational.
+    const archived = testEnv.authenticatedContext("accArchRider").firestore();
+    await assertSucceeds(getDoc(doc(archived, "users", "accArchRider")));
+    await assertFails(getDoc(doc(archived, "orders", "ordSR1")));
+    await assertFails(updateDoc(doc(archived, "users", "accArchRider"), { archivedAt: null }));
+    // A self-application cannot arrive carrying archive fields.
+    const visitor = testEnv.authenticatedContext("accArchVisitor").firestore();
+    await assertFails(setDoc(doc(visitor, "users", "accArchVisitor"), {
+      role: "salesrep", status: "pending", email: "v@x.com", name: "Visitor", archivedAt: null,
+    }));
+  });
+
+  await check("ACC9 the audit log: only an approved Admin reads it; nobody writes it", async () => {
+    await testEnv.withSecurityRulesDisabled((ctx) =>
+      setDoc(doc(ctx.firestore(), "auditLog", "corr0001__callable.setStaffStatus__refused"), {
+        v: 1, actorUid: adminUid, action: "callable.setStaffStatus", targetType: "user", targetId: "x",
+        outcome: "refused", errorCode: "last-admin", correlationId: "corr0001", source: "callable", atMs: 1, details: null,
+      })
+    );
+    await assertSucceeds(getDoc(doc(admin, "auditLog", "corr0001__callable.setStaffStatus__refused")));
+    await assertSucceeds(getDocs(collection(admin, "auditLog")));
+    for (const ctx of [dispatcher, salesRep, rider, anon]) {
+      await assertFails(getDoc(doc(ctx, "auditLog", "corr0001__callable.setStaffStatus__refused")));
+      await assertFails(getDocs(collection(ctx, "auditLog")));
+    }
+    for (const ctx of [admin, dispatcher, salesRep, rider]) {
+      await assertFails(setDoc(doc(ctx, "auditLog", "forged"), { action: "callable.x", outcome: "succeeded" }));
+    }
+    await assertFails(updateDoc(doc(admin, "auditLog", "corr0001__callable.setStaffStatus__refused"), { outcome: "succeeded" }));
+    await assertFails(deleteDoc(doc(admin, "auditLog", "corr0001__callable.setStaffStatus__refused")));
+    // A disabled (deactivated or archived) Admin reads nothing.
+    await seedUser("accDisabledAdmin", "disabled", "admin");
+    const disabledAdmin = testEnv.authenticatedContext("accDisabledAdmin").firestore();
+    await assertFails(getDocs(collection(disabledAdmin, "auditLog")));
+  });
+
   await check("ACC6 a rejected user reads only their own profile and cannot self-approve", async () => {
     await seedUser("accRejSelf", "rejected");
     const rejected = testEnv.authenticatedContext("accRejSelf").firestore();
@@ -6187,6 +6260,12 @@ async function main() {
     const confirmFix = (at) => updateDoc(mySession, { lastNavigationFixAt: at, updatedAt: serverTimestamp() });
     const startConfirmed = async (sessionId, orderId = "trkMoving") => {
       await assertSucceeds(setDoc(mySession, session({ sessionId, orderId, continuityVersion: 1 })));
+      // A confirmed fix must be written strictly AFTER the session started.
+      // On a fast machine the next fix landed in the same server millisecond
+      // as the start and was refused, which made PCC2 (and NCC1 after it)
+      // flaky (2026-12-06). A real phone never confirms within 1 ms of starting.
+      const started = (await getDoc(mySession)).data().startedAt.toMillis();
+      while (Date.now() <= started + 2) await new Promise((r) => setTimeout(r, 2));
     };
     const navFix = (over = {}) => loc({ activeOrderId: "trkMoving", navigationSessionId: "sess_cc000001", ...over });
 
@@ -6946,10 +7025,12 @@ async function main() {
       vaccineName: "New", internalSku: "VIS-N", vatClassification: "vatable",
     }));
   });
-  await check("VIS2 approved users can read visibility metadata but never write it or access the sweep cursor", async () => {
+  await check("VIS2 office staff can read visibility metadata but never write it or access the sweep cursor", async () => {
     for (const [role, ctx] of Object.entries(visibilityActors)) {
       try {
-        await assertSucceeds(getDoc(doc(ctx, "vaccines", "visibilityVac")));
+        // A rider no longer reads the catalog at all (2026-12-06).
+        if (role === "rider") await assertFails(getDoc(doc(ctx, "vaccines", "visibilityVac")));
+        else await assertSucceeds(getDoc(doc(ctx, "vaccines", "visibilityVac")));
         // Includes Admin: no role may forge an observation.
         await assertFails(updateDoc(doc(ctx, "vaccines", "visibilityVac"), { inventoryStockState: "in_stock" }));
       } catch (error) {

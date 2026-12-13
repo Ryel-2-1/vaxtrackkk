@@ -4,6 +4,7 @@ import app, { db } from "../firebase";
 import { listenLive } from "./liveSnapshot.js";
 import { UserMessageError } from "./userMessageError.js";
 import { indexRiderStates } from "./riderTrip.js";
+import { correlated } from "./auditCorrelation.js";
 
 /**
  * Client side of Rider trips (functions/src/riderDispatchOps.js).
@@ -20,10 +21,10 @@ const RIDER_DISPATCH_STATES = "riderDispatchStates";
 function callables() {
   const fns = getFunctions(app, FUNCTIONS_REGION);
   return {
-    assign: httpsCallable(fns, "assignRiderToOrder"),
-    finalize: httpsCallable(fns, "finalizeRiderDispatch"),
-    confirmReturn: httpsCallable(fns, "confirmRiderReturnToHub"),
-    recheck: httpsCallable(fns, "recheckRiderTripStates"),
+    assign: correlated("assignRiderToOrder", httpsCallable(fns, "assignRiderToOrder")),
+    finalize: correlated("finalizeRiderDispatch", httpsCallable(fns, "finalizeRiderDispatch")),
+    confirmReturn: correlated("confirmRiderReturnToHub", httpsCallable(fns, "confirmRiderReturnToHub")),
+    recheck: correlated("recheckRiderTripStates", httpsCallable(fns, "recheckRiderTripStates")),
   };
 }
 

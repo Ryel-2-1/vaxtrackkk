@@ -152,7 +152,7 @@ class _DeliveryDetailScreenState extends State<DeliveryDetailScreen> {
       // the rider's order stream and starts/stops sharing (and ends navigation).
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Status updated to $newStatus'),
+          content: Text('Status updated to ${statusLabel(newStatus)}'),
           backgroundColor: AppColors.primary,
         ),
       );
@@ -334,6 +334,9 @@ class _DeliveryDetailScreenState extends State<DeliveryDetailScreen> {
                 labelText: 'Reason for delay',
                 hintText: 'e.g., Clinic closed, traffic, address not found',
                 errorText: error,
+                // Let a long reason error wrap instead of ending in "…" next to the
+                // n/500 counter on narrow phones (2026-12-05 phone test).
+                errorMaxLines: 4,
               ),
               onChanged: (_) {
                 if (error != null) setDialogState(() => error = null);
@@ -408,6 +411,9 @@ class _DeliveryDetailScreenState extends State<DeliveryDetailScreen> {
                     labelText: 'Why did it fail?',
                     hintText: 'e.g., Clinic permanently closed, recipient refused',
                     errorText: error,
+                    // Let a long reason error wrap instead of ending in "…" next to the
+                    // n/500 counter on narrow phones (2026-12-05 phone test).
+                    errorMaxLines: 4,
                   ),
                   onChanged: (_) {
                     if (error != null) setDialogState(() => error = null);

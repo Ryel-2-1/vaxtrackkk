@@ -1,6 +1,7 @@
 import { getFunctions, httpsCallable } from "firebase/functions";
 import app from "../firebase";
 import { UserMessageError } from "./userMessageError.js";
+import { correlated } from "./auditCorrelation.js";
 
 /**
  * Client side of the trusted inventory boundary.
@@ -19,12 +20,12 @@ const FUNCTIONS_REGION = "asia-southeast1";
 function callables() {
   const fns = getFunctions(app, FUNCTIONS_REGION);
   return {
-    create: httpsCallable(fns, "createOrderWithReservation"),
-    cancel: httpsCallable(fns, "cancelOrderWithInventoryRelease"),
-    deliver: httpsCallable(fns, "markOrderDeliveredWithInventoryConsumption"),
-    addStock: httpsCallable(fns, "addStockBatchWithAllocation"),
-    disposition: httpsCallable(fns, "confirmReturnDisposition"),
-    requeue: httpsCallable(fns, "requeueFailedOrder"),
+    create: correlated("createOrderWithReservation", httpsCallable(fns, "createOrderWithReservation")),
+    cancel: correlated("cancelOrderWithInventoryRelease", httpsCallable(fns, "cancelOrderWithInventoryRelease")),
+    deliver: correlated("markOrderDeliveredWithInventoryConsumption", httpsCallable(fns, "markOrderDeliveredWithInventoryConsumption")),
+    addStock: correlated("addStockBatchWithAllocation", httpsCallable(fns, "addStockBatchWithAllocation")),
+    disposition: correlated("confirmReturnDisposition", httpsCallable(fns, "confirmReturnDisposition")),
+    requeue: correlated("requeueFailedOrder", httpsCallable(fns, "requeueFailedOrder")),
     provenance: httpsCallable(fns, "getReservationProvenance"),
   };
 }

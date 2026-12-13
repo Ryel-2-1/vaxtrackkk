@@ -30,7 +30,7 @@
   --gray-50: #f9fafb;
 
   /* Semantic: success (delivered / approved / active) */
-  --success-text: #15803d;
+  --success-text: #147a3a; /* was #15803d: 4.43:1 on --success-bg; now 4.79:1 (2026-12-06 audit) */
   --success-bg: #e7f4ec;
   --success-border: #bbdecb;
 

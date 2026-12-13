@@ -69,7 +69,8 @@ test("an offline record is the only device-sent position, and the server never t
   assert.match(submit, /completeDelivery\(/);
   // The Rider app sends it from one place, with the order id and the fix only.
   const sender = read("../vaxtrack_mobile/lib/offline/offline_delivery_service.dart");
-  assert.match(sender, /httpsCallable\('submitOfflineDeliveryCompletion'\)\s*\.call<Map<String, dynamic>>\(\{'orderId': orderId, 'capture': capture\.toPayload\(\)\}\)/);
+  // (sendCorrelated adds only the audit correlation id: lib/utils/audit_correlation.dart.)
+  assert.match(sender, /httpsCallable\('submitOfflineDeliveryCompletion'\);\s*final result = await sendCorrelated\(\s*'submitOfflineDeliveryCompletion',\s*\{'orderId': orderId, 'capture': capture\.toPayload\(\)\},/);
 });
 
 test("the preflight only reads, and decides with the same function", () => {
@@ -113,8 +114,9 @@ test("no mobile path completes a delivery without the server's geofence check", 
   const callers = files.filter((f) => f.src.includes("'markOrderDeliveredWithInventoryConsumption'"));
   assert.deepEqual(callers.map((f) => f.p.replace(/\\/g, "/").split("/lib/")[1]), ["services/delivery_service.dart"]);
   const service = callers[0].src;
-  assert.match(service, /httpsCallable\('markOrderDeliveredWithInventoryConsumption'\)\s*\.call<Map<String, dynamic>>\(\{'orderId': orderId\}\)/);
-  assert.match(service, /httpsCallable\('validateDeliveryCompletionGeofence'\)\s*\.call<Map<String, dynamic>>\(\{'orderId': orderId\}\)/);
+  // (sendCorrelated adds only the audit correlation id: lib/utils/audit_correlation.dart.)
+  assert.match(service, /httpsCallable\('markOrderDeliveredWithInventoryConsumption'\);\s*await sendCorrelated\(\s*'markOrderDeliveredWithInventoryConsumption',\s*\{'orderId': orderId\},/);
+  assert.match(service, /httpsCallable\('validateDeliveryCompletionGeofence'\);\s*final result = await sendCorrelated\(\s*'validateDeliveryCompletionGeofence',\s*\{'orderId': orderId\},/);
   // No Rider code writes a delivered status directly (the rules refuse it too).
   for (const f of files) {
     assert.equal(/'status':\s*'delivered'/.test(f.src), false, f.p);

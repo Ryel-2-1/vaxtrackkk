@@ -19,7 +19,7 @@ colors:
   surface: "#ffffff"
   sidebar-item: "#9db8ac"
   active-rail: "#8fd4b0"
-  success-text: "#15803d"
+  success-text: "#147a3a"
   success-bg: "#e7f4ec"
   success-border: "#bbdecb"
   warning-text: "#b45309"
@@ -179,7 +179,7 @@ A restrained two-family palette — deep pine greens for identity and "normal", 
 - **Cold-Chain Teal** (`info-text #0f766e` on `info-bg #e8f4f2`, border `#b9dcd7`; deeper in-transit variant `transit-text #0d5f58` on `transit-bg #dceeeb`): Reserved for cold-chain / live monitoring / "assigned" and "in transit" state. A muted teal, deliberately **not** blue.
 - **Attention Amber** (`warning-text #b45309` on `warning-bg #fef6e7`, border `#f2dbae`): Warning only — a batch loading, stock expiring, an item needing attention. Used sparingly.
 - **Exception Red** (`danger-text #b42318` on `danger-bg #fef1f0`, border `#f5c6c0`): Critical / error only — delayed, cancelled, rejected, urgent, genuine exceptions.
-- **Normal Green** (`success-text #15803d` on `success-bg #e7f4ec`, border `#bbdecb`): Normal / success — delivered, approved, active, healthy.
+- **Normal Green** (`success-text #147a3a` on `success-bg #e7f4ec`, border `#bbdecb`): Normal / success — delivered, approved, active, healthy.
 
 ### Neutral
 - **Ink** (`gray-900 #111827`): Primary text and figures.

@@ -36,14 +36,25 @@ export function suggestionSource(batches, vaccine, manufacturer = "") {
   return similar ? { batch: similar, match: "same_type_manufacturer" } : null;
 }
 
-/** The next ID in a numbered series ("26URAAB025" → "26URAAB026"), or null. */
-export function nextBatchId(batchId) {
+/**
+ * The next FREE ID in a numbered series ("26URAAB025" → "26URAAB026"), or null.
+ * `taken` holds Batch IDs already in inventory (any case): a number that is
+ * already used is skipped, so the suggestion never offers a duplicate the
+ * form would then refuse (2026-12-03).
+ */
+export function nextBatchId(batchId, taken = []) {
   const id = typeof batchId === "string" ? batchId.trim().toUpperCase() : "";
   const m = id.match(/^(.*?)(\d+)$/);
-  if (!m) return null;
-  const next = String(Number(m[2]) + 1);
-  if (!Number.isSafeInteger(Number(m[2]))) return null;
-  return `${m[1]}${next.padStart(m[2].length, "0")}`;
+  if (!m || !Number.isSafeInteger(Number(m[2]))) return null;
+  const used = new Set([...taken].filter((t) => typeof t === "string").map((t) => t.trim().toUpperCase()));
+  let n = Number(m[2]);
+  for (let tries = 0; tries < 1000; tries += 1) {
+    n += 1;
+    if (!Number.isSafeInteger(n)) return null;
+    const candidate = `${m[1]}${String(n).padStart(m[2].length, "0")}`;
+    if (!used.has(candidate)) return candidate;
+  }
+  return null;
 }
 
 /** Shelf life between two 'YYYY-MM-DD' dates: whole months when the day matches, else days. */
@@ -117,7 +128,7 @@ export function stockSuggestions({ batches, vaccine, manufacturer }) {
     price: priceText(vatInclusivePriceCentavos(b, vaccine.vatClassification)),
     /** The earlier batch was entered before VAT; the suggestion adds it. */
     priceConverted: b.priceIsVatInclusive === false && vaccine.vatClassification === "vatable",
-    nextBatchId: nextBatchId(b.batchId),
+    nextBatchId: nextBatchId(b.batchId, (batches ?? []).map((x) => x?.batchId)),
     shelfLife: shelfLife(b.manufacturingDate, b.expiryDate),
   };
 }

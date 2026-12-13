@@ -79,6 +79,8 @@ const riderLocationStaleOps = require("./src/riderLocationStaleOps");
 const arrivalProximityOps = require("./src/arrivalProximityOps");
 const offlineCompletionOps = require("./src/offlineCompletionOps");
 const staffAccounts = require("./src/staffAccounts");
+const auditLog = require("./src/auditLog");
+const reportsOps = require("./src/reportsOps");
 const stockAlertsOps = require("./src/stockAlertsOps");
 const riderPushOps = require("./src/riderPushOps");
 const requestedArrivalOps = require("./src/requestedArrivalOps");
@@ -280,8 +282,18 @@ function toHttpsError(error, context) {
       "reschedule-reason-required": "invalid-argument",
       // Reserved stock still on its way (expiryGuard.arrivesBy).
       "reserved-batch-arrives-later": "failed-precondition",
+      // A reserved batch no longer covers the delivery day (expiryGuard.js):
+      // dispatch / delivery (expired) and reschedule (expires first). These
+      // used to fall through to invalid-argument (2026-12-06).
+      "reserved-batch-expired": "failed-precondition",
+      "reserved-batch-expires-first": "failed-precondition",
       // First approval of an applicant whose email is not verified (staffAccounts.js).
       "email-not-verified": "failed-precondition",
+      // Staff archive (staffAccounts.archiveStaffAccount, 2026-12-06).
+      "account-archived": "failed-precondition",
+      "archive-blocked-open-deliveries": "failed-precondition",
+      // Sales reports (reports.js): a malformed period or measure.
+      "invalid-report-request": "invalid-argument",
     };
     const httpsCode = map[error.code] ?? "invalid-argument";
     return new HttpsError(httpsCode, error.message, {
@@ -289,10 +301,11 @@ function toHttpsError(error, context) {
       ...(error.details ? { info: error.details } : {}),
     });
   }
-  logger.error("Unhandled callable failure", {
-    context,
-    errorType: error?.constructor?.name ?? typeof error,
-  });
+  // Structured and redacted (auditLog.errorReport): no payload, no raw
+  // message of an unknown error, a correlation id to find the audit entry.
+  logger.error("Unhandled callable failure", auditLog.errorReport({
+    error, context, correlationId: error?.correlationId ?? null,
+  }));
   return new HttpsError("internal", "Something went wrong. Please try again.");
 }
 
@@ -312,7 +325,15 @@ function callable(name, run) {
       // `email` is the caller's Firebase Auth email from the verified ID
       // token (null when the account has none) — never a client-sent value.
       const email = typeof request.auth?.token?.email === "string" ? request.auth.token.email : null;
-      return await run({ db, FieldValue, uid, email, data: request.data ?? {}, now: new Date() });
+      const now = new Date();
+      // Every state-changing callable records its outcome (succeeded /
+      // refused / failed) in auditLog under one correlation id
+      // (src/auditLog.js runAudited). The payload reaches the operation
+      // without the reserved _correlationId key.
+      return await auditLog.runAudited({
+        db, FieldValue, name, uid, data: request.data ?? {}, now, logger,
+        run: ({ data, correlationId }) => run({ db, FieldValue, uid, email, data, now, correlationId }),
+      });
     } catch (error) {
       throw toHttpsError(error, name);
     }
@@ -447,13 +468,28 @@ exports.getStaffEmailVerification = callable(
 
 exports.setStaffStatus = callable(
   "setStaffStatus",
-  ({ db, FieldValue, uid, email, data, now }) =>
-    staffAccounts.setStaffStatus({ db, FieldValue, authAdmin: admin.auth(), uid, email, payload: data, now })
+  ({ db, FieldValue, uid, email, data, now, correlationId }) =>
+    staffAccounts.setStaffStatus({ db, FieldValue, authAdmin: admin.auth(), uid, email, payload: data, now, correlationId })
 );
 
 exports.setStaffRole = callable(
   "setStaffRole",
-  ({ db, FieldValue, uid, email, data, now }) => staffAccounts.setStaffRole({ db, FieldValue, uid, email, payload: data, now })
+  ({ db, FieldValue, uid, email, data, now, correlationId }) =>
+    staffAccounts.setStaffRole({ db, FieldValue, uid, email, payload: data, now, correlationId })
+);
+
+// Read-only sales reports (src/reports.js), scoped by the caller's role on the
+// server: best sellers by SKU, Top 5 orders, advisory Top 20 shortlist.
+exports.getSalesReport = callable(
+  "getSalesReport",
+  ({ db, uid, data, now }) => reportsOps.getSalesReport({ db, uid, payload: data, now })
+);
+
+// Soft delete: keeps users/{uid} for history, removes all access (2026-12-06).
+exports.archiveStaffAccount = callable(
+  "archiveStaffAccount",
+  ({ db, FieldValue, uid, email, data, now, correlationId }) =>
+    staffAccounts.archiveStaffAccount({ db, FieldValue, authAdmin: admin.auth(), uid, email, payload: data, now, correlationId })
 );
 
 exports.markOrderDeliveredWithInventoryConsumption = callable(
@@ -832,6 +868,16 @@ exports.recordOrderStatusEvent = onDocumentWritten(
       if (!result.recorded) {
         logger.info("recordOrderStatusEvent: skipped", { orderId, reason: result.reason });
       }
+      // The same change in the common audit log (dispatch.departed,
+      // pod.delivered, pod.failed, order.status.*). The CloudEvent id is the
+      // correlation id, so a redelivery writes nothing new.
+      await auditLog.recordAudit({
+        db, FieldValue,
+        entry: auditLog.orderStatusEntry({
+          orderId, statusEvent, eventId: event.id,
+          atMs: event.data.after.updateTime?.toMillis?.() ?? Date.now(),
+        }),
+      });
     } catch (error) {
       // Rethrown so the platform retries; the event id keeps a retry idempotent.
       logger.error("recordOrderStatusEvent failed", { orderId, code: error?.code ?? null });
@@ -839,6 +885,33 @@ exports.recordOrderStatusEvent = onDocumentWritten(
     }
   }
 );
+
+// Configuration changes an Admin makes from the browser (ordering lead time,
+// routing hub, forecast busy months): one auditLog entry per real change,
+// keyed by the CloudEvent id so a redelivery is a no-op (src/auditLog.js).
+function auditConfigTrigger(collection) {
+  return onDocumentWritten(
+    { document: auditLog.AUDITED_CONFIG[collection], retry: true },
+    async (event) => {
+      const before = event.data?.before?.exists ? event.data.before.data() : null;
+      const after = event.data?.after?.exists ? event.data.after.data() : null;
+      const docId = event.params.settingId ?? event.params.vaccineId;
+      const entry = auditLog.configChangeEntry({
+        collection, docId, before, after, eventId: event.id,
+        atMs: (event.data?.after?.updateTime ?? event.data?.before?.updateTime)?.toMillis?.() ?? Date.now(),
+      });
+      if (!entry) return;
+      try {
+        await auditLog.recordAudit({ db, FieldValue, entry });
+      } catch (error) {
+        logger.error("config audit failed", auditLog.errorReport({ error, context: `auditConfig:${collection}` }));
+        throw error;
+      }
+    }
+  );
+}
+exports.auditOperationsSettingsChange = auditConfigTrigger("operationsSettings");
+exports.auditAnalyticsConfigChange = auditConfigTrigger("inventoryAnalyticsConfig");
 
 // ---------------------------------------------------------------- rider tracking
 //

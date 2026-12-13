@@ -432,8 +432,8 @@ function AiInventoryAnalytics() {
       <div className="aia-state aia-empty">
         <strong>{NO_FORECAST_MESSAGE}</strong>
         <p className="aia-muted">
-          VaxTrack works out forecasts on its own every so often. Until the first one is ready there is nothing to
-          show here, and no example numbers are made up.
+          A forecast appears here after a forecast run has been completed for this system. Until then there is
+          nothing to show, and no example numbers are made up.
         </p>
       </div>
     );

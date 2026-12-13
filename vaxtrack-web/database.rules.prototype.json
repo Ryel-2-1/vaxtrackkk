@@ -1,0 +1,71 @@
+{
+  "rules": {
+    "access": {
+      ".read": false,
+      ".write": false
+    },
+    "riderLive": {
+      ".read": "auth != null && (root.child('access/staff/' + auth.uid).val() === 'admin' || root.child('access/staff/' + auth.uid).val() === 'dispatcher')",
+      "$uid": {
+        ".read": "auth != null && (auth.uid === $uid || root.child('access/viewers/' + $uid + '/' + auth.uid).val() === true)",
+        ".write": "auth != null && auth.uid === $uid && root.child('access/riders/' + $uid).val() === true",
+        ".validate": "newData.hasChildren(['capturedAt', 'serverAt', 'trackingState', 'source', 'schemaVersion']) && (!data.exists() || newData.child('capturedAt').val() > data.child('capturedAt').val()) && (newData.child('trackingState').val() === 'ended' || newData.hasChildren(['lat', 'lng', 'accuracyM']))",
+        "capturedAt": {
+          ".validate": "newData.isNumber() && newData.val() <= now + 120000 && newData.val() > now - 3600000"
+        },
+        "serverAt": {
+          ".validate": "newData.val() === now"
+        },
+        "trackingState": {
+          ".validate": "newData.val() === 'active' || newData.val() === 'paused' || newData.val() === 'ended'"
+        },
+        "source": {
+          ".validate": "newData.val() === 'geolocator'"
+        },
+        "schemaVersion": {
+          ".validate": "newData.val() === 1"
+        },
+        "lat": {
+          ".validate": "newData.parent().child('trackingState').val() !== 'ended' && newData.isNumber() && newData.val() >= -90 && newData.val() <= 90"
+        },
+        "lng": {
+          ".validate": "newData.parent().child('trackingState').val() !== 'ended' && newData.isNumber() && newData.val() >= -180 && newData.val() <= 180"
+        },
+        "accuracyM": {
+          ".validate": "newData.parent().child('trackingState').val() !== 'ended' && newData.isNumber() && newData.val() >= 0 && newData.val() <= 10000"
+        },
+        "headingDeg": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 360"
+        },
+        "speedMps": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100"
+        },
+        "mocked": {
+          ".validate": "newData.isBoolean()"
+        },
+        "activeOrderId": {
+          ".validate": "newData.isString() && newData.val().matches(/^[A-Za-z0-9_-]{1,128}$/)"
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    },
+    "riderPresence": {
+      ".read": "auth != null && (root.child('access/staff/' + auth.uid).val() === 'admin' || root.child('access/staff/' + auth.uid).val() === 'dispatcher')",
+      "$uid": {
+        ".write": "auth != null && auth.uid === $uid && root.child('access/riders/' + $uid).val() === true",
+        ".validate": "newData.hasChildren(['online', 'at']) && newData.child('online').isBoolean() && newData.child('at').val() === now",
+        "online": {
+          ".validate": true
+        },
+        "at": {
+          ".validate": true
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    }
+  }
+}

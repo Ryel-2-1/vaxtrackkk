@@ -1,0 +1,20 @@
+{
+  "database": {
+    "rules": "database.rules.prototype.json"
+  },
+  "emulators": {
+    "database": {
+      "port": 9010
+    },
+    "hub": {
+      "port": 4410
+    },
+    "logging": {
+      "port": 4510
+    },
+    "ui": {
+      "enabled": false
+    },
+    "singleProjectMode": true
+  }
+}

@@ -26,12 +26,34 @@
  * rules here are testable without a live Auth service.
  */
 
-const { PolicyError } = require("./policy");
+const { PolicyError, validateReason } = require("./policy");
 const { loadUser, requireRole } = require("./operations");
+const { STAFF_AUDIT_SCHEMA, auditEnvelope } = require("./auditLog");
 
 const USERS = "users";
 const EVENTS = "staffAccountEvents";
 const MAX_REOPEN_REASON_LENGTH = 300;
+
+/**
+ * Archive (soft delete, 2026-12-06). An archived account keeps its users/{uid}
+ * document, so every order, invoice, history entry and audit record that names
+ * it still resolves; it is never deleted. Archiving:
+ *   - stores status "disabled", which every route guard and every rule already
+ *     treats as no access, plus the archive fields below;
+ *   - disables the Firebase Auth sign-in and revokes refresh tokens (best
+ *     effort, after the commit; status alone already blocks every read);
+ *   - is final from the Staff Directory: setStaffStatus / setStaffRole refuse
+ *     an archived account, and firestore.rules stops a browser touching the
+ *     archive fields or a rider's status once archived. Undoing an archive is
+ *     a recovery step (docs/backend-pass-2026-12/super-admin-proposal.md).
+ * Accounts stored before this have none of these fields and read as not
+ * archived (isArchived), so nothing needs back-filling.
+ */
+const ARCHIVE_FIELDS = Object.freeze(["archivedAt", "archivedAtMs", "archivedByUid", "archiveReason", "statusBeforeArchive"]);
+const OPEN_RIDER_STATUSES = Object.freeze(["assigned", "loading", "in_transit", "delayed"]);
+
+/** True only when an archive timestamp is stored. A missing field (every pre-archive account) is not archived. */
+const isArchived = (user) => user?.archivedAt != null || Number.isFinite(user?.archivedAtMs);
 
 /** Roles an Admin may create. Riders apply in the rider app instead. */
 const STAFF_ROLES = Object.freeze(["admin", "dispatcher", "salesrep"]);
@@ -116,7 +138,12 @@ async function getStaffEmailVerification({ db, authAdmin, uid, payload }) {
   };
 }
 
-function eventRecord({ FieldValue, now, action, actorUid, actorEmail, targetUid, target, extra = {} }) {
+/**
+ * One staffAccountEvents record. Besides the original fields it carries the
+ * shared audit envelope (auditLog.auditEnvelope: actor, action, target,
+ * outcome, correlationId), so staff changes read like every other audit trail.
+ */
+function eventRecord({ FieldValue, now, action, actorUid, actorEmail, targetUid, target, extra = {}, correlationId = null }) {
   return {
     action,
     targetUid,
@@ -127,6 +154,14 @@ function eventRecord({ FieldValue, now, action, actorUid, actorEmail, targetUid,
     atMs: now.getTime(),
     at: FieldValue.serverTimestamp(),
     ...extra,
+    ...auditEnvelope({
+      schema: STAFF_AUDIT_SCHEMA,
+      actorUid,
+      action: `staff.${action}`,
+      target: { type: "user", id: targetUid },
+      outcome: "succeeded",
+      correlationId,
+    }),
   };
 }
 
@@ -138,6 +173,21 @@ async function approvedAdminUids(tx, db) {
 
 const LAST_ADMIN = () =>
   new PolicyError("last-admin", "This is the only active Admin. Add or activate another Admin first, so the system is never left without one.");
+
+const ARCHIVED = () =>
+  new PolicyError("account-archived", "This account is archived. It keeps its history but can no longer be changed here.");
+
+/**
+ * The one rule for every change that can take an Admin out of service
+ * (deactivate, demote, archive): if the target is an approved Admin, another
+ * approved Admin must remain. Read inside the caller's transaction, so two
+ * Admins removing each other at the same moment cannot both succeed.
+ */
+async function assertAnotherAdminRemains(tx, db, targetUid, target) {
+  if (!isApprovedAdmin(target)) return;
+  const admins = await approvedAdminUids(tx, db);
+  if (admins.filter((id) => id !== targetUid).length === 0) throw LAST_ADMIN();
+}
 
 async function setupLinkFor(authAdmin, email) {
   try {
@@ -245,7 +295,7 @@ async function emailVerified(authAdmin, targetUid) {
   }
 }
 
-async function setStaffStatus({ db, FieldValue, authAdmin, uid, email: actorEmail = null, payload, now = new Date() }) {
+async function setStaffStatus({ db, FieldValue, authAdmin, uid, email: actorEmail = null, payload, now = new Date(), correlationId = null }) {
   await requireAdmin(db, uid);
   const reopening = payload?.status === "pending_approval";
   const targetUid = targetUidOf(payload, reopening ? ["status", "reason"] : ["status"]);
@@ -267,6 +317,7 @@ async function setStaffStatus({ db, FieldValue, authAdmin, uid, email: actorEmai
     const snap = await tx.get(ref);
     if (!snap.exists) throw new PolicyError("staff-not-found", "That account no longer exists.");
     const target = snap.data();
+    if (isArchived(target)) throw ARCHIVED();
     if (reopening && normalizeStatus(target.status) !== "rejected") {
       throw new PolicyError("status-change-not-allowed", "Only a rejected application can be reopened. Check the account’s current status.");
     }
@@ -275,10 +326,7 @@ async function setStaffStatus({ db, FieldValue, authAdmin, uid, email: actorEmai
         ? new PolicyError("account-rejected", "This application was rejected. A rejected account cannot be activated.")
         : new PolicyError("status-change-not-allowed", "That status change is not allowed for this account's current status. The list shows its current status.");
     }
-    if (isApprovedAdmin(target) && status !== "approved") {
-      const admins = await approvedAdminUids(tx, db);
-      if (admins.filter((id) => id !== targetUid).length === 0) throw LAST_ADMIN();
-    }
+    if (status !== "approved") await assertAnotherAdminRemains(tx, db, targetUid, target);
     // First approval of someone who signed up themselves needs a verified
     // email, so an account is never approved for an address its owner does
     // not control. Reactivating a disabled account is not a first approval.
@@ -293,7 +341,7 @@ async function setStaffStatus({ db, FieldValue, authAdmin, uid, email: actorEmai
     }
     tx.update(ref, { status, updatedAt: FieldValue.serverTimestamp(), statusUpdatedByUid: uid });
     tx.create(db.collection(EVENTS).doc(), eventRecord({
-      FieldValue, now, action: "status_changed", actorUid: uid, actorEmail, targetUid, target,
+      FieldValue, now, action: "status_changed", actorUid: uid, actorEmail, targetUid, target, correlationId,
       extra: {
         fromStatus: target.status ?? null, toStatus: status, role: target.role ?? null,
         ...(reopening ? { reason } : {}),
@@ -304,7 +352,7 @@ async function setStaffStatus({ db, FieldValue, authAdmin, uid, email: actorEmai
 }
 
 /** Change an account's role. { targetUid, role }. */
-async function setStaffRole({ db, FieldValue, uid, email: actorEmail = null, payload, now = new Date() }) {
+async function setStaffRole({ db, FieldValue, uid, email: actorEmail = null, payload, now = new Date(), correlationId = null }) {
   await requireAdmin(db, uid);
   const targetUid = targetUidOf(payload, ["role"]);
   const { role } = payload;
@@ -317,21 +365,84 @@ async function setStaffRole({ db, FieldValue, uid, email: actorEmail = null, pay
     const snap = await tx.get(ref);
     if (!snap.exists) throw new PolicyError("staff-not-found", "That account no longer exists.");
     const target = snap.data();
+    if (isArchived(target)) throw ARCHIVED();
     if (normalizeStatus(target.status) === "rejected") {
       throw new PolicyError("account-rejected", "This application was rejected. Its role cannot be changed.");
     }
     if (clean(target.role) === role) throw new PolicyError("role-unchanged", `This account is already ${ROLE_LABELS[role]}.`);
-    if (isApprovedAdmin(target)) {
-      const admins = await approvedAdminUids(tx, db);
-      if (admins.filter((id) => id !== targetUid).length === 0) throw LAST_ADMIN();
-    }
+    await assertAnotherAdminRemains(tx, db, targetUid, target);
     tx.update(ref, { role, updatedAt: FieldValue.serverTimestamp(), roleUpdatedByUid: uid });
     tx.create(db.collection(EVENTS).doc(), eventRecord({
-      FieldValue, now, action: "role_changed", actorUid: uid, actorEmail, targetUid, target,
+      FieldValue, now, action: "role_changed", actorUid: uid, actorEmail, targetUid, target, correlationId,
       extra: { fromRole: target.role ?? null, toRole: role, status: target.status ?? null },
     }));
     return { uid: targetUid, role };
   });
+}
+
+/**
+ * Archive an account (soft delete). { targetUid, reason }.
+ * Refused for: your own account, an account already archived, the last
+ * approved Admin, and a Rider who still has a delivery assigned, loading or on
+ * the road (reassign or finish it first). Returns
+ * { uid, archived: true, signInDisabled } — signInDisabled is false when
+ * Firebase Auth could not be updated right now; the Firestore status already
+ * blocks access, and the Admin can retry (an archived account replays as
+ * "already archived", then only the Auth step runs).
+ */
+async function archiveStaffAccount({ db, FieldValue, authAdmin, uid, email: actorEmail = null, payload, now = new Date(), correlationId = null }) {
+  await requireAdmin(db, uid);
+  const targetUid = targetUidOf(payload, ["reason"]);
+  const reason = validateReason(payload.reason, "reason for archiving this account");
+  if (targetUid === uid) throw new PolicyError("self-change", "You cannot archive your own account. Ask another Admin.");
+  const ref = db.collection(USERS).doc(targetUid);
+
+  const result = await db.runTransaction(async (tx) => {
+    const actor = await tx.get(db.collection(USERS).doc(uid));
+    requireRole(actor.exists ? actor.data() : null, "admin");
+    const snap = await tx.get(ref);
+    if (!snap.exists) throw new PolicyError("staff-not-found", "That account no longer exists.");
+    const target = snap.data();
+    if (isArchived(target)) return { alreadyArchived: true };
+    await assertAnotherAdminRemains(tx, db, targetUid, target);
+    if (clean(target.role) === "rider") {
+      const open = await tx.get(
+        db.collection("orders").where("assignedRiderId", "==", targetUid).where("status", "in", [...OPEN_RIDER_STATUSES]).limit(1)
+      );
+      if (!open.empty) {
+        throw new PolicyError("archive-blocked-open-deliveries", "This Rider still has a delivery assigned or on the road. Reassign or finish it first, then archive the account.");
+      }
+    }
+    tx.update(ref, {
+      status: "disabled",
+      statusBeforeArchive: target.status ?? null,
+      archivedAt: FieldValue.serverTimestamp(),
+      archivedAtMs: now.getTime(),
+      archivedByUid: uid,
+      archiveReason: reason,
+      updatedAt: FieldValue.serverTimestamp(),
+      statusUpdatedByUid: uid,
+    });
+    tx.create(db.collection(EVENTS).doc(), eventRecord({
+      FieldValue, now, action: "archived", actorUid: uid, actorEmail, targetUid, target, correlationId,
+      extra: { fromStatus: target.status ?? null, toStatus: "disabled", role: target.role ?? null, reason },
+    }));
+    return { alreadyArchived: false };
+  });
+
+  // Sign-in is switched off after the commit. Firestore already refuses an
+  // archived (disabled) account everything, so a failure here is reported, not thrown.
+  let signInDisabled = false;
+  if (authAdmin) {
+    try {
+      await authAdmin.updateUser(targetUid, { disabled: true });
+      if (typeof authAdmin.revokeRefreshTokens === "function") await authAdmin.revokeRefreshTokens(targetUid);
+      signInDisabled = true;
+    } catch {
+      signInDisabled = false;
+    }
+  }
+  return { uid: targetUid, archived: true, alreadyArchived: result.alreadyArchived, signInDisabled };
 }
 
 /**
@@ -391,6 +502,10 @@ module.exports = {
   STAFF_ROLES,
   ASSIGNABLE_ROLES,
   EVENTS_COLLECTION: EVENTS,
+  ARCHIVE_FIELDS,
+  OPEN_RIDER_STATUSES,
+  isArchived,
+  archiveStaffAccount,
   parseNewStaff,
   canChangeStatus,
   createStaffAccount,

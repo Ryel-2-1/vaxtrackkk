@@ -7,6 +7,7 @@ import '../models/delivery.dart';
 import '../services/delivery_service.dart';
 import '../services/image_upload_service.dart';
 import '../services/proof_service.dart';
+import '../utils/audit_correlation.dart';
 import 'offline_delivery_queue.dart';
 import 'offline_delivery_record.dart';
 import 'offline_file_store.dart';
@@ -22,17 +23,21 @@ class FirebaseOfflineDeliverySender implements OfflineDeliverySender {
   Future<Delivery> fetchDelivery(String orderId) => _deliveries.fetchDelivery(orderId);
 
   @override
-  Future<void> reportDeliveryFailure(String orderId, String currentStatus, String reason) =>
-      _deliveries.reportDeliveryFailure(orderId, currentStatus, reason);
+  Future<void> reportDeliveryFailure(String orderId, String currentStatus, String reason, {String? correlationId}) =>
+      _deliveries.reportDeliveryFailure(orderId, currentStatus, reason, correlationId: correlationId);
 
   /// submitOfflineDeliveryCompletion: only the order id and the handoff fix are
   /// sent; the server decides (functions/src/offlineCompletion.js).
   @override
-  Future<OfflineSubmitResult> submitOfflineCompletion(String orderId, OfflineCapture capture) async {
+  Future<OfflineSubmitResult> submitOfflineCompletion(String orderId, OfflineCapture capture, {String? correlationId}) async {
     try {
-      final result = await _functions
-          .httpsCallable('submitOfflineDeliveryCompletion')
-          .call<Map<String, dynamic>>({'orderId': orderId, 'capture': capture.toPayload()});
+      final call = _functions.httpsCallable('submitOfflineDeliveryCompletion');
+      final result = await sendCorrelated(
+        'submitOfflineDeliveryCompletion',
+        {'orderId': orderId, 'capture': capture.toPayload()},
+        (tagged) => call.call<Map<String, dynamic>>(tagged),
+        correlationId: correlationId,
+      );
       final data = result.data;
       if (data['status'] == 'delivered') return const OfflineSubmitResult(delivered: true);
       return OfflineSubmitResult(delivered: false, reviewReason: data['reason'] as String?);

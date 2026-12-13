@@ -40,6 +40,11 @@ service cloud.firestore {
     // Any approved, signed-in user (staff or rider).
     function isApprovedUser() { return isApproved(); }
 
+    // Approved web staff (Admin, Dispatcher, Med Rep): never a rider. A rider
+    // reads only their own orders, so selling prices, stock and the clinic
+    // list are not theirs to read (2026-12-06).
+    function isOfficeStaff() { return isAdmin() || isDispatcher() || isSalesRep(); }
+
     // Area master data. Names are immutable after creation so the deterministic
     // document identity remains stable; retiring an area is an active toggle,
     // never a delete that would strand clinic/doctor references.
@@ -1442,6 +1447,11 @@ service cloud.firestore {
     function isKnownRole() {
       return request.resource.data.role in ['admin', 'dispatcher', 'salesrep', 'rider'];
     }
+    // Set only by archiveStaffAccount (functions/src/staffAccounts.js ARCHIVE_FIELDS).
+    function archiveUserFields() {
+      return ['archivedAt', 'archivedAtMs', 'archivedByUid', 'archiveReason', 'statusBeforeArchive'];
+    }
+
     function isKnownStatus() {
       return request.resource.data.status
         in ['approved', 'pending', 'pending_approval', 'rejected', 'disabled'];
@@ -1589,6 +1599,7 @@ service cloud.firestore {
           && request.resource.data.status == 'pending'
           && request.resource.data.role in ['salesrep', 'dispatcher', 'rider']
           && !request.resource.data.keys().hasAny(territoryUserFields())
+          && !request.resource.data.keys().hasAny(archiveUserFields())
           // An application may carry the applicant's own agreement to the terms.
           && (!request.resource.data.keys().hasAny(termsUserFields()) || termsAcceptanceValid(request.resource.data))
           // Rider vehicle type must stay identical to kRiderVehicleType in
@@ -1624,8 +1635,14 @@ service cloud.firestore {
       // Riders page's approve / off-duty). Staff role and status changes go
       // through setStaffRole / setStaffStatus, which also refuse to leave the
       // system without an approved Admin — something rules cannot count.
+      // Archive fields (archivedAt, archivedByUid, archiveReason, …) are
+      // written only by archiveStaffAccount (functions/src/staffAccounts.js),
+      // and an archived account's status never changes from a browser — not
+      // even a rider's on the Riders page (2026-12-06).
       allow update: if (isAdmin() && isKnownRole() && isKnownStatus() && adminStatusChangeAllowed()
             && !changedKeys().hasAny(['role'])
+            && !changedKeys().hasAny(archiveUserFields())
+            && (!changedKeys().hasAny(['status']) || resource.data.get('archivedAt', null) == null)
             // Nobody agrees on someone else's behalf, not even an Admin.
             && !changedKeys().hasAny(termsUserFields())
             && (!changedKeys().hasAny(['status']) || resource.data.get('role', null) == 'rider')
@@ -1651,6 +1668,14 @@ service cloud.firestore {
       // Admin; a direct delete skipped both and let an Admin remove their own
       // record. The web app never called it.
       allow delete: if false;
+    }
+
+    // The common audit log (functions/src/auditLog.js): every state-changing
+    // callable's outcome, order status changes (dispatch, proof of delivery)
+    // and configuration changes. Admin-only, server-written, never edited.
+    match /auditLog/{entryId} {
+      allow get, list: if isAdmin();
+      allow write: if false;
     }
 
     // Who created staff and changed roles or status (staffAccounts.js). Server-written.
@@ -2056,7 +2081,7 @@ service cloud.firestore {
     // quarantine/disposal, and Correct Stock (correctStockQuantity). No client
     // — Admin included — writes `quantity` or any other counter directly.
     match /inventory/{id} {
-      allow read: if isApprovedUser();
+      allow read: if isOfficeStaff();
       // New stock arrives through addStockBatchWithAllocation, which creates
       // the batch and allocates it to waiting orders in ONE transaction. A
       // client-created batch would skip the allocation, so none is allowed.
@@ -2091,7 +2116,7 @@ service cloud.firestore {
     // writes here. The classification is snapshotted onto order items by the
     // order callable, so changing it never touches an existing order.
     match /vaccines/{id} {
-      allow read: if isApprovedUser();
+      allow read: if isOfficeStaff();
       allow create: if isAdmin()
         && isSelectableProductVatClassification(request.resource.data.get('vatClassification', null))
         && !request.resource.data.keys().hasAny(vaccineArchiveFields())
@@ -2163,7 +2188,7 @@ service cloud.firestore {
         && isLegacyIndependentDoctorAddress();
     }
     match /clinics/{id} {
-      allow read: if isApprovedUser();
+      allow read: if isOfficeStaff();
       allow create: if isAdmin() && validActiveClinicArea() && clinicCreateRadiusOk();
       // Existing clinics predate `areaId`, so ordinary edits remain available;
       // every new or changed area relationship must point to active master data.

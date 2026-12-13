@@ -38,52 +38,8 @@
 }
 
 /* ===== Honest route note ===== */
-.cl-note {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 10px 14px;
-  background: var(--info-bg);
-  border: 1px solid var(--info-border);
-  border-radius: var(--radius-card);
-  color: var(--info-text);
-  font-size: 13px;
-  margin-bottom: 16px;
-}
-.cl-note svg {
-  flex-shrink: 0;
-}
 
 /* ===== Toast ===== */
-.cl-toast {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  background: var(--success-bg);
-  border: 1px solid var(--success-border);
-  color: var(--success-text);
-  border-radius: var(--radius-card);
-  padding: 11px 14px;
-  font-size: 13px;
-  font-weight: 600;
-  margin-bottom: 16px;
-}
-.cl-toast.error {
-  background: var(--danger-bg);
-  border-color: var(--danger-border);
-  color: var(--danger-text);
-}
-.cl-toast span {
-  flex: 1;
-}
-.cl-toast button {
-  border: 0;
-  background: transparent;
-  color: inherit;
-  cursor: pointer;
-  display: grid;
-  place-items: center;
-}
 
 /* ===== Cards grid ===== */
 .dispatcher-main .cl-page {
@@ -156,7 +112,7 @@
   border-radius: 6px;
   background: var(--gray-100);
   color: var(--gray-600);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
@@ -249,7 +205,7 @@
   font-size: 12px;
   font-weight: 600;
   /* gray-400 measured 2.5:1 on white, too faint for a 12px stop number. */
-  color: var(--gray-500, #6b7280);
+  color: var(--gray-500, var(--gray-500));
   text-align: center;
 }
 .cl-order-info {
@@ -441,40 +397,6 @@
 }
 
 /* ===== Confirmation dialog ===== */
-.cl-dialog-overlay {
-  position: fixed;
-  inset: 0;
-  background: rgba(11, 33, 26, 0.32);
-  display: grid;
-  place-items: center;
-  z-index: 60;
-  padding: 16px;
-}
-.cl-dialog {
-  background: #ffffff;
-  border-radius: var(--radius-card);
-  padding: 22px;
-  width: min(440px, 100%);
-  box-shadow: var(--shadow-float);
-  font-family: var(--font-ui);
-}
-.cl-dialog h2 {
-  margin: 0 0 10px;
-  font-size: 18px;
-  font-weight: 600;
-  color: var(--gray-900);
-}
-.cl-dialog p {
-  margin: 0 0 20px;
-  font-size: 13px;
-  color: var(--gray-600);
-  line-height: 1.5;
-}
-.cl-dialog-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 10px;
-}
 
 /* ===== Responsive ===== */
 @media (max-width: 900px) {
