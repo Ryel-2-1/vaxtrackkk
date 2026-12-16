@@ -340,7 +340,7 @@ function ForecastDetail({ horizons, config, salesUpTo, onSeasonSaved, onClose })
         </ForecastSection>
 
         {(primary.dataQualityWarnings ?? []).length > 0 && (
-          <ForecastSection title="Data notes" description="What to consider before using this estimate" summary={`${primary.dataQualityWarnings.length} notes`}>
+          <ForecastSection title="Data notes" description="What to consider before using this estimate" summary={`${primary.dataQualityWarnings.length} ${primary.dataQualityWarnings.length === 1 ? "note" : "notes"}`}>
             <ul className="aia-warnings">
               {primary.dataQualityWarnings.map((w) => (
                 <li key={w.code}>{plainDataNote(w)}</li>

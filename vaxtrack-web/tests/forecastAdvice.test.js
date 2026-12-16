@@ -11,6 +11,11 @@ test("a vaccine to order says how many vials and why", () => {
   assert.equal(a.why, "10 vials are already promised to waiting orders. Runs out in about 7 days.");
   assert.equal(forecastAdvice(row({ risk: "high", suggestedQuantity: 1 })).action, "Order 1 vial");
   assert.equal(forecastAdvice(row({ risk: "high", suggestedQuantity: 1, lastsDays: 0 })).why, "No stock left for new orders.");
+  assert.equal(
+    forecastAdvice(row({ risk: "high", suggestedQuantity: 1, lastsDays: 24, endsByExpiry: true, expiringQuantity: 190, expiringBy: "2027-01-09" })).why,
+    "190 vials will expire by Jan 9, before they can be used.",
+    "stock that ends by expiring does not also claim to run out"
+  );
   assert.match(forecastAdvice(row({ risk: "high", suggestedQuantity: 5, lastsDays: 1, expiringQuantity: 80 })).why, /about 1 day\. 80 vials will expire before they can be used\./);
 });
 

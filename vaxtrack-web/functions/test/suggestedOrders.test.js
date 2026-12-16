@@ -48,7 +48,7 @@ test("stock that expires before it can be used does not count", () => {
   // Expires in 5 days: it can serve 5 days × 4 vials, the other 80 are wasted.
   const { row } = build({ batches: [batch({ expiryDate: addDays(TODAY, 5) })] });
   assert.deepEqual([row.freeQuantity, row.availableQuantity, row.expiringQuantity, row.suggestedQuantity], [100, 20, 80, 100]);
-  assert.equal(row.lastsDays, 5);
+  assert.deepEqual([row.lastsDays, row.expiringBy, row.endsByExpiry], [5, addDays(TODAY, 5), true]);
   // The same stock with a long expiry covers most of the period.
   assert.equal(build({ batches: [batch()] }).row.suggestedQuantity, 20);
 });
@@ -58,8 +58,13 @@ test("several short-dated batches share the same days; waiting orders use them f
   const five = batch({ quantity: 15, expiryDate: addDays(TODAY, 5) });
   const ten = batch({ quantity: 50, expiryDate: addDays(TODAY, 10) });
   // 15 from the first; by day 10 only 40 are needed, so 25 from the second.
-  assert.deepEqual(usableStock({ ...args, batches: [ten, five], waitingQuantity: 0 }), { freeQuantity: 65, usableQuantity: 40, expiringQuantity: 25, arrivingLaterQuantity: 0 });
+  assert.deepEqual(usableStock({ ...args, batches: [ten, five], waitingQuantity: 0 }), { freeQuantity: 65, usableQuantity: 40, expiringQuantity: 25, arrivingLaterQuantity: 0, expiringBy: addDays(TODAY, 10), coveredDays: 10 });
   assert.equal(usableStock({ ...args, batches: [ten, five], waitingQuantity: 25 }).expiringQuantity, 0);
+});
+
+test("slow-selling stock lasts until its expiry date, whatever the rounding", () => {
+  const usable = usableStock({ now: NOW, horizonDays: 30, waitingQuantity: 0, expectedQuantity: 2, batches: [batch({ quantity: 191, expiryDate: addDays(TODAY, 24) })] });
+  assert.deepEqual([usable.usableQuantity, usable.expiringQuantity, usable.coveredDays], [1, 190, 24]);
 });
 
 test("a batch expiring today or already expired is not stock; one expiring after the period counts in full", () => {

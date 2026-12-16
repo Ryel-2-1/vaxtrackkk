@@ -54,7 +54,10 @@ const daysBetween = (from, to) => Math.round((Date.parse(`${to}T00:00:00Z`) - Da
  * `expiringQuantity`. Without a forecast there is no need to spread, so all the
  * free stock counts.
  *
- * Returns { freeQuantity, usableQuantity, expiringQuantity, arrivingLaterQuantity }.
+ * Returns { freeQuantity, usableQuantity, expiringQuantity, arrivingLaterQuantity,
+ * expiringBy, coveredDays }: the last expiry date among the stock that will be
+ * left over, and how many days from today that is. Stock left over on its expiry
+ * date means every day before it was served.
  */
 function usableStock({ batches, now, horizonDays, waitingQuantity, expectedQuantity }) {
   const today = manilaDateString(now);
@@ -69,21 +72,29 @@ function usableStock({ batches, now, horizonDays, waitingQuantity, expectedQuant
       arrivingLaterQuantity += free;
       continue;
     }
-    pool.push({ free, usableDays: daysBetween(today, isoDateOnly(data.expiryDate)) });
+    const expiry = isoDateOnly(data.expiryDate);
+    pool.push({ free, expiry, usableDays: daysBetween(today, expiry) });
   }
   pool.sort((a, b) => a.usableDays - b.usableDays);
 
   const freeQuantity = pool.reduce((sum, b) => sum + b.free, 0);
   let usableQuantity = 0;
+  let expiringBy = null;
+  let coveredDays = 0;
   for (const batch of pool) {
     if (expectedQuantity === null || batch.usableDays >= horizonDays) {
       usableQuantity += batch.free;
       continue;
     }
     const needUntilExpiry = waitingQuantity + Math.floor((expectedQuantity * batch.usableDays) / horizonDays);
-    usableQuantity += Math.min(batch.free, Math.max(0, needUntilExpiry - usableQuantity));
+    const used = Math.min(batch.free, Math.max(0, needUntilExpiry - usableQuantity));
+    usableQuantity += used;
+    if (used < batch.free) {
+      expiringBy = batch.expiry;
+      coveredDays = batch.usableDays;
+    }
   }
-  return { freeQuantity, usableQuantity, expiringQuantity: freeQuantity - usableQuantity, arrivingLaterQuantity };
+  return { freeQuantity, usableQuantity, expiringQuantity: freeQuantity - usableQuantity, arrivingLaterQuantity, expiringBy, coveredDays };
 }
 
 /** Vials to order for one assessed vaccine, or null when there is nothing to base it on. */
@@ -149,6 +160,7 @@ function buildSuggestedOrders({ run, forecasts, orders, batches, vaccines, confi
       const assessed = assess(usable.usableQuantity);
       const { prediction } = assessed;
       const left = Math.max(0, usable.usableQuantity - waitingQuantity);
+      const quantityLasts = expectedQuantity > 0 ? Math.floor((left * horizonDays) / expectedQuantity) : null;
 
       const notes = (stored?.dataQualityWarnings ?? []).filter((w) => !RECOMPUTED_NOTES.has(w.code));
       if (expectedQuantity === null) notes.push({ code: WARNING.INSUFFICIENT_HISTORY });
@@ -166,6 +178,7 @@ function buildSuggestedOrders({ run, forecasts, orders, batches, vaccines, confi
         predictedDemandQuantity: expectedQuantity,
         freeQuantity: usable.freeQuantity,
         expiringQuantity: usable.expiringQuantity,
+        expiringBy: usable.expiringBy,
         arrivingLaterQuantity: usable.arrivingLaterQuantity,
         availableQuantity: usable.usableQuantity,
         backorderedQuantity: waitingQuantity,
@@ -174,7 +187,9 @@ function buildSuggestedOrders({ run, forecasts, orders, batches, vaccines, confi
         totalProjectedShortageQuantity: assessed.totalProjectedShortageQuantity,
         recommendedReorderQuantity: assessed.recommendedReorderQuantity,
         // Whole days the usable stock lasts after the waiting orders are served.
-        lastsDays: expectedQuantity > 0 ? Math.floor((left * horizonDays) / expectedQuantity) : null,
+        lastsDays: quantityLasts === null ? null : Math.max(quantityLasts, usable.coveredDays),
+        // True when the stock ends because it expires, not because it is sold.
+        endsByExpiry: quantityLasts !== null && usable.coveredDays > 0 && usable.coveredDays >= quantityLasts,
         stockoutRiskLevel: assessed.stockoutRiskLevel,
         riskBasis: assessed.riskBasis,
         seasonAdjustment: assessed.seasonAdjustment,

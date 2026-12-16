@@ -120,6 +120,8 @@ export function forecastRow(doc) {
     skuMissing: !(typeof doc.skuSnapshot === "string" && doc.skuSnapshot),
     free: formatQuantity(doc.freeQuantity),
     expiringQuantity: isQuantity(doc.expiringQuantity) ? doc.expiringQuantity : 0,
+    expiringBy: doc.expiringBy ?? null,
+    endsByExpiry: doc.endsByExpiry === true,
     arrivingLaterQuantity: isQuantity(doc.arrivingLaterQuantity) ? doc.arrivingLaterQuantity : 0,
     lastsDays: isQuantity(doc.lastsDays) ? doc.lastsDays : null,
     backordered: formatQuantity(doc.backorderedQuantity),
@@ -168,6 +170,12 @@ const vials = (n) => `${formatQuantity(n)} vial${n === 1 ? "" : "s"}`;
 
 const days = (n) => `${n} day${n === 1 ? "" : "s"}`;
 
+/** "190 vials will expire by Jan 9, before they can be used." */
+function expiringNote(row) {
+  const by = row.expiringBy ? ` by ${shortDay(row.expiringBy)},` : "";
+  return `${vials(row.expiringQuantity)} will expire${by} before ${row.expiringQuantity === 1 ? "it" : "they"} can be used.`;
+}
+
 /** Why this amount, in a sentence or two. */
 function whyOrder(row) {
   const parts = [];
@@ -175,8 +183,8 @@ function whyOrder(row) {
   if (row.insufficient) parts.push("Too few weeks of sales to suggest more than that.");
   else if (row.risk === "medium" && row.lastsDays !== null) parts.push(`Lasts about ${days(row.lastsDays)}; this brings back a week to spare.`);
   else if (row.lastsDays === 0) parts.push("No stock left for new orders.");
-  else if (row.lastsDays !== null) parts.push(`Runs out in about ${days(row.lastsDays)}.`);
-  if (row.expiringQuantity > 0) parts.push(`${vials(row.expiringQuantity)} will expire before they can be used.`);
+  else if (row.lastsDays !== null && !row.endsByExpiry) parts.push(`Runs out in about ${days(row.lastsDays)}.`);
+  if (row.expiringQuantity > 0) parts.push(expiringNote(row));
   return parts.join(" ");
 }
 
@@ -197,7 +205,7 @@ export function forecastAdvice(row) {
     };
   }
   if (row.risk === "low") {
-    const expiring = row.expiringQuantity > 0 ? `${vials(row.expiringQuantity)} will expire before they can be used.` : "";
+    const expiring = row.expiringQuantity > 0 ? expiringNote(row) : "";
     return { view: "enough", tone: "low", status: "Enough stock", action: "No order needed", why: expiring, button: "Details" };
   }
   return {
@@ -384,7 +392,7 @@ export function plainForecastStory(doc) {
     : "";
   lines.push(`You have ${plainVials(isQuantity(doc.freeQuantity) ? doc.freeQuantity : calc.availableQuantity)} free to use${waiting}.`);
   if (doc.expiringQuantity > 0) {
-    lines.push(`${plainVials(doc.expiringQuantity)} of that will expire before they can be used, so they are not counted.`);
+    lines.push(`${plainVials(doc.expiringQuantity)} of that will expire${doc.expiringBy ? ` by ${shortDay(doc.expiringBy)},` : ""} before ${doc.expiringQuantity === 1 ? "it can be used, so it is" : "they can be used, so they are"} not counted.`);
   }
   if (doc.arrivingLaterQuantity > 0) {
     lines.push(`Another ${plainVials(doc.arrivingLaterQuantity)} will arrive after these ${days} days, so they are not counted.`);
