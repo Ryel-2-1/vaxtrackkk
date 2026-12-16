@@ -31,6 +31,7 @@ import { liveErrorMessage, logSafeError } from "../../services/liveDataErrors";
 import LiveDeliveryMap from "../../components/LiveDeliveryMap";
 import AllocationSummary from "../../components/ui/AllocationSummary";
 import { describeAllocation } from "../../services/backorder";
+import { inTrackingTab, selectionForTab } from "../../services/orderTrackingSelection";
 import OrderCancellationAction from "../../components/orders/OrderCancellationAction";
 import MedRepRescheduleAction from "../../components/orders/MedRepRescheduleAction";
 import DialogLayer from "../../components/ui/DialogLayer";
@@ -246,7 +247,8 @@ function SalesRepOrderTracking() {
   const [page, setPage] = useState(1);
   const [statusFilter, setStatusFilter] = useState("all");
   const [searchTerm, setSearchTerm] = useState("");
-  const [selectedOrderId, setSelectedOrderId] = useState("");
+  // null = nothing chosen yet; "" = the user closed the panel.
+  const [selectedOrderId, setSelectedOrderId] = useState(null);
   const listRef = useRef(null);
   const detailsRef = useRef(null);
   const { toast, showToast, dismissToast } = useToast();
@@ -270,13 +272,9 @@ function SalesRepOrderTracking() {
         setLoading(false);
         setError("");
 
-        // Pre-select the first order only when nothing is selected yet. This
-        // read the selection captured at mount (always empty), so every live
-        // update snapped the panel back to the first order; the functional
-        // update reads the current selection instead.
-        if (normalized.length > 0) {
-          setSelectedOrderId((current) => current || normalized[0].id);
-        }
+        // Pre-select the Active list's first order, once. The functional update
+        // reads the current selection, so a live update never moves the panel.
+        setSelectedOrderId((current) => current ?? (selectionForTab(normalized, "active") || null));
       },
       (err) => {
         setError(liveErrorMessage(err, "your orders"));
@@ -330,8 +328,7 @@ function SalesRepOrderTracking() {
     const query = searchTerm.trim().toLowerCase();
 
     return orders.filter((order) => {
-      const isHistory = order.statusKey === "completed" || order.statusKey === "delivered" || order.statusKey === "cancelled" || order.statusKey === "canceled";
-      const matchesTab = activeTab === "history" ? isHistory : !isHistory;
+      const matchesTab = inTrackingTab(order, activeTab);
       const matchesStatus =
         statusFilter === "all" ||
         order.status.toLowerCase().replaceAll(" ", "-") === statusFilter;
@@ -354,6 +351,13 @@ function SalesRepOrderTracking() {
     setStatusFilter("all");
     setSearchTerm("");
     dismissToast();
+    const nextId = selectionForTab(orders, tab, selectedOrderId);
+    if (nextId !== selectedOrderId) {
+      setCorrections([]);
+      setCorrectionsError("");
+      setPendingDecision(null);
+      setSelectedOrderId(nextId);
+    }
   };
 
   const selectOrder = (id) => {

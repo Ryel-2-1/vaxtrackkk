@@ -974,6 +974,35 @@ html #root :is(.ohx-stage-cancelled, .inv-status-badge.cancelled)::before {
   background: transparent;
   box-shadow: inset 0 0 0 1.5px var(--gray-400);
 }
+/* Med Rep: batch expiry on Inventory, and why an order needs follow-up. */
+html #root :is(.inventory-v2-table .status-chip, .srd-followup-reason) {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 7px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  color: var(--ink-2) !important;
+  font-size: 13px !important;
+  font-weight: 500 !important;
+}
+html #root :is(.inventory-v2-table .status-chip, .srd-followup-reason)::before {
+  content: "";
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--gray-400);
+}
+html #root .inventory-v2-table .status-chip.stable::before { background: var(--success-dot); }
+html #root :is(.inventory-v2-table .status-chip:is(.critical, .warning), .srd-followup-reason)::before { background: var(--warning-dot); }
+html #root :is(.inventory-v2-table .status-chip:is(.critical, .warning), .srd-followup-reason) { color: var(--warning-text) !important; }
+html #root :is(.inventory-v2-table .status-chip.expired, .srd-followup-reason.is-failed) {
+  color: var(--danger-text) !important;
+  font-weight: 600 !important;
+}
+html #root :is(.inventory-v2-table .status-chip.expired, .srd-followup-reason.is-failed)::before { background: var(--danger-dot); }
 /* Word colours match .m-badge: moving = info, waiting on a step = warning. */
 html #root .ohx-stage-in_transit { color: var(--info-text) !important; }
 html #root :is(.ohx-stage-loading, .ohx-stage-awaiting_stock) { color: var(--warning-text) !important; }
@@ -985,3 +1014,30 @@ html #root .ohx-stage-cancelled { color: var(--ink-3) !important; }
     animation: none !important;
   }
 }
+
+/* Suggested Orders: the order status is a dot and a word. */
+html #root .inventory-page .aia-risk {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 7px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  color: var(--ink-2) !important;
+  font-size: 13px !important;
+  font-weight: 500 !important;
+}
+html #root .inventory-page .aia-risk::before {
+  content: "";
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--gray-400);
+}
+html #root .inventory-page .aia-risk--high { color: var(--danger-text) !important; font-weight: 600 !important; }
+html #root .inventory-page .aia-risk--high::before { background: var(--danger-dot); }
+html #root .inventory-page .aia-risk--medium { color: var(--warning-text) !important; }
+html #root .inventory-page .aia-risk--medium::before { background: var(--warning-dot); }
+html #root .inventory-page .aia-risk--low::before { background: var(--success-dot); }

@@ -274,7 +274,7 @@ function RequestOrderCart({ uid }) {
     if (nextPage < 1 || nextPage > totalPages || nextPage === currentPage) return;
     setPage(nextPage);
     catalogTableRef.current?.scrollTo({ top: 0, behavior: "instant" });
-    if (window.matchMedia("(max-width: 1100px)").matches) {
+    if (!window.matchMedia(`(min-width: ${CART_SIDE_MIN_WIDTH}px)`).matches) {
       catalogTableRef.current?.scrollIntoView({ block: "start", behavior: "smooth" });
     }
   };
@@ -467,7 +467,7 @@ function RequestOrderCart({ uid }) {
             <InfoHint>Unit prices are per vial · VAT-inclusive for VATable products.</InfoHint>
           </div>
 
-          {/* Tablet / small laptop (769–1100px): "View cart" lives in a sticky
+          {/* Tablet / small laptop (769–1279px): "View cart" lives in a sticky
               toolbar above the list, so it never floats over a vaccine row.
               Phones use the floating control below instead. */}
           <div className="rq-cart-bar">
@@ -640,7 +640,7 @@ function RequestOrderCart({ uid }) {
 }
 
 /** The width at which the cart becomes a side column (salesrep-polish.css). */
-const CART_SIDE_MIN_WIDTH = 1101;
+const CART_SIDE_MIN_WIDTH = 1280;
 
 /**
  * The cart's contents: lines, totals and Continue to Checkout. Rendered in the

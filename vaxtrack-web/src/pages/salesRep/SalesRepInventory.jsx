@@ -460,7 +460,7 @@ function StockRow({ stock }) {
         )}
       </td>
       <td data-label="On hand" className="inventory-qty-cell">{formatNumber(stock.quantity)}</td>
-      <td data-label="Status"><span className={`status-chip ${stock.statusLower}`}>• {stock.status}</span></td>
+      <td data-label="Status"><span className={`status-chip ${stock.statusLower}`}>{stock.status}</span></td>
     </tr>
   );
 }

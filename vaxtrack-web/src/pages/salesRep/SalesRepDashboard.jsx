@@ -378,7 +378,7 @@ function SalesRepDashboard() {
                       <strong>{order.orderNumber}</strong>
                       <span>{order.clinicName}</span>
                     </span>
-                    <span className="srd-followup-reason">{reason}</span>
+                    <span className={`srd-followup-reason${reason === "Delivery failed" ? " is-failed" : ""}`}>{reason}</span>
                   </button>
                 </li>
               ))}

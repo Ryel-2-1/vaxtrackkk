@@ -2255,8 +2255,10 @@ body:has(> #root > .salesrep-page),
 
 /* ---- the row's action: room for the quantity control and a readable label ---- */
 
-/* ---- wide screens: catalog | 312px cart ---- */
-@media (min-width: 1101px) {
+/* ---- wide screens: catalog | 312px cart ----
+   From 1280px (CART_SIDE_MIN_WIDTH): below that, the table beside the cart is
+   too narrow to show its order buttons. */
+@media (min-width: 1280px) {
   .salesrep-page .request-order-layout.request-v2-layout {
     grid-template-columns: minmax(0, 1fr) 312px !important;
     gap: 20px !important;
@@ -2298,7 +2300,9 @@ body:has(> #root > .salesrep-page),
 }
 
 /* ---- narrower screens: no side column; the cart opens in a drawer ---- */
-@media (max-width: 1100px) {
+/* 1279.98, not 1279: display scaling gives fractional widths, and a window
+   between 1279 and 1280 would otherwise match neither block. */
+@media (max-width: 1279.98px) {
   .salesrep-page .request-order-layout.request-v2-layout {
     grid-template-columns: minmax(0, 1fr) !important;
   }
@@ -2313,7 +2317,7 @@ body:has(> #root > .salesrep-page),
 }
 /* Tablet / small laptop: a sticky toolbar above the list, so the control
    never floats over a vaccine row. */
-@media (min-width: 769px) and (max-width: 1100px) {
+@media (min-width: 769px) and (max-width: 1279.98px) {
   .salesrep-page .rq-cart-toggle {
     display: none !important;
   }
@@ -2325,7 +2329,7 @@ body:has(> #root > .salesrep-page),
     justify-content: flex-end;
     margin: 0 0 8px;
     padding: 6px 0;
-    background: var(--rq-bar-bg, var(--gray-50));
+    background: #fff;
   }
   .salesrep-page .rq-cart-bar .rq-cart-bar-btn {
     display: inline-flex;
@@ -2543,7 +2547,7 @@ body:has(> #root > .salesrep-page),
 }
 .salesrep-page .rq-table {
   width: 100%;
-  min-width: 840px;
+  min-width: 620px;
   border-collapse: collapse;
   table-layout: fixed;
   font-size: 12px;
@@ -2557,11 +2561,11 @@ body:has(> #root > .salesrep-page),
   text-align: left;
 }
 .salesrep-page .rq-table th:nth-child(1) { width: 20%; }
-.salesrep-page .rq-table th:nth-child(2) { width: 12%; }
-.salesrep-page .rq-table th:nth-child(3) { width: 19%; }
+.salesrep-page .rq-table th:nth-child(2) { width: 11%; }
+.salesrep-page .rq-table th:nth-child(3) { width: 18%; }
 .salesrep-page .rq-table th:nth-child(4) { width: 12%; }
-.salesrep-page .rq-table th:nth-child(5) { width: 17%; }
-.salesrep-page .rq-table th:nth-child(6) { width: 20%; }
+.salesrep-page .rq-table th:nth-child(5) { width: 20%; }
+.salesrep-page .rq-table th:nth-child(6) { width: 19%; }
 .salesrep-page .rq-table td {
   padding: 8px 10px;
   border-bottom: 1px solid var(--gray-200);
@@ -2635,6 +2639,17 @@ body:has(> #root > .salesrep-page),
 }
 .salesrep-page .rq-table-actions.has-future {
   grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+/* Beside the cart on a laptop the table is narrower: tighter cells and stacked
+   buttons, so the order buttons are never cut off. */
+.salesrep-page .rq-table-wrap { container-type: inline-size; }
+@media (min-width: 769px) {
+  @container (max-width: 860px) {
+    .salesrep-page .rq-table th,
+    .salesrep-page .rq-table td { padding-left: 6px; padding-right: 6px; }
+    .salesrep-page .rq-table-qty input { width: 46px; }
+    .salesrep-page .rq-table-actions.has-future { grid-template-columns: minmax(0, 1fr); }
+  }
 }
 .salesrep-page .rq-table-add {
   width: 100%;
@@ -2715,7 +2730,7 @@ body:has(> #root > .salesrep-page),
 }
 .salesrep-page .rq-pagination button:disabled { opacity: .45; cursor: not-allowed; }
 .salesrep-page .rq-pagination button:focus-visible { outline: 2px solid var(--green-700); outline-offset: 2px; }
-@media (min-width: 1101px) {
+@media (min-width: 1280px) {
   #root .salesrep-route-view:has(> .request-order-layout) {
     height: calc(100dvh - var(--shell-topbar-height));
     min-height: 0;

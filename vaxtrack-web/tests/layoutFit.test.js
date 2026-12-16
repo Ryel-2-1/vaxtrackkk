@@ -85,8 +85,8 @@ test("Request Order: the cart sits beside the catalog on wide screens and opens 
   const wide = cartCss.slice(cartCss.indexOf(`@media (min-width: ${min}px) {`));
   assert.ok(wide.length < cartCss.length, `a (min-width: ${min}px) block exists`);
   assert.match(wide, /grid-template-columns: minmax\(0, 1fr\) 312px !important;/);
-  const narrow = cartCss.slice(cartCss.indexOf(`@media (max-width: ${min - 1}px) {`));
-  assert.ok(narrow.length < cartCss.length, `a (max-width: ${min - 1}px) block exists`);
+  const narrow = cartCss.slice(cartCss.indexOf(`@media (max-width: ${min - 0.02}px) {`));
+  assert.ok(narrow.length < cartCss.length, `a (max-width: ${min - 0.02}px) block exists`);
   assert.match(narrow, /aside\.rq-cart-side \{\n {4}display: none !important;/);
 
   // Wide: a sticky side cart; an empty cart is only as tall as it needs, a
@@ -103,8 +103,8 @@ test("Request Order: the cart sits beside the catalog on wide screens and opens 
   // Tablet / small laptop: the control sits in a sticky toolbar in the
   // catalog's flow (it never floats over a row); the floating one is phone-only.
   assert.match(src, /<div className="rq-cart-bar">\s*<button\s*type="button"\s*className="rq-cart-bar-btn"\s*onClick=\{\(\) => setCartOpen\(true\)\}\s*aria-haspopup="dialog"\s*aria-expanded=\{cartOpen\}/);
-  const tablet = cartCss.slice(cartCss.indexOf("@media (min-width: 769px) and (max-width: 1100px) {"));
-  assert.ok(tablet.length < cartCss.length, "a 769–1100px block exists");
+  const tablet = cartCss.slice(cartCss.indexOf("@media (min-width: 769px) and (max-width: 1279.98px) {"));
+  assert.ok(tablet.length < cartCss.length, "a 769–1279px block exists");
   assert.match(tablet, /^@media[^\n]*\n[^@]*\.salesrep-page \.rq-cart-toggle \{\n {4}display: none !important;/);
   assert.match(tablet, /^@media[^\n]*\n[^@]*\.salesrep-page \.rq-cart-bar \{\n {4}position: sticky;/);
   const phoneCart = cartCss.slice(cartCss.indexOf("/* Phones: a floating control above the bottom navigation bar. */"));

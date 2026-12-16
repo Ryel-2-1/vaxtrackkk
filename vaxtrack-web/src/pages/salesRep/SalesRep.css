@@ -4464,7 +4464,7 @@
   font-size: 14px;
 }
 
-.inventory-loading-state svg {
+.inventory-loading-state > svg {
   color: var(--gray-500);
 }
 
