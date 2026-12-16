@@ -844,6 +844,18 @@ html #root .dispatcher-page .dispatcher-content .geo3-order-item {
   box-shadow: none !important;
   background: transparent !important;
 }
+/* The timing and proof tags share one size, shape and line. */
+html #root .dispatcher-page .dispatcher-content .geo3-order-item > :is(.m-timing, .stop-progress-badge, .stop-progress-nav, small) {
+  margin: 4px 6px 0 0 !important;
+  vertical-align: middle;
+}
+html #root .dispatcher-page .dispatcher-content .geo3-order-item > :is(.stop-progress-badge, .stop-progress-nav) {
+  padding: 1px 8px !important;
+  border: 1px solid transparent;
+  border-radius: var(--radius-pill) !important;
+  font-weight: 600;
+  line-height: 1.35 !important;
+}
 html #root .dispatcher-page .dispatcher-content .geo3-order-item:hover {
   background: var(--gray-50) !important;
 }

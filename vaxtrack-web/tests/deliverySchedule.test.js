@@ -244,7 +244,7 @@ test("the calendar is reachable by Admin and Dispatcher only", () => {
   const app = code("src/App.jsx");
   const adminBlock = app.slice(app.indexOf("<Route element={<AdminRoute />}>"), app.indexOf("<Route path=\"/inventory\""));
   assert.match(adminBlock, /<Route path="\/admin\/delivery-calendar" element={<AdminDeliveryCalendar \/>} \/>/);
-  assert.match(app, /const AdminDeliveryCalendar = lazy\(\(\) => import\("\.\/pages\/admin\/AdminDeliveryCalendar"\)\);/);
+  assert.match(app, /const AdminDeliveryCalendar = rolePage\("admin", \(\) => import\("\.\/pages\/admin\/AdminDeliveryCalendar"\)\);/);
   const dispatcherBlock = app.slice(app.indexOf("<Route element={<DispatcherRoute />}>"));
   assert.match(dispatcherBlock.slice(0, dispatcherBlock.indexOf("</Route>\n          </Route>") + 1 || undefined), /\/dispatcher\/schedule/);
   // Neither path appears under the Sales Rep guard.

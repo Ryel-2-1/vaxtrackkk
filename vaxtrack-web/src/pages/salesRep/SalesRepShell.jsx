@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, Suspense } from "react";
 import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
+import { preloadRolePages } from "../../services/routePreload";
 import {
   AlertTriangle,
   Bell,
@@ -65,6 +66,8 @@ function SalesRepShell() {
   const location = useLocation();
   const meta = metaFor(location.pathname);
   const active = meta.key;
+
+  useEffect(() => preloadRolePages("salesrep"), []);
 
   const notificationRef = useRef(null);
   // Phones: the same off-canvas side menu as Admin and Dispatcher, with every
@@ -341,6 +344,7 @@ function SalesRepShell() {
             animation; the sidebar above stays mounted. The Suspense fallback is
             scoped here too, so a lazy chunk load never blanks the sidebar. */}
         <Suspense
+          key={location.pathname}
           fallback={
             <div className="route-view-fallback" role="status" aria-live="polite">
               <span className="rv-spinner" aria-hidden="true" />

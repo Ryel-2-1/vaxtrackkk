@@ -217,8 +217,8 @@ test("routes and navigation: Med Rep and Admin history inside their shells", () 
   const app = read("src", "App.jsx");
   assert.match(app, /<Route path="\/sales-rep\/order-history" element=\{<SalesRepOrderHistory \/>\} \/>/);
   assert.match(app, /<Route path="\/admin\/order-history" element=\{<AdminOrderHistory \/>\} \/>/);
-  assert.match(app, /lazy\(\(\) => import\("\.\/pages\/salesRep\/SalesRepOrderHistory"\)\)/);
-  assert.match(app, /lazy\(\(\) => import\("\.\/pages\/admin\/AdminOrderHistory"\)\)/);
+  assert.match(app, /rolePage\("salesrep", \(\) => import\("\.\/pages\/salesRep\/SalesRepOrderHistory"\)\)/);
+  assert.match(app, /rolePage\("admin", \(\) => import\("\.\/pages\/admin\/AdminOrderHistory"\)\)/);
   assert.match(read("src", "pages", "salesRep", "SalesRepShell.jsx"), /to="\/sales-rep\/order-history"/);
   assert.match(read("src", "components", "admin", "AdminSidebar.jsx"), /to="\/admin\/order-history"/);
   const page = read("src", "pages", "salesRep", "SalesRepOrderHistory.jsx");

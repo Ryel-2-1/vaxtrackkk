@@ -1,4 +1,4 @@
-import { Suspense, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { Outlet, useLocation, useNavigate } from "react-router-dom";
 import { AdminSidebar } from "./AdminSidebar";
 import OfflineNotice from "../shell/OfflineNotice";
@@ -6,6 +6,7 @@ import LogoutConfirmation from "../shell/LogoutConfirmation";
 import AdminAlertsBell from "./AdminAlertsBell";
 import { TOPBAR_ACTIONS_ID, TOPBAR_INFO_ID } from "../ui/TopbarSlot";
 import { adminWrapperClassFor } from "./adminShellClasses";
+import { preloadRolePages } from "../../services/routePreload";
 import "./AdminLayout.css";
 
 /**
@@ -59,6 +60,8 @@ function AdminShell() {
   const [confirmLogout, setConfirmLogout] = useState(false);
   const handleLogout = () => setConfirmLogout(true);
 
+  useEffect(() => preloadRolePages("admin"), []);
+
   return (
     <div className={adminWrapperClassFor(location.pathname)}>
       <AdminSidebar onLogout={handleLogout} />
@@ -88,6 +91,7 @@ function AdminShell() {
           per-page entrance animation is applied to `.inventory-page > main` in
           shell-transitions.css (a fresh <main> mounts on each navigation). */}
       <Suspense
+        key={location.pathname}
         fallback={
           <div className="route-view-fallback" role="status" aria-live="polite">
             <span className="rv-spinner" aria-hidden="true" />

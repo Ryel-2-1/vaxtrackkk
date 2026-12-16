@@ -9,12 +9,14 @@ import AdminRoute from "./components/AdminRoute";
 import DispatcherRoute from "./components/DispatcherRoute";
 import SalesRepRoute from "./components/SalesRepRoute";
 import RouteFallback from "./components/RouteFallback";
+import { rolePage } from "./services/routePreload";
 
 import "./styles.css";
 
 // Everything else is lazy-loaded per route, so the initial download is just the
 // shell + login instead of every Admin/Sales-Rep/Dispatcher page (and Leaflet)
-// at once. Each page becomes its own chunk, fetched on navigation.
+// at once. Each page becomes its own chunk. rolePage() also lets the role's shell
+// fetch its pages in the background (services/routePreload.js).
 const ForgotPassword = lazy(() => import("./pages/ForgotPassword"));
 const Register = lazy(() => import("./pages/Register"));
 const PendingApproval = lazy(() => import("./pages/PendingApproval"));
@@ -22,46 +24,46 @@ const AuthAction = lazy(() => import("./pages/AuthAction"));
 const StyleGuide = lazy(() => import("./pages/StyleGuide"));
 
 const AdminShell = lazy(() => import("./components/admin/AdminShell"));
-const AdminDashboard = lazy(() => import("./pages/admin/AdminDashboard"));
-const Inventory = lazy(() => import("./pages/admin/Inventory"));
-const AddStock = lazy(() => import("./pages/admin/AddStock"));
-const AddVaccine = lazy(() => import("./pages/admin/AddVaccine"));
-const AdminAllocation = lazy(() => import("./pages/admin/AdminAllocation"));
-const AdminOrderHistory = lazy(() => import("./pages/admin/AdminOrderHistory"));
-const Deliveries = lazy(() => import("./pages/admin/Deliveries"));
-const AdminLiveTracking = lazy(() => import("./pages/admin/AdminLiveTracking"));
-const AdminDeliveryCalendar = lazy(() => import("./pages/admin/AdminDeliveryCalendar"));
-const Riders = lazy(() => import("./pages/admin/Riders"));
-const Alerts = lazy(() => import("./pages/admin/Alerts"));
-const Analytics = lazy(() => import("./pages/admin/Analytics"));
-const AiInventoryAnalytics = lazy(() => import("./pages/admin/AiInventoryAnalytics"));
-const Settings = lazy(() => import("./pages/admin/Settings"));
-const Clinics = lazy(() => import("./pages/admin/Clinics"));
-const Invoices = lazy(() => import("./pages/admin/Invoices"));
-const AuditTrail = lazy(() => import("./pages/admin/AuditTrail"));
-const InvoiceEditor = lazy(() => import("./pages/admin/InvoiceEditor"));
+const AdminDashboard = rolePage("admin", () => import("./pages/admin/AdminDashboard"));
+const Inventory = rolePage("admin", () => import("./pages/admin/Inventory"));
+const AddStock = rolePage("admin", () => import("./pages/admin/AddStock"));
+const AddVaccine = rolePage("admin", () => import("./pages/admin/AddVaccine"));
+const AdminAllocation = rolePage("admin", () => import("./pages/admin/AdminAllocation"));
+const AdminOrderHistory = rolePage("admin", () => import("./pages/admin/AdminOrderHistory"));
+const Deliveries = rolePage("admin", () => import("./pages/admin/Deliveries"));
+const AdminLiveTracking = rolePage("admin", () => import("./pages/admin/AdminLiveTracking"));
+const AdminDeliveryCalendar = rolePage("admin", () => import("./pages/admin/AdminDeliveryCalendar"));
+const Riders = rolePage("admin", () => import("./pages/admin/Riders"));
+const Alerts = rolePage("admin", () => import("./pages/admin/Alerts"));
+const Analytics = rolePage("admin", () => import("./pages/admin/Analytics"));
+const AiInventoryAnalytics = rolePage("admin", () => import("./pages/admin/AiInventoryAnalytics"));
+const Settings = rolePage("admin", () => import("./pages/admin/Settings"));
+const Clinics = rolePage("admin", () => import("./pages/admin/Clinics"));
+const Invoices = rolePage("admin", () => import("./pages/admin/Invoices"));
+const AuditTrail = rolePage("admin", () => import("./pages/admin/AuditTrail"));
+const InvoiceEditor = rolePage("admin", () => import("./pages/admin/InvoiceEditor"));
 
 const SalesRepShell = lazy(() => import("./pages/salesRep/SalesRepShell"));
-const SalesRepDashboard = lazy(() => import("./pages/salesRep/SalesRepDashboard"));
-const SalesRepInventory = lazy(() => import("./pages/salesRep/SalesRepInventory"));
-const SalesRepRequestOrder = lazy(() => import("./pages/salesRep/SalesRepRequestOrder"));
-const SalesRepPlaceOrder = lazy(() => import("./pages/salesRep/SalesRepPlaceOrder"));
-const SalesRepOrderConfirmation = lazy(() => import("./pages/salesRep/SalesRepOrderConfirmation"));
-const SalesRepOrderTracking = lazy(() => import("./pages/salesRep/SalesRepOrderTracking"));
-const SalesRepLiveMonitoring = lazy(() => import("./pages/salesRep/SalesRepLiveMonitoring"));
-const SalesRepOrderHistory = lazy(() => import("./pages/salesRep/SalesRepOrderHistory"));
-const SalesRepAlerts = lazy(() => import("./pages/salesRep/SalesRepAlerts"));
-const SalesRepSettings = lazy(() => import("./pages/salesRep/SalesRepSettings"));
+const SalesRepDashboard = rolePage("salesrep", () => import("./pages/salesRep/SalesRepDashboard"));
+const SalesRepInventory = rolePage("salesrep", () => import("./pages/salesRep/SalesRepInventory"));
+const SalesRepRequestOrder = rolePage("salesrep", () => import("./pages/salesRep/SalesRepRequestOrder"));
+const SalesRepPlaceOrder = rolePage("salesrep", () => import("./pages/salesRep/SalesRepPlaceOrder"));
+const SalesRepOrderConfirmation = rolePage("salesrep", () => import("./pages/salesRep/SalesRepOrderConfirmation"));
+const SalesRepOrderTracking = rolePage("salesrep", () => import("./pages/salesRep/SalesRepOrderTracking"));
+const SalesRepLiveMonitoring = rolePage("salesrep", () => import("./pages/salesRep/SalesRepLiveMonitoring"));
+const SalesRepOrderHistory = rolePage("salesrep", () => import("./pages/salesRep/SalesRepOrderHistory"));
+const SalesRepAlerts = rolePage("salesrep", () => import("./pages/salesRep/SalesRepAlerts"));
+const SalesRepSettings = rolePage("salesrep", () => import("./pages/salesRep/SalesRepSettings"));
 
 const DispatcherLayout = lazy(() => import("./pages/dispatcher/DispatcherLayout"));
-const DispatcherDashboard = lazy(() => import("./pages/dispatcher/DispatcherDashboard"));
-const DispatcherSchedule = lazy(() => import("./pages/dispatcher/DispatcherSchedule"));
-const DispatcherAssignRider = lazy(() => import("./pages/dispatcher/DispatcherAssignRider"));
-const DispatcherShipments = lazy(() => import("./pages/dispatcher/DispatcherShipments"));
-const DispatcherCargoLoading = lazy(() => import("./pages/dispatcher/DispatcherCargoLoading"));
-const DispatcherGeofence = lazy(() => import("./pages/dispatcher/DispatcherGeofence"));
-const DispatcherLiveTracking = lazy(() => import("./pages/dispatcher/DispatcherLiveTracking"));
-const DispatcherSettings = lazy(() => import("./pages/dispatcher/DispatcherSettings"));
+const DispatcherDashboard = rolePage("dispatcher", () => import("./pages/dispatcher/DispatcherDashboard"));
+const DispatcherSchedule = rolePage("dispatcher", () => import("./pages/dispatcher/DispatcherSchedule"));
+const DispatcherAssignRider = rolePage("dispatcher", () => import("./pages/dispatcher/DispatcherAssignRider"));
+const DispatcherShipments = rolePage("dispatcher", () => import("./pages/dispatcher/DispatcherShipments"));
+const DispatcherCargoLoading = rolePage("dispatcher", () => import("./pages/dispatcher/DispatcherCargoLoading"));
+const DispatcherGeofence = rolePage("dispatcher", () => import("./pages/dispatcher/DispatcherGeofence"));
+const DispatcherLiveTracking = rolePage("dispatcher", () => import("./pages/dispatcher/DispatcherLiveTracking"));
+const DispatcherSettings = rolePage("dispatcher", () => import("./pages/dispatcher/DispatcherSettings"));
 
 function App() {
   return (

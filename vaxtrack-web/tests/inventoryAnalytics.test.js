@@ -186,7 +186,7 @@ test("30 · the busy-season form accepts exactly what the server and rules accep
 
 test("the page is an Admin route in the persistent shell, linked from the sidebar", () => {
   const app = read("src/App.jsx");
-  assert.match(app, /const AiInventoryAnalytics = lazy\(\(\) => import\("\.\/pages\/admin\/AiInventoryAnalytics"\)\);/);
+  assert.match(app, /const AiInventoryAnalytics = rolePage\("admin", \(\) => import\("\.\/pages\/admin\/AiInventoryAnalytics"\)\);/);
   assert.match(app, /<Route path="\/admin\/ai-inventory-analytics" element=\{<AiInventoryAnalytics \/>\} \/>/);
   const shell = read("src/components/admin/AdminShell.jsx");
   assert.match(shell, /"\/admin\/ai-inventory-analytics": "Inventory Forecast"/);

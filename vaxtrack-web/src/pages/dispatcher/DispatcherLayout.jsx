@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, Suspense } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
+import { preloadRolePages } from "../../services/routePreload";
 import {
   Bell,
   CalendarClock,
@@ -63,6 +64,8 @@ function DispatcherLayout() {
   const meta = metaForDispatcher(location.pathname);
   const active = meta.key;
   const title = meta.title;
+
+  useEffect(() => preloadRolePages("dispatcher"), []);
 
   const [showNotifications, setShowNotifications] = useState(false);
 
@@ -560,6 +563,7 @@ function DispatcherLayout() {
             animation; the sidebar/topbar above stay mounted. The Suspense
             fallback is scoped here, so a lazy chunk load never blanks the rail. */}
         <Suspense
+          key={location.pathname}
           fallback={
             <div className="route-view-fallback" role="status" aria-live="polite">
               <span className="rv-spinner" aria-hidden="true" />

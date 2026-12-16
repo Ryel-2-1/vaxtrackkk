@@ -37,6 +37,8 @@
   min-height: 60vh;
   color: var(--gray-500);
   font-size: 14px;
+  /* Waits a moment, so a page that is already downloaded never flashes it. */
+  animation: routeViewIn 0.2s ease 0.25s both;
 }
 
 .route-view-fallback .rv-spinner {

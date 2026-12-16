@@ -473,6 +473,10 @@
   align-items: flex-start;
 }
 
+.dispatcher-dash-alert > svg {
+  flex-shrink: 0;
+}
+
 .dispatcher-dash-alert strong {
   display: block;
   font-size: 13px;
@@ -2482,9 +2486,6 @@
 }
 .shp-table tbody tr:hover td {
   background: var(--green-50) !important;
-}
-.shp-row-delayed td:first-child {
-  box-shadow: inset 3px 0 0 var(--danger-text) !important;
 }
 
 .shp-order-id {

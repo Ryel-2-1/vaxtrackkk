@@ -1020,7 +1020,6 @@ function ShipmentRow({ order, now, updating, onRequestCancel, onRequestReassign,
   const earlyDispatch = isEarlyDispatchAnomaly(order, sKey, now);
   const correctable = canCorrectDestination(order);
   const awaitingApproval = !!order.destinationChangeRequest;
-  const isDelayed = sKey === "delayed" || sKey === "delivery_failed";
   const isCompleted = sKey === "delivered" || sKey === "completed";
   const isCancelled = sKey === "cancelled" || sKey === "canceled";
   const offlineReview = pendingOfflineReview(order);
@@ -1033,7 +1032,7 @@ function ShipmentRow({ order, now, updating, onRequestCancel, onRequestReassign,
   const updated = formatTime(order.updatedAt || order.assignedAt || order.createdAt);
 
   return (
-    <tr ref={rowRef} className={`${isDelayed ? "shp-row-delayed" : ""}${focused ? " shp-row-focus" : ""}`} aria-current={focused ? "true" : undefined}>
+    <tr ref={rowRef} className={focused ? "shp-row-focus" : undefined} aria-current={focused ? "true" : undefined}>
       <td>
         <div className="shp-order-content">
           <span className="shp-order-id">{orderNum}</span>
