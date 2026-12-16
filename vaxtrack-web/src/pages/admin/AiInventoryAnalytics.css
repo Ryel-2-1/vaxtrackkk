@@ -256,7 +256,32 @@
   white-space: nowrap;
 }
 .inventory-page .aia-list-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
   margin-bottom: 16px;
+}
+.inventory-page .aia-refresh {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+}
+.inventory-page .aia-refresh:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+/* The amount to order is what the page is for. */
+.inventory-page .aia-main-table .aia-suggested strong {
+  color: var(--gray-900);
+  font-size: 16px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.inventory-page .aia-main-table .aia-suggested span {
+  font-size: 13px;
+  font-weight: 500;
 }
 .inventory-page .aia-list-head h2 {
   font-size: 22px;
@@ -537,7 +562,12 @@
 }
 
 @media (max-width: 640px) {
-  /* Each vaccine becomes a short stack, so nothing scrolls sideways. */
+  /* Each vaccine becomes a short stack, so nothing scrolls sideways, and the
+     page scrolls instead of the list (paged-tables.css caps it on wide screens). */
+  .inventory-page .aia-card > .aia-table-wrap {
+    max-height: none !important;
+    overflow: visible !important;
+  }
   .inventory-page .aia-main-table thead {
     display: none;
   }

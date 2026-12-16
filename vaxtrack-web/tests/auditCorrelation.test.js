@@ -89,6 +89,7 @@ test("every state-changing callable the web calls is correlated; read-only ones 
   const readOnly = new Set([
     "getOrderMedRepNames", "listMedRepDoctorAddresses", "getCancelledShipmentAudit",
     "getStaffEmailVerification", "previewRiderRecovery", "getReservationProvenance", "getSalesReport",
+    "getSuggestedOrders",
   ]);
   const serverSrc = read("functions/src/auditLog.js");
   for (const name of readOnly) assert.ok(serverSrc.includes(`"${name}"`), `${name} is read-only on the server too`);

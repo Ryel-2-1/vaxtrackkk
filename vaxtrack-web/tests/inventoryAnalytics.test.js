@@ -6,13 +6,10 @@ import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import {
   ANALYTICS_DISCLAIMER,
-  BASELINE_LABEL,
   HORIZONS,
-  NO_FORECAST_MESSAGE,
   PRIMARY_HORIZON,
   STALE_AFTER_DAYS,
   analyticsConfigPayload,
-  configChangedSinceForecast,
   configFormFrom,
   forecastRow,
   forecastsByVaccine,
@@ -21,8 +18,8 @@ import {
   sortRows,
 } from "../src/services/inventoryAnalytics.js";
 
-// Admin › AI Inventory Analytics (web). The page shows only server-generated
-// forecasts; these tests pin that nothing is fabricated, that the empty state
+// Admin › Suggested Orders (web). The page shows only what the server worked
+// out (functions/src/suggestedOrders.js); these tests pin that nothing is fabricated, that the empty state
 // is honest, and that the web and server agree on every shared rule.
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -30,17 +27,23 @@ const root = join(here, "..");
 const read = (...p) => readFileSync(join(root, ...p), "utf8").replace(/\r\n/g, "\n");
 const require = createRequire(import.meta.url);
 const serverRisk = require("../functions/src/analyticsRisk.js");
-const serverEngine = require("../functions/src/forecastEngine.js");
 const serverAnalytics = require("../functions/src/inventoryAnalytics.js");
 const serverRun = require("../functions/src/inventoryAnalyticsRun.js");
+const { buildSuggestedOrders } = require("../functions/src/suggestedOrders.js");
 
 const ts = (iso) => ({ toMillis: () => Date.parse(iso) });
 const LONG_NAME = "Moderna COVID-19 Vaccine (Bivalent, Original and Omicron BA.4/BA.5) — 0.5 mL multi-dose vial";
 
-/** A real forecast document, produced by the SERVER plan (not hand-written). */
+/** Run the SERVER's plan and suggestions over the same documents (nothing hand-written). */
+function suggest(input) {
+  const plan = serverRun.buildAnalyticsPlan(input);
+  return buildSuggestedOrders({ ...input, run: plan.run, forecasts: plan.forecasts }).suggestions;
+}
+const monthOf = (docs, vaccineId) => forecastRow(docs.find((d) => d.vaccineId === vaccineId && d.horizonDays === 30));
+
 function serverForecasts() {
   const line = (q) => ({ productKey: "vacA", quantity: q, reservedQuantity: q, backorderedQuantity: 0 });
-  const plan = serverRun.buildAnalyticsPlan({
+  return suggest({
     now: new Date("2026-10-09T04:00:00.000Z"),
     orders: Array.from({ length: 10 }, (_, i) => ({
       id: `o${i}`,
@@ -53,36 +56,33 @@ function serverForecasts() {
     ],
     configs: [],
   });
-  return { plan, docs: plan.forecasts.map((f) => ({ id: f.id, ...f.data, generatedAt: ts("2026-10-09T05:00:00Z") })) };
 }
 
 test("the web's shared constants equal the server's", () => {
   assert.deepEqual(HORIZONS, serverAnalytics.HORIZONS);
   assert.equal(PRIMARY_HORIZON, serverAnalytics.PRIMARY_HORIZON);
-  assert.equal(BASELINE_LABEL, serverEngine.BASELINE_LABEL);
-  assert.equal(ANALYTICS_DISCLAIMER, "Forecasts are only a guide and never change stock by themselves.");
+  assert.equal(ANALYTICS_DISCLAIMER, "Suggested orders are only a guide and never change stock by themselves.");
 });
 
 test("31 · rows show only stored figures: a missing value is '—' or its reason, never a number", () => {
-  const { docs } = serverForecasts();
-  const b = forecastRow(docs.find((d) => d.id === "vacB__all__30d"));
+  const docs = serverForecasts();
+  const b = monthOf(docs, "vacB");
   assert.equal(b.predicted, "—", "insufficient history: no forecast");
   assert.equal(b.insufficient, true);
-  assert.equal(b.reorder, "—", "no forecast → no suggested order");
+  assert.equal(b.suggested, "—", "no sales history → no suggested order");
   assert.equal(b.sku, "No SKU");
   assert.equal(b.confidence, "Insufficient data");
   assert.equal(b.riskLabel, "Unknown");
 
-  const a = forecastRow(docs.find((d) => d.id === "vacA__all__30d"));
+  const a = monthOf(docs, "vacA");
   assert.equal(a.predicted, "300");
-  assert.equal(a.available, "500");
-  assert.equal(a.reorder, "0", "500 in stock covers the 300 expected");
+  assert.equal(a.free, "500");
+  assert.equal(a.suggested, "0", "500 in stock covers the 300 expected");
 
   // A document with nothing in it renders nothing invented.
   const empty = forecastRow({ vaccineId: "x", stockoutRiskLevel: "bogus" });
-  for (const key of ["available", "reserved", "backordered", "predicted", "currentShortage", "totalShortage"]) assert.equal(empty[key], "—", key);
+  for (const key of ["free", "suggested", "backordered", "predicted", "currentShortage", "totalShortage"]) assert.equal(empty[key], "—", key);
   assert.equal(empty.forecastShortage, "Insufficient history", "no forecast → no forecasted-shortage number");
-  assert.equal(empty.reorder, "—");
   assert.equal(empty.risk, "unknown");
   assert.equal(empty.name, "Name not recorded");
   for (const bad of [null, undefined, -1, 1.5, "300", Number.NaN]) assert.equal(formatQuantity(bad), "—", String(bad));
@@ -92,7 +92,8 @@ test("31 · the page has no sample data and never computes a forecast itself", (
   const page = read("src/pages/admin/AiInventoryAnalytics.jsx");
   assert.doesNotMatch(page, /sample(Forecasts?|Data|Rows)|mock|placeholderForecast|fakeForecast|DEMO_/i);
   assert.doesNotMatch(page, /functions\/src|forecastEngine|predict\(/, "no forecasting in the browser");
-  assert.match(page, /subscribeInventoryForecasts/);
+  assert.match(page, /loadSuggestedOrders\(\)/);
+  assert.match(read("src/services/suggestedOrdersService.js"), /httpsCallable\([^\n]*"getSuggestedOrders"\)/);
   const service = read("src/services/inventoryAnalyticsService.js");
   // The only client write is the configuration.
   assert.equal((service.match(/setDoc\(/g) ?? []).length, 1);
@@ -100,27 +101,28 @@ test("31 · the page has no sample data and never computes a forecast itself", (
   assert.doesNotMatch(service, /addDoc|updateDoc|deleteDoc|writeBatch|runTransaction/);
 });
 
-test("32 · no run, or a run with no forecasts, shows the empty state", () => {
-  const { docs, plan } = serverForecasts();
-  assert.equal(forecastsByVaccine(docs, null).size, 0, "no run → nothing shown");
-  assert.equal(forecastsByVaccine(docs, "some-other-run").size, 0, "forecasts of another run are not shown");
-  assert.equal(forecastsByVaccine(docs, plan.runId).size, 2);
+test("32 · loading, failing and having nothing to show are three different states", () => {
+  assert.equal(forecastsByVaccine(serverForecasts()).size, 2);
+  assert.equal(forecastsByVaccine([]).size, 0);
   const page = read("src/pages/admin/AiInventoryAnalytics.jsx");
-  assert.equal(NO_FORECAST_MESSAGE, "No forecast yet.");
-  assert.match(page, /run === null \|\| rows\.length === 0/);
+  assert.match(page, /rows\.length === 0/);
   assert.match(page, /\{NO_FORECAST_MESSAGE\}/);
-  // A refused read is its own state (never the empty state), decided by the
-  // shared mapper; other failures get the mapped load message.
-  assert.match(page, /liveErrorKind\(err\) === "permission" \? "permission" : liveErrorMessage\(err, "inventory analytics"\)/);
-  assert.match(page, /You do not have permission to view inventory analytics/);
-  assert.match(page, /Loading inventory analytics/);
-  assert.match(page, /This forecast is out of date/);
+  assert.match(page, /Working out what to order…/);
+  assert.match(page, /onClick=\{refresh\}>Try again/);
+  // A failed refresh keeps the list and says how old it is; a late answer never replaces a newer one.
+  assert.match(page, /The list below was worked out at \{formatCheckedTime\(result\.checkedAtMs\)\}/);
+  assert.match(page, /request === requestRef\.current/);
+  // Without sales history, only waiting orders are suggested, and the page says so.
+  assert.match(page, /\{!history && \(/);
+  assert.match(page, /the sales history was last updated/);
   assert.match(page, /VaxTrack needs at least 4 full weeks/);
+  const service = read("src/services/suggestedOrdersService.js");
+  assert.match(service, /You do not have permission to view suggested orders/);
 });
 
 test("33 · full vaccine names and SKUs stay readable — never truncated", () => {
-  const { docs } = serverForecasts();
-  const a = forecastRow(docs.find((d) => d.id === "vacA__all__30d"));
+  const docs = serverForecasts();
+  const a = monthOf(docs, "vacA");
   assert.equal(a.name, LONG_NAME);
   assert.equal(a.sku, "MOD-STG-001-BIVALENT-0.5ML");
   const css = read("src/pages/admin/AiInventoryAnalytics.css");
@@ -130,10 +132,8 @@ test("33 · full vaccine names and SKUs stay readable — never truncated", () =
   assert.match(nameRule, /overflow-wrap: anywhere/);
 });
 
-test("rows sort High first", () => {
-  const { docs, plan } = serverForecasts();
-  const rows = [...forecastsByVaccine(docs, plan.runId).values()].map((h) => forecastRow(h[30]));
-  assert.equal(rows.length, 2);
+test("the most urgent vaccine comes first, then whichever runs out soonest", () => {
+  assert.deepEqual(sortRows([{ risk: "high", name: "A", lastsDays: 20 }, { risk: "high", name: "B", lastsDays: 3 }]).map((r) => r.name), ["B", "A"]);
   const sorted = sortRows([
     { risk: "low", name: "B" },
     { risk: "high", name: "Z" },
@@ -143,19 +143,11 @@ test("rows sort High first", () => {
   assert.deepEqual(sorted.map((r) => r.risk), ["high", "medium", "unknown", "low"]);
 });
 
-test("stale and changed-configuration detection", () => {
+test("old sales history is detected", () => {
   const generated = ts("2026-10-01T00:00:00Z");
   assert.equal(isStale(generated, Date.parse("2026-10-07T00:00:00Z")), false);
   assert.equal(isStale(generated, Date.parse(`2026-10-0${1 + STALE_AFTER_DAYS}T00:00:01Z`)), true);
   assert.equal(isStale(null), true, "no time at all is never treated as fresh");
-  const season = { busyMonths: [12], busyIncreasePercent: 50 };
-  assert.equal(configChangedSinceForecast({ ...season, updatedAt: ts("2026-10-02T00:00:00Z") }, { generatedAt: generated }), true);
-  assert.equal(configChangedSinceForecast({ ...season, updatedAt: ts("2026-09-30T00:00:00Z") }, { generatedAt: generated }), false);
-  assert.equal(
-    configChangedSinceForecast({ leadTimeDays: 14, safetyStockQuantity: 20, updatedAt: ts("2026-10-02T00:00:00Z") }, { generatedAt: generated }),
-    false,
-    "an old reorder setting is not a season change"
-  );
 });
 
 test("30 · the busy-season form accepts exactly what the server and rules accept", () => {
@@ -189,7 +181,7 @@ test("the page is an Admin route in the persistent shell, linked from the sideba
   assert.match(app, /const AiInventoryAnalytics = rolePage\("admin", \(\) => import\("\.\/pages\/admin\/AiInventoryAnalytics"\)\);/);
   assert.match(app, /<Route path="\/admin\/ai-inventory-analytics" element=\{<AiInventoryAnalytics \/>\} \/>/);
   const shell = read("src/components/admin/AdminShell.jsx");
-  assert.match(shell, /"\/admin\/ai-inventory-analytics": "Inventory Forecast"/);
+  assert.match(shell, /"\/admin\/ai-inventory-analytics": "Suggested Orders"/);
   // The route's wrapper class lives in the shell's class map (adminShellClasses.js).
   assert.match(read("src/components/admin/adminShellClasses.js"), /"\/admin\/ai-inventory-analytics": "inventory-page adl-root"/);
   const sidebar = read("src/components/admin/AdminSidebar.jsx");
@@ -210,7 +202,7 @@ test("the page names its environment; staging carries the seed/test-data warning
   assert.equal(environmentNotice("demo-x").warning, null);
   for (const none of [undefined, null, "", "  "]) assert.equal(environmentNotice(none), null);
   const page = read("src/pages/admin/AiInventoryAnalytics.jsx");
-  assert.match(page, /environmentNotice\(import\.meta\.env\.VITE_FIREBASE_PROJECT_ID \|\| run\?\.projectId\)/);
+  assert.match(page, /environmentNotice\(import\.meta\.env\.VITE_FIREBASE_PROJECT_ID\)/);
   assert.match(page, /\{ANALYTICS_DISCLAIMER\}/, "the advisory disclaimer stays");
   assert.match(page, /environment\.warning && <> — \{environment\.warning\}<\/>/);
 });
@@ -218,7 +210,7 @@ test("the page names its environment; staging carries the seed/test-data warning
 test("the page separates a current shortage, a forecasted shortage and insufficient forecast history", () => {
   // The staging case: 0 available, 2 backordered, not enough history — built by the SERVER plan.
   const line = (q) => ({ productKey: "vacA", quantity: q, reservedQuantity: q, backorderedQuantity: 0 });
-  const plan = serverRun.buildAnalyticsPlan({
+  const docs = suggest({
     now: new Date("2026-10-09T04:00:00.000Z"),
     orders: [
       { id: "d1", data: { status: "delivered", requestedDeliveryDate: "2026-09-29", items: [line(1)] } },
@@ -229,10 +221,11 @@ test("the page separates a current shortage, a forecasted shortage and insuffici
     vaccines: [{ id: "vacA", data: { vaccineName: "Vaccine A", internalSku: "SKU-A" } }],
     configs: [],
   });
-  const row = forecastRow({ ...plan.forecasts.find((f) => f.id === "vacA__all__30d").data, generatedAt: ts("2026-10-09T05:00:00Z") });
+  const row = monthOf(docs, "vacA");
   assert.deepEqual(
-    [row.risk, row.riskBasisLabel, row.currentShortage, row.hasCurrentShortage, row.forecastShortage, row.predicted, row.confidence, row.reorder],
-    ["high", "Current shortage", "2", true, "Insufficient history", "—", "Insufficient data", "—"]
+    [row.risk, row.riskBasisLabel, row.currentShortage, row.hasCurrentShortage, row.forecastShortage, row.predicted, row.confidence, row.suggested],
+    ["high", "Current shortage", "2", true, "Insufficient history", "—", "Insufficient data", "2"],
+    "the 2 vials an order waits for are suggested, and no future need is made up"
   );
   const page = read("src/pages/admin/AiInventoryAnalytics.jsx");
   // Plain words (2026-11-10), same separation: a shortage from orders already

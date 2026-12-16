@@ -70,6 +70,8 @@ const CALLABLE_NAMES = [
   // Read-only sales reports (functions/src/reportsOps.js): reads orders, the
   // catalog and batches; writes nothing (checked below).
   "getSalesReport",
+  // Read-only suggested orders (functions/src/suggestedOrders.js): writes nothing.
+  "getSuggestedOrders",
 ];
 
 test("the callables are the only inventory-affecting entry points", () => {
@@ -561,8 +563,8 @@ test("the confirmation shows the server's stored money, never a client figure", 
   }
 });
 
-test("sales reports only read: no write anywhere in reports.js or reportsOps.js (2026-12-06)", () => {
-  for (const p of ["functions/src/reports.js", "functions/src/reportsOps.js"]) {
+test("sales reports only read: no write anywhere in reports.js, reportsOps.js or suggestedOrders.js", () => {
+  for (const p of ["functions/src/reports.js", "functions/src/reportsOps.js", "functions/src/suggestedOrders.js"]) {
     const code = read(p).replace(/^\s*(\*|\/\/).*$/gm, "");
     // Firestore writes only (a Map's .set / a Set's .add are not writes).
     assert.equal(/\b(tx|ref|writeBatch|bulkWriter)\.(update|set|create|delete)\(|\.doc\([^)]*\)\.(update|set|create|delete)\(|collection\([^)]*\)\.add\(|runTransaction|\.batch\(\)/.test(code), false, `${p} never writes`);

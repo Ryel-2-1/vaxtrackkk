@@ -43,7 +43,7 @@ Gaps before suggestions can be trusted:
 - **Pack size / minimum multiples.** Suggestions are in vials; orders to suppliers are in boxes.
 - **Stockouts hide demand.** Weeks with zero stock record zero sales; the average then under-suggests. Backorders are counted separately, but lost sales (orders never placed) are invisible.
 - **Promos and one-off spikes** inflate the next 8 weeks.
-- **Freshness.** Suggestions must be computed from inventory read at the moment of the suggestion, not from the last generator run.
+- **Freshness.** Done 2026-12-16 for stock, waiting orders and busy seasons (below). The weekly sales history still comes from the last generator run.
 
 ### Questions for the client (what actually triggers a reorder)
 1. What triggers a reorder today — a fixed day, a stock level, a sales rep request?
@@ -56,6 +56,11 @@ Gaps before suggestions can be trusted:
 
 ### How suggestions would use fresh inventory (proposal)
 `suggested = roundUpToMultiple(max(0, forecast(leadTime + reviewPeriod) + safetyStock − freeStockNow − confirmedIncomingBy(leadTime) + backorders), packMultiple)`, with `freeStockNow` from `allocatableUnits` at the moment of the request and expiry-aware (stock expiring before it can be sold does not count — `checkoutExpiry.js` logic).
+
+### Built 2026-12-16: Suggested Orders
+The Admin page Inventory Forecast is now **Suggested Orders** (`functions/src/suggestedOrders.js`, read-only callable `getSuggestedOrders`). It covers 30 days, in vials: expected need + waiting orders − usable stock, with stock read when the page opens. Stock that would expire before it is used is not counted. Nothing is ordered automatically.
+
+Still open, pending the client's answers above: lead time, pack size, safety stock, and how to treat promos and stockout weeks. The backtest and shadow mode below have not been run.
 
 ### Testing for overstock before enabling
 - **Backtest**: replay the last 6–12 months week by week, apply the suggestion rule, simulate arrivals after lead time; report units that **expired unsold**, peak weeks of cover, and stockout weeks, against what actually happened.

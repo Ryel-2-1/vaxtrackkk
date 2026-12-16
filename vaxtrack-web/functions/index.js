@@ -81,6 +81,7 @@ const offlineCompletionOps = require("./src/offlineCompletionOps");
 const staffAccounts = require("./src/staffAccounts");
 const auditLog = require("./src/auditLog");
 const reportsOps = require("./src/reportsOps");
+const suggestedOrders = require("./src/suggestedOrders");
 const stockAlertsOps = require("./src/stockAlertsOps");
 const riderPushOps = require("./src/riderPushOps");
 const requestedArrivalOps = require("./src/requestedArrivalOps");
@@ -483,6 +484,13 @@ exports.setStaffRole = callable(
 exports.getSalesReport = callable(
   "getSalesReport",
   ({ db, uid, data, now }) => reportsOps.getSalesReport({ db, uid, payload: data, now })
+);
+
+// Read-only, Admin only: vials to order per vaccine, from the saved sales
+// history and the stock, waiting orders and busy seasons as they are now.
+exports.getSuggestedOrders = callable(
+  "getSuggestedOrders",
+  ({ db, uid, now }) => suggestedOrders.getSuggestedOrders({ db, uid, now })
 );
 
 // Soft delete: keeps users/{uid} for history, removes all access (2026-12-06).

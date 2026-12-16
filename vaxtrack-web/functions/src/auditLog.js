@@ -56,6 +56,7 @@ const READ_ONLY_CALLABLES = Object.freeze(new Set([
   "previewRiderRecovery",
   "getReservationProvenance",
   "getSalesReport",
+  "getSuggestedOrders",
 ]));
 
 /** Payload keys that name the affected record, in priority order: [key, targetType]. */

@@ -1,33 +1,40 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { FORECAST_STATUS_HELP, forecastAdvice, forecastViewCounts, plainDataNote, plainFigures, plainForecastStory, plainSeasonLine, seasonSummary, shortDay } from "../src/services/inventoryAnalytics.js";
+import { FORECAST_STATUS_HELP, forecastAdvice, orderTotals, forecastViewCounts, plainDataNote, plainFigures, plainForecastStory, plainSeasonLine, seasonSummary, shortDay } from "../src/services/inventoryAnalytics.js";
 
-const row = (over = {}) => ({ risk: "unknown", reorderQuantity: null, insufficient: false, hasCurrentShortage: false, ...over });
+const row = (over = {}) => ({ risk: "unknown", suggestedQuantity: null, insufficient: false, hasBackorders: false, backordered: "0", lastsDays: null, expiringQuantity: 0, ...over });
 
-test("a high-risk vaccine says how much to order", () => {
-  const a = forecastAdvice(row({ risk: "high", reorderQuantity: 3 }));
-  assert.deepEqual([a.view, a.status, a.action, a.button], ["attention", "Order now", "Order 3 vials", "See why"]);
-  assert.equal(forecastAdvice(row({ risk: "high", reorderQuantity: 1 })).action, "Order 1 vial");
+test("a vaccine to order says how many vials and why", () => {
+  const a = forecastAdvice(row({ risk: "high", suggestedQuantity: 90, lastsDays: 7, hasBackorders: true, backordered: "10" }));
+  assert.deepEqual([a.view, a.status, a.action, a.button], ["attention", "Order now", "Order 90 vials", "See why"]);
+  assert.equal(a.why, "10 vials are already promised to waiting orders. Runs out in about 7 days.");
+  assert.equal(forecastAdvice(row({ risk: "high", suggestedQuantity: 1 })).action, "Order 1 vial");
+  assert.equal(forecastAdvice(row({ risk: "high", suggestedQuantity: 1, lastsDays: 0 })).why, "No stock left for new orders.");
+  assert.match(forecastAdvice(row({ risk: "high", suggestedQuantity: 5, lastsDays: 1, expiringQuantity: 80 })).why, /about 1 day\. 80 vials will expire before they can be used\./);
 });
 
-test("no quantity is invented: high risk without a figure asks for a review", () => {
-  const a = forecastAdvice(row({ risk: "high", hasCurrentShortage: true }));
-  assert.deepEqual([a.action, a.button], ["Review this vaccine", "See why"]);
-  assert.match(a.why, /already placed/);
+test("no quantity is invented: without a figure it asks for a review", () => {
+  assert.equal(forecastAdvice(row({ risk: "high" })).action, "Review this vaccine");
 });
 
-test("the other states each give one plain instruction", () => {
+test("with too little history, the amount is for waiting orders only and says so", () => {
+  const a = forecastAdvice(row({ risk: "high", suggestedQuantity: 7, insufficient: true, hasBackorders: true, backordered: "12" }));
+  assert.equal(a.why, "12 vials are already promised to waiting orders. Too few weeks of sales to suggest more than that.");
+});
+
+test("running low gives an amount too; the other states need nothing", () => {
+  const low = forecastAdvice(row({ risk: "medium", suggestedQuantity: 18, lastsDays: 32 }));
+  assert.deepEqual([low.view, low.status, low.action, low.why], ["attention", "Running low", "Order 18 vials", "Lasts about 32 days; this brings back a week to spare."]);
   assert.deepEqual(
-    [row({ risk: "medium", reorderQuantity: 0 }), row({ risk: "low" }), row({ insufficient: true }), row()]
-      .map((r) => { const a = forecastAdvice(r); return [a.view, a.status, a.action]; }),
-    [
-      ["attention", "Running low", "Plan an order soon"],
-      ["enough", "Enough stock", "No order needed"],
-      ["history", "Not enough history", "Nothing to do yet"],
-      ["history", "Waiting for update", "Nothing to do yet"],
-    ]
+    [row({ risk: "low", suggestedQuantity: 0 }), row({ insufficient: true })].map((r) => { const a = forecastAdvice(r); return [a.view, a.status, a.action]; }),
+    [["enough", "Enough stock", "No order needed"], ["history", "Not enough history", "Nothing to suggest yet"]]
   );
+});
+
+test("the totals count only vaccines with an amount to order", () => {
+  assert.deepEqual(orderTotals([row({ suggestedQuantity: 90 }), row({ suggestedQuantity: 18 }), row({ suggestedQuantity: 0 }), row()]), { vaccines: 2, vials: 108 });
+  assert.deepEqual(orderTotals([]), { vaccines: 0, vials: 0 });
 });
 
 test("the view counts add up to every vaccine", () => {
@@ -48,7 +55,6 @@ test("the help explains every status the list can show, and nothing else", () =>
     forecastAdvice(row({ insufficient: true })).status,
   ]);
   assert.deepEqual(new Set(FORECAST_STATUS_HELP.map((h) => h.status)), shown);
-  assert.equal(forecastAdvice(row()).status, "Waiting for update", "only an older forecast shows this, for one update");
   for (const h of FORECAST_STATUS_HELP) assert.ok(h.meaning.length < 160, `${h.status}: one short sentence or two`);
 });
 
@@ -85,7 +91,10 @@ const JARGON = /horizon|backorder|baseline|weighted|moving average|lead time|saf
 const forecastDoc = {
   horizonDays: 30,
   usableWeekCount: 6,
-  recommendedReorderQuantity: 0,
+  suggestedQuantity: 0,
+  freeQuantity: 788,
+  expiringQuantity: 0,
+  arrivingLaterQuantity: 0,
   seasonAdjustment: { source: "none", percent: 0, busyMonths: [] },
   explanationFactors: [
     { key: "weekly_rate", label: "Weighted weekly demand", value: "4.48 vials per week" },
@@ -110,14 +119,19 @@ test("the workings are told in everyday words, from the stored numbers only", ()
   for (const f of plainFigures(forecastDoc)) assert.doesNotMatch(f.label, JARGON, f.label);
   assert.equal(plainFigures(forecastDoc).find((f) => f.label === "Suggested order").value, "0");
   const busy = {
-    ...forecastDoc, recommendedReorderQuantity: 12,
+    ...forecastDoc, suggestedQuantity: 12,
     seasonAdjustment: { source: "calendar", percent: 50, busyMonths: [12] },
-    calculation: { ...forecastDoc.calculation, baseDemandQuantity: 13, recommendedReorderQuantity: 12 },
+    calculation: { ...forecastDoc.calculation, baseDemandQuantity: 13, totalProjectedShortageQuantity: 12 },
   };
   const busyStory = plainForecastStory(busy);
   assert.ok(busyStory.includes("Dec is a busy month for this vaccine, so about 50% more is expected than usual."));
   assert.equal(busyStory.at(-1), "To cover the next 30 days, order 12 vials.");
   for (const line of busyStory) assert.doesNotMatch(line, JARGON, line);
+  assert.equal(plainForecastStory({ ...forecastDoc, suggestedQuantity: 4 }).at(-1), "That is less than a week's worth, so order 4 vials to keep a week to spare.");
+  const expiring = { ...forecastDoc, expiringQuantity: 80, arrivingLaterQuantity: 20 };
+  assert.ok(plainForecastStory(expiring).includes("80 vials of that will expire before they can be used, so they are not counted."));
+  assert.ok(plainForecastStory(expiring).includes("Another 20 vials will arrive after these 30 days, so they are not counted."));
+  assert.equal(plainFigures(expiring).find((f) => f.label.startsWith("Will expire")).value, "80");
   assert.match(plainForecastStory({ ...forecastDoc, usableWeekCount: 2, calculation: {} })[0], /only 2 weeks of orders/);
 });
 

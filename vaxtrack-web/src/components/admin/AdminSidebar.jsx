@@ -190,7 +190,7 @@ export function AdminSidebar({ active: activeProp, onLogout }) {
             to="/admin/ai-inventory-analytics"
           >
             <TrendingUp size={16} aria-hidden="true" />
-            <span>Inventory Forecast</span>
+            <span>Suggested Orders</span>
           </Link>
 
           <p className="admin-nav-group">Fulfillment &amp; Dispatch</p>

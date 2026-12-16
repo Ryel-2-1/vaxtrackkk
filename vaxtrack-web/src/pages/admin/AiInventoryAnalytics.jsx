@@ -1,24 +1,18 @@
-import { useEffect, useId, useMemo, useRef, useState } from "react";
-import { ChevronDown } from "lucide-react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import { ChevronDown, RefreshCw } from "lucide-react";
 import AdminLayout from "../../components/admin/AdminLayout";
 import PageNav, { PAGE_SIZE } from "../../components/ui/PageNav";
 import StaleEditNotice from "../../components/ui/StaleEditNotice";
 import { useLiveDraft } from "../../components/useLiveDraft";
-import {
-  subscribeAnalyticsConfigs,
-  subscribeInventoryForecasts,
-  subscribeLatestAnalyticsRun,
-  saveAnalyticsConfig,
-} from "../../services/inventoryAnalyticsService";
+import { subscribeAnalyticsConfigs, saveAnalyticsConfig } from "../../services/inventoryAnalyticsService";
+import { loadSuggestedOrders } from "../../services/suggestedOrdersService";
 import {
   ANALYTICS_DISCLAIMER,
-  BASELINE_LABEL,
   FORECAST_VIEWS,
   HORIZONS,
   NO_FORECAST_MESSAGE,
   PRIMARY_HORIZON,
   STALE_AFTER_DAYS,
-  configChangedSinceForecast,
   configFormFrom,
   environmentNotice,
   forecastAdvice,
@@ -34,25 +28,28 @@ import {
   forecastRow,
   forecastViewCounts,
   forecastsByVaccine,
+  formatCheckedTime,
   formatGeneratedAt,
   formatQuantity,
+  orderTotals,
   isStale,
   shortDay,
   sortRows,
 } from "../../services/inventoryAnalytics";
 import { analyticsConfigPayload } from "../../services/inventoryAnalytics";
-import { friendlyErrorMessage, liveErrorKind, liveErrorMessage, logSafeError } from "../../services/liveDataErrors";
+import { friendlyErrorMessage, logSafeError } from "../../services/liveDataErrors";
 import ForecastList from "./ForecastList";
 import "./AiInventoryAnalytics.css";
 
 /**
- * Admin › AI Inventory Analytics (Phase 1 — baseline forecasting).
+ * Admin › Suggested Orders.
  *
- * Read-only view of the forecasts the server generator stored. It never
- * computes or fills in a forecast: with no run there is an empty state, and a
- * missing figure shows as "—" or as the reason it is missing. The only thing an
- * Admin can change here is a vaccine's busy season (which months, and how much
- * more), used from the next forecast update. Nothing here changes inventory.
+ * How many vials of each vaccine to order, worked out by the server each time
+ * the page opens (or Refresh is pressed) from the saved sales history and the
+ * stock, waiting orders and busy seasons at that moment. The page never
+ * computes or fills in a figure: a missing one shows as "—" or as the reason.
+ * The only thing an Admin can change here is a vaccine's busy season. Nothing
+ * here orders anything or changes inventory.
  */
 
 const CONFIG_FIELD_LABELS = {
@@ -183,13 +180,13 @@ function SeasonEditor({ vaccineId, config, onSaved }) {
         <button type="submit" className="aia-btn" disabled={saving || staleLabels.length > 0}>
           {saving ? "Saving…" : "Save busy season"}
         </button>
-        <span className="aia-muted">Used from the next forecast update.</span>
+        <span className="aia-muted">The suggestion is worked out again when you save.</span>
       </div>
     </form>
   );
 }
 
-function ForecastDetail({ horizons, config, onClose }) {
+function ForecastDetail({ horizons, config, salesUpTo, onSeasonSaved, onClose }) {
   const [savedNote, setSavedNote] = useState("");
   const primary = horizons[PRIMARY_HORIZON] ?? horizons[HORIZONS.find((h) => horizons[h])];
   const row = forecastRow(primary);
@@ -222,9 +219,9 @@ function ForecastDetail({ horizons, config, onClose }) {
         {advice.why && <p>{advice.why}</p>}
       </div>
       <dl className="aia-facts">
-        <div><dt>Vials available now</dt><dd className="tnum">{row.available}</dd></div>
+        <div><dt>Free stock now</dt><dd className="tnum">{row.free}</dd></div>
         <div><dt>Expected vials, next {primary.horizonDays} days</dt><dd className="tnum">{row.insufficient ? "—" : row.predicted}</dd></div>
-        <div><dt>Vials to order</dt><dd className="tnum">{row.reorder}</dd></div>
+        <div><dt>Vials to order</dt><dd className="tnum">{row.suggested}</dd></div>
         {row.hasBackorders && (
           <div><dt>Already ordered, waiting for stock</dt><dd className="tnum">{row.backordered}</dd></div>
         )}
@@ -239,16 +236,9 @@ function ForecastDetail({ horizons, config, onClose }) {
       {row.insufficient && (
         <p className="aia-note aia-note--unknown">
           Only {primary.usableWeekCount ?? 0} week(s) of orders so far. VaxTrack needs at least 4 full weeks before it
-          can estimate future orders or suggest an amount to order.
+          can estimate future orders. Until then it only suggests what waiting orders need.
         </p>
       )}
-      {configChangedSinceForecast(config, primary) && (
-        <p className="aia-note aia-note--medium">
-          The busy season was changed after this forecast was made. The numbers below use the old setting until
-          the next update.
-        </p>
-      )}
-
       {savedNote && <p className="aia-note aia-note--low" role="status">{savedNote}</p>}
       {/* Set once per vaccine (e.g. flu vaccine before Christmas), not read every visit. */}
       <details className="aia-workings aia-settings">
@@ -263,13 +253,16 @@ function ForecastDetail({ horizons, config, onClose }) {
           key={primary.vaccineId}
           vaccineId={primary.vaccineId}
           config={config}
-          onSaved={() => setSavedNote("Saved. It will be used at the next forecast update.")}
+          onSaved={() => {
+            setSavedNote("Busy season saved.");
+            onSeasonSaved();
+          }}
         />
       </details>
 
       <p className="aia-muted">All stock and demand quantities below are in vials.</p>
       <div className="aia-detail-sections">
-        <ForecastSection title="Order recommendation" description={`How stock and expected demand affect the next ${primary.horizonDays} days`} summary={row.reorder === "—" ? "Not available" : `${row.reorder} ${row.reorder === "1" ? "vial" : "vials"} to order`}>
+        <ForecastSection title="How this was worked out" description={`How stock and expected demand affect the next ${primary.horizonDays} days`} summary={row.suggestedQuantity === null ? "Not available" : `${row.suggested} ${row.suggestedQuantity === 1 ? "vial" : "vials"} to order`}>
         <div className="aia-story">
           {plainForecastStory(primary).map((line) => (
             <p key={line}>{line}</p>
@@ -286,7 +279,7 @@ function ForecastDetail({ horizons, config, onClose }) {
         </dl>
         </ForecastSection>
 
-        <ForecastSection title="Vials ordered" description={`Weekly order history · last ${RECENT_WEEKS_SHOWN} weeks`} summary={historyTotal === null ? "History unavailable" : `${formatQuantity(historyTotal)} ${historyTotal === 1 ? "vial" : "vials"} recorded`}>
+        <ForecastSection title="Past sales" description={`Weekly order history · last ${RECENT_WEEKS_SHOWN} weeks`} summary={historyTotal === null ? "History unavailable" : `${formatQuantity(historyTotal)} ${historyTotal === 1 ? "vial" : "vials"} recorded`}>
         {history.length === 0 ? (
           <p className="aia-muted">No orders in the weeks VaxTrack looked at.</p>
         ) : (
@@ -304,7 +297,7 @@ function ForecastDetail({ horizons, config, onClose }) {
         )}
         </ForecastSection>
 
-        <ForecastSection title="Compare forecast periods" description="Expected vials, shortages and suggested quantities" summary="7 · 30 · 90 days">
+        <ForecastSection title="Compare periods" description="Expected vials, shortages and suggested quantities" summary="7 · 30 · 90 days">
         <div className="aia-table-wrap">
           <table className="aia-table">
             <thead>
@@ -335,7 +328,7 @@ function ForecastDetail({ horizons, config, onClose }) {
                     <td>{periodLabel(h)}</td>
                     <td className="aia-num">{r.predicted}</td>
                     <td className="aia-num">{r.insufficient ? "—" : formatQuantity(c.forecastShortageQuantity)}</td>
-                    <td className="aia-num">{r.reorder}</td>
+                    <td className="aia-num">{r.suggested}</td>
                     <td>{forecastAdvice(r).status}</td>
                     <td>{PLAIN_CONFIDENCE[doc.confidenceLevel] ?? "—"}</td>
                   </tr>
@@ -357,57 +350,87 @@ function ForecastDetail({ horizons, config, onClose }) {
         )}
       </div>
 
-        <p
-          className="aia-muted aia-basis"
-          title={`${primary.engineLabel ?? primary.engineType} · ${primary.modelVersion}`}
-        >
-          Based on {formatQuantity(primary.sampleOrderCount)} orders
-          {primary.trainingWindowStart ? ` from ${shortDay(primary.trainingWindowStart)} to ${shortDay(primary.trainingWindowEnd)}` : ""}.
-          Updated {formatGeneratedAt(primary.generatedAt)}. This is an average of past orders, not artificial
-          intelligence, so treat it as a guide.
-        </p>
+        {!row.insufficient && (
+          <p className="aia-muted aia-basis">
+            Expected need is an average of past sales{salesUpTo ? ` up to ${shortDay(salesUpTo)}` : ""}, not artificial intelligence, so
+            treat it as a guide. Supplier delivery time and box sizes are not included.
+          </p>
+        )}
 
     </section>
   );
 }
 
 function AiInventoryAnalytics() {
-  const [run, setRun] = useState(undefined); // undefined = loading, null = none
-  const [forecasts, setForecasts] = useState(null);
+  const [result, setResult] = useState(null); // null until the first answer
+  const [loading, setLoading] = useState(true);
   const [configs, setConfigs] = useState(new Map());
-  const [error, setError] = useState(null);
+  const [error, setError] = useState("");
+  const [configError, setConfigError] = useState("");
   const [selected, setSelected] = useState(null);
   const [page, setPage] = useState(1);
-  const [now] = useState(() => Date.now());
-  const [view, setView] = useState(null); // null = needs attention, or all when nothing does
+  const [view, setView] = useState(null); // null = to order, or all when nothing needs ordering
   const [search, setSearch] = useState("");
+  // Only the latest request may update the page.
+  const requestRef = useRef(0);
 
   // The details open below the table: bring them into view, wherever the row was.
   useEffect(() => {
     if (selected) document.getElementById("aia-detail-title")?.scrollIntoView({ block: "start" });
   }, [selected]);
 
-  useEffect(() => {
-    // Data arriving after a failure (automatic reconnect or the shell's
-    // "Try again") clears the error.
-    const recovered = (setter) => (value) => {
-      setter(value);
-      setError(null);
-    };
-    const fail = (err) => setError(liveErrorKind(err) === "permission" ? "permission" : liveErrorMessage(err, "inventory analytics"));
-    const stops = [
-      subscribeLatestAnalyticsRun(recovered(setRun), fail),
-      subscribeInventoryForecasts(recovered(setForecasts), fail),
-      subscribeAnalyticsConfigs(recovered(setConfigs), fail),
-    ];
-    return () => stops.forEach((stop) => stop());
+  const fetchSuggestions = useCallback(() => {
+    const request = ++requestRef.current;
+    const current = () => request === requestRef.current;
+    return loadSuggestedOrders()
+      .then((value) => {
+        if (!current()) return;
+        setResult(value);
+        setError("");
+      })
+      .catch((err) => {
+        if (!current()) return;
+        logSafeError("Suggested orders", err);
+        setError(friendlyErrorMessage(err, "Suggested orders could not be worked out right now. Please try again."));
+      })
+      .finally(() => {
+        if (current()) setLoading(false);
+      });
   }, []);
+  const refresh = () => {
+    setLoading(true);
+    return fetchSuggestions();
+  };
 
-  const byVaccine = useMemo(() => forecastsByVaccine(forecasts ?? [], run?.runId), [forecasts, run]);
+  useEffect(() => {
+    fetchSuggestions();
+    return () => {
+      requestRef.current += 1;
+    };
+  }, [fetchSuggestions]);
+
+  useEffect(
+    () =>
+      subscribeAnalyticsConfigs(
+        (value) => {
+          setConfigs(value);
+          setConfigError("");
+        },
+        () => setConfigError("The busy-season settings could not be loaded. The suggestions below are not affected.")
+      ),
+    []
+  );
+
+  const byVaccine = useMemo(
+    () => forecastsByVaccine(result?.suggestions ?? []),
+    [result]
+  );
   const rows = useMemo(
     () => sortRows([...byVaccine.values()].filter((h) => h[PRIMARY_HORIZON]).map((h) => forecastRow(h[PRIMARY_HORIZON]))),
     [byVaccine]
   );
+  const totals = orderTotals(rows);
+  const history = result?.salesHistory ?? null;
   const counts = forecastViewCounts(rows);
   const needle = search.trim().toLowerCase();
   const activeView = view ?? (counts.attention > 0 ? "attention" : "all");
@@ -421,43 +444,56 @@ function AiInventoryAnalytics() {
   const pageRows = shownRows.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
 
   let body;
-  if (error === "permission") {
-    body = <p className="aia-state aia-error" role="alert">You do not have permission to view inventory analytics. It is available to Admins only.</p>;
-  } else if (error) {
-    body = <p className="aia-state aia-error" role="alert">{error}</p>;
-  } else if (run === undefined || forecasts === null) {
-    body = <p className="aia-state aia-muted">Loading inventory analytics…</p>;
-  } else if (run === null || rows.length === 0) {
+  if (!result) {
+    body = loading ? (
+      <p className="aia-state aia-muted" role="status">Working out what to order…</p>
+    ) : (
+      <div className="aia-state">
+        <p className="aia-error" role="alert">{error}</p>
+        <button type="button" className="aia-btn" onClick={refresh}>Try again</button>
+      </div>
+    );
+  } else if (rows.length === 0) {
     body = (
       <div className="aia-state aia-empty">
         <strong>{NO_FORECAST_MESSAGE}</strong>
-        <p className="aia-muted">
-          A forecast appears here after a forecast run has been completed for this system. Until then there is
-          nothing to show, and no example numbers are made up.
-        </p>
+        <p className="aia-muted">Add a vaccine to the catalog and it will be listed here.</p>
       </div>
     );
   } else {
     const selectedHorizons = selected ? byVaccine.get(selected) : null;
     body = (
       <>
-        {isStale(run.generatedAt, now) && (
+        {error && <p className="aia-note aia-note--high" role="alert">{error} The list below was worked out at {formatCheckedTime(result.checkedAtMs)}.</p>}
+        {configError && <p className="aia-note aia-note--medium" role="status">{configError}</p>}
+        {!history && (
           <p className="aia-note aia-note--medium" role="status">
-            This forecast is out of date: it was made {formatGeneratedAt(run.generatedAt)}, more than {STALE_AFTER_DAYS} days
-            ago. Stock and orders have changed since, so check with the latest numbers before ordering.
+            No sales history has been prepared yet, so only vials for waiting orders can be suggested.
+          </p>
+        )}
+        {history && isStale(history.updatedAtMs, result.checkedAtMs) && (
+          <p className="aia-note aia-note--medium" role="status">
+            Stock and waiting orders are current, but the sales history was last updated {formatGeneratedAt(history.updatedAtMs)}, more
+            than {STALE_AFTER_DAYS} days ago. Check recent sales before ordering.
           </p>
         )}
 
-        <section className="aia-card" aria-labelledby="aia-table-title">
+        <section className="aia-card" aria-labelledby="aia-table-title" aria-busy={loading}>
           <header className="aia-list-head">
-            <h2 id="aia-table-title">
-              {counts.attention === 0
-                ? "No vaccines need attention"
-                : `${counts.attention} vaccine${counts.attention === 1 ? " needs" : "s need"} attention`}
-            </h2>
-            <p className="aia-muted" title={`Run ${run.runId} · ${run.engineLabel ?? BASELINE_LABEL} (${run.modelVersion})`}>
-              Stock compared with expected orders for the next 30 days. Updated {formatGeneratedAt(run.generatedAt)}, using orders up to {shortDay(run.trainingWindowEnd)}.
-            </p>
+            <div>
+              <h2 id="aia-table-title">
+                {totals.vaccines === 0
+                  ? "Nothing to order right now"
+                  : `${totals.vaccines} vaccine${totals.vaccines === 1 ? "" : "s"} to order · ${formatQuantity(totals.vials)} vial${totals.vials === 1 ? "" : "s"}`}
+              </h2>
+              <p className="aia-muted">
+                Covers the next 30 days. Stock checked at {formatCheckedTime(result.checkedAtMs)}
+                {history?.salesUpTo ? `, sales up to ${shortDay(history.salesUpTo)}` : ""}.
+              </p>
+            </div>
+            <button type="button" className="aia-row-btn aia-refresh" onClick={refresh} disabled={loading}>
+              <RefreshCw size={15} aria-hidden="true" /> {loading ? "Checking…" : "Refresh"}
+            </button>
           </header>
 
           <details className="aia-workings aia-help">
@@ -514,7 +550,7 @@ function AiInventoryAnalytics() {
             onSelect={setSelected}
             emptyText={needle ? "No vaccine matches that search." : "Nothing here right now."}
           />
-          <PageNav page={currentPage} total={shownRows.length} onPageChange={setPage} label="Forecast pages" />
+          <PageNav page={currentPage} total={shownRows.length} onPageChange={setPage} label="Suggested order pages" />
         </section>
 
         {selectedHorizons && (
@@ -522,15 +558,17 @@ function AiInventoryAnalytics() {
             key={selected}
             horizons={selectedHorizons}
             config={configs.get(selected) ?? null}
+            salesUpTo={history?.salesUpTo ?? null}
+            onSeasonSaved={refresh}
             onClose={() => setSelected(null)}
           />
         )}
 
-        {(run.dataQualityWarnings ?? []).length > 0 && (
+        {(history?.notes ?? []).length > 0 && (
           <details className="aia-workings aia-card">
-            <summary>About the data ({run.dataQualityWarnings.length})</summary>
+            <summary>About the sales history ({history.notes.length})</summary>
             <ul className="aia-warnings">
-              {run.dataQualityWarnings.map((w) => (
+              {history.notes.map((w) => (
                 <li key={w.code}>{plainDataNote(w)}</li>
               ))}
             </ul>
@@ -540,16 +578,14 @@ function AiInventoryAnalytics() {
     );
   }
 
-  // The project this page reads from (build config), or else the one the run
-  // recorded. Staging data may include seed/test orders.
-  const environment = environmentNotice(import.meta.env.VITE_FIREBASE_PROJECT_ID || run?.projectId);
+  // The project this page reads from (build config). Staging data may include seed/test orders.
+  const environment = environmentNotice(import.meta.env.VITE_FIREBASE_PROJECT_ID);
 
   return (
-    <AdminLayout description="Which vaccines may run out soon, based on VaxTrack's own orders and stock.">
+    <AdminLayout description="How many vials of each vaccine to order, based on past sales, waiting orders and the stock you have now.">
       {body}
       <p className="aia-disclaimer" role="note">
-        <strong>{ANALYTICS_DISCLAIMER}</strong> They are suggestions for a person to decide on; nothing is ordered or set
-        aside from this page.
+        <strong>{ANALYTICS_DISCLAIMER}</strong> Nothing is ordered or set aside from this page.
       </p>
       {environment && (
         <p className={`aia-environment${environment.warning ? " aia-environment--staging" : ""}`} role="note">

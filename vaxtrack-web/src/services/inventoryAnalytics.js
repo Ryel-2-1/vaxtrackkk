@@ -1,16 +1,14 @@
 /**
- * AI Inventory Analytics — the Admin page's display model (Phase 1).
+ * Suggested orders — the Admin page's display model.
  *
  * Pure (no Firebase, no React) so node tests import it directly. The page
- * shows ONLY what the server generator stored in inventoryForecasts /
- * inventoryAnalyticsRuns (functions/src/inventoryAnalyticsRun.js). Nothing here
- * computes, estimates or fills in a forecast: a missing figure renders as "—"
- * or as the reason it is missing, never as a number.
+ * shows ONLY what the server worked out (functions/src/suggestedOrders.js).
+ * Nothing here computes, estimates or fills in a figure: a missing one renders
+ * as "—" or as the reason it is missing, never as a number.
  */
 
-export const ANALYTICS_DISCLAIMER = "Forecasts are only a guide and never change stock by themselves.";
-export const NO_FORECAST_MESSAGE = "No forecast yet.";
-export const BASELINE_LABEL = "Baseline forecasting";
+export const ANALYTICS_DISCLAIMER = "Suggested orders are only a guide and never change stock by themselves.";
+export const NO_FORECAST_MESSAGE = "No vaccines to show yet.";
 /** Identical to STAGING_DATA_WARNING in functions/src/inventoryAnalyticsRun.js. */
 export const STAGING_DATA_WARNING =
   "Staging may contain seed or test orders. Forecasts must not be treated as real client demand.";
@@ -59,6 +57,7 @@ export function formatQuantity(value) {
 
 function toMillis(ts) {
   if (ts == null) return null;
+  if (Number.isFinite(ts)) return ts;
   if (typeof ts.toMillis === "function") return ts.toMillis();
   if (ts instanceof Date) return ts.getTime();
   return null;
@@ -68,6 +67,11 @@ export function formatGeneratedAt(ts) {
   const ms = toMillis(ts);
   if (ms === null) return "—";
   return new Date(ms).toLocaleString("en-PH", { dateStyle: "medium", timeStyle: "short" });
+}
+
+/** "10:32 AM", in Manila. */
+export function formatCheckedTime(ms) {
+  return Number.isFinite(ms) ? new Date(ms).toLocaleTimeString("en-PH", { timeStyle: "short", timeZone: "Asia/Manila" }) : "—";
 }
 
 /** True when the run is older than STALE_AFTER_DAYS (or has no time at all). */
@@ -88,12 +92,11 @@ export function environmentNotice(projectId) {
   return { projectId: id, label: "Other project", warning: null };
 }
 
-/** The forecasts that belong to one run, grouped per vaccine by horizon. */
-export function forecastsByVaccine(forecastDocs, runId) {
+/** The server's suggestions, grouped per vaccine by period. */
+export function forecastsByVaccine(docs) {
   const out = new Map();
-  if (!runId) return out;
-  for (const d of forecastDocs) {
-    if (d?.runId !== runId || !HORIZONS.includes(d.horizonDays) || typeof d.vaccineId !== "string") continue;
+  for (const d of docs) {
+    if (!HORIZONS.includes(d?.horizonDays) || typeof d.vaccineId !== "string") continue;
     const entry = out.get(d.vaccineId) ?? {};
     entry[d.horizonDays] = d;
     out.set(d.vaccineId, entry);
@@ -102,8 +105,8 @@ export function forecastsByVaccine(forecastDocs, runId) {
 }
 
 /**
- * One table row, from the stored 30-day forecast. Every number is the stored
- * one; a null stays "—"; a missing name/SKU is said to be missing.
+ * One table row, from the server's 30-day suggestion. Every number is the server's
+ * own; a null stays "—"; a missing name/SKU is said to be missing.
  */
 export function forecastRow(doc) {
   const risk = RISK_META[doc.stockoutRiskLevel] ? doc.stockoutRiskLevel : "unknown";
@@ -115,8 +118,10 @@ export function forecastRow(doc) {
     nameMissing: !(typeof doc.vaccineNameSnapshot === "string" && doc.vaccineNameSnapshot),
     sku: typeof doc.skuSnapshot === "string" && doc.skuSnapshot ? doc.skuSnapshot : "No SKU",
     skuMissing: !(typeof doc.skuSnapshot === "string" && doc.skuSnapshot),
-    available: formatQuantity(doc.availableQuantity),
-    reserved: formatQuantity(doc.reservedQuantity),
+    free: formatQuantity(doc.freeQuantity),
+    expiringQuantity: isQuantity(doc.expiringQuantity) ? doc.expiringQuantity : 0,
+    arrivingLaterQuantity: isQuantity(doc.arrivingLaterQuantity) ? doc.arrivingLaterQuantity : 0,
+    lastsDays: isQuantity(doc.lastsDays) ? doc.lastsDays : null,
     backordered: formatQuantity(doc.backorderedQuantity),
     hasBackorders: isQuantity(doc.backorderedQuantity) && doc.backorderedQuantity > 0,
     predicted: insufficient ? "—" : formatQuantity(doc.predictedDemandQuantity),
@@ -128,8 +133,8 @@ export function forecastRow(doc) {
     totalShortage: insufficient ? "—" : formatQuantity(doc.totalProjectedShortageQuantity),
     riskBasis: typeof doc.riskBasis === "string" ? doc.riskBasis : null,
     riskBasisLabel: RISK_BASIS_LABELS[doc.riskBasis] ?? "",
-    reorderQuantity: isQuantity(doc.recommendedReorderQuantity) ? doc.recommendedReorderQuantity : null,
-    reorder: formatQuantity(doc.recommendedReorderQuantity),
+    suggestedQuantity: isQuantity(doc.suggestedQuantity) ? doc.suggestedQuantity : null,
+    suggested: formatQuantity(doc.suggestedQuantity),
     insufficient,
     risk,
     riskLabel: RISK_META[risk].label,
@@ -137,24 +142,23 @@ export function forecastRow(doc) {
     riskReason: typeof doc.stockoutRiskReason === "string" ? doc.stockoutRiskReason : "",
     confidence: CONFIDENCE_LABELS[doc.confidenceLevel] ?? "Unknown",
     lowConfidence: doc.confidenceLevel === "insufficient" || doc.confidenceLevel === "low",
-    generatedAt: formatGeneratedAt(doc.generatedAt),
   };
 }
 
-/** The views above the forecast list, most useful first. */
 /**
  * What each status means, in the words an Admin would use. Shown on the page
  * under "What do these mean?" and kept here so the list and the help agree.
  */
 export const FORECAST_STATUS_HELP = Object.freeze([
-  { status: "Order now", meaning: "Orders expected in the next 30 days, or orders already placed, need more vials than you have. Order the amount shown." },
-  { status: "Running low", meaning: "Stock covers the next 30 days, but less than another week's worth will be left. Plan an order soon." },
+  { status: "Order now", meaning: "The next 30 days, or orders already placed, need more vials than you can use. Order the amount shown." },
+  { status: "Running low", meaning: "Stock covers the next 30 days, but less than a week's worth will be left. The amount shown brings back a week to spare." },
   { status: "Enough stock", meaning: "Stock covers the next 30 days with at least a week to spare. Nothing to do." },
-  { status: "Not enough history", meaning: "Fewer than 4 weeks of orders for this vaccine, so there is no forecast yet." },
+  { status: "Not enough history", meaning: "Fewer than 4 weeks of sales for this vaccine, so nothing is suggested unless orders are waiting for it." },
 ]);
 
+/** The views above the list, most useful first. */
 export const FORECAST_VIEWS = Object.freeze([
-  { key: "attention", label: "Needs attention" },
+  { key: "attention", label: "To order" },
   { key: "enough", label: "Enough stock" },
   { key: "history", label: "Not enough history" },
   { key: "all", label: "All vaccines" },
@@ -162,56 +166,54 @@ export const FORECAST_VIEWS = Object.freeze([
 
 const vials = (n) => `${formatQuantity(n)} vial${n === 1 ? "" : "s"}`;
 
+const days = (n) => `${n} day${n === 1 ? "" : "s"}`;
+
+/** Why this amount, in a sentence or two. */
+function whyOrder(row) {
+  const parts = [];
+  if (row.hasBackorders) parts.push(`${row.backordered} vial${row.backordered === "1" ? " is" : "s are"} already promised to waiting orders.`);
+  if (row.insufficient) parts.push("Too few weeks of sales to suggest more than that.");
+  else if (row.risk === "medium" && row.lastsDays !== null) parts.push(`Lasts about ${days(row.lastsDays)}; this brings back a week to spare.`);
+  else if (row.lastsDays === 0) parts.push("No stock left for new orders.");
+  else if (row.lastsDays !== null) parts.push(`Runs out in about ${days(row.lastsDays)}.`);
+  if (row.expiringQuantity > 0) parts.push(`${vials(row.expiringQuantity)} will expire before they can be used.`);
+  return parts.join(" ");
+}
+
 /**
- * A forecast row in plain words: its status, the one thing to do, and why.
+ * A row in plain words: its status, the one thing to do, and why.
  * It rewords what the server already decided and calculates nothing new.
  */
 export function forecastAdvice(row) {
-  const toOrder = row.reorderQuantity > 0 ? `Order ${vials(row.reorderQuantity)}` : null;
-  if (row.risk === "high") {
+  const toOrder = row.suggestedQuantity > 0 ? `Order ${vials(row.suggestedQuantity)}` : null;
+  if (row.risk === "high" || row.risk === "medium") {
     return {
       view: "attention",
-      tone: "high",
-      status: "Order now",
+      tone: row.risk,
+      status: row.risk === "high" ? "Order now" : "Running low",
       action: toOrder ?? "Review this vaccine",
-      why: row.hasCurrentShortage
-        ? "Orders already placed need more stock than you have."
-        : "Expected orders are more than your stock.",
-      button: "See why",
-    };
-  }
-  if (row.risk === "medium") {
-    return {
-      view: "attention",
-      tone: "medium",
-      status: "Running low",
-      action: "Plan an order soon",
-      why: "Less than a week's worth will be left after 30 days.",
+      why: whyOrder(row),
       button: "See why",
     };
   }
   if (row.risk === "low") {
-    return { view: "enough", tone: "low", status: "Enough stock", action: "No order needed", why: "", button: "Details" };
+    const expiring = row.expiringQuantity > 0 ? `${vials(row.expiringQuantity)} will expire before they can be used.` : "";
+    return { view: "enough", tone: "low", status: "Enough stock", action: "No order needed", why: expiring, button: "Details" };
   }
-  if (row.insufficient) {
-    return {
-      view: "history",
-      tone: "unknown",
-      status: "Not enough history",
-      action: "Nothing to do yet",
-      why: "A forecast needs at least 4 weeks of orders.",
-      button: "Details",
-    };
-  }
-  // Only an older forecast (made before 2026-11-10) can land here.
   return {
     view: "history",
     tone: "unknown",
-    status: "Waiting for update",
-    action: "Nothing to do yet",
-    why: "This vaccine is worked out again at the next forecast update.",
+    status: "Not enough history",
+    action: "Nothing to suggest yet",
+    why: "A suggestion needs at least 4 weeks of sales.",
     button: "Details",
   };
+}
+
+/** What the whole list comes to: vaccines with an amount to order, and the vials in total. */
+export function orderTotals(rows) {
+  const toOrder = rows.filter((r) => r.suggestedQuantity > 0);
+  return { vaccines: toOrder.length, vials: toOrder.reduce((sum, r) => sum + r.suggestedQuantity, 0) };
 }
 
 /** How many vaccines each view holds. */
@@ -230,20 +232,11 @@ export function shortDay(iso) {
   return new Date(ms).toLocaleDateString("en-PH", { month: "short", day: "numeric", timeZone: "Asia/Manila" });
 }
 
-/** Sort: High first, then Medium, Unknown, Low; then by name. */
+/** Most urgent first: by status, then whichever runs out soonest, then by name. */
 const RISK_ORDER = { high: 0, medium: 1, unknown: 2, low: 3 };
 export function sortRows(rows) {
-  return [...rows].sort((a, b) => RISK_ORDER[a.risk] - RISK_ORDER[b.risk] || a.name.localeCompare(b.name));
-}
-
-/** Were the vaccine's season settings changed after this forecast was made? */
-export function configChangedSinceForecast(config, forecast) {
-  // Only a busy season counts: an old reorder setting (removed 2026-11-10) is
-  // not used any more, so it changes nothing.
-  if (!Array.isArray(config?.busyMonths)) return false;
-  const c = toMillis(config?.updatedAt);
-  const f = toMillis(forecast?.generatedAt);
-  return c !== null && f !== null && c > f;
+  const runsOut = (r) => r.lastsDays ?? 0;
+  return [...rows].sort((a, b) => RISK_ORDER[a.risk] - RISK_ORDER[b.risk] || runsOut(a) - runsOut(b) || a.name.localeCompare(b.name));
 }
 
 // ---------------------------------------------------------------- busy season (2026-11-10)
@@ -365,7 +358,7 @@ function weeklyRateOf(doc) {
 
 /**
  * The forecast as a short story: what was ordered, what is expected, what you
- * have, and what that leaves. Every number comes from the stored forecast.
+ * have, and what that leaves. Every number comes from the server.
  */
 export function plainForecastStory(doc) {
   const calc = doc?.calculation ?? {};
@@ -389,18 +382,27 @@ export function plainForecastStory(doc) {
   const waiting = isQuantity(calc.backorderedQuantity) && calc.backorderedQuantity > 0
     ? `, and ${plainVials(calc.backorderedQuantity)} are already promised to orders waiting for stock`
     : "";
-  lines.push(`You have ${plainVials(calc.availableQuantity)} free to use${waiting}.`);
+  lines.push(`You have ${plainVials(isQuantity(doc.freeQuantity) ? doc.freeQuantity : calc.availableQuantity)} free to use${waiting}.`);
+  if (doc.expiringQuantity > 0) {
+    lines.push(`${plainVials(doc.expiringQuantity)} of that will expire before they can be used, so they are not counted.`);
+  }
+  if (doc.arrivingLaterQuantity > 0) {
+    lines.push(`Another ${plainVials(doc.arrivingLaterQuantity)} will arrive after these ${days} days, so they are not counted.`);
+  }
   if (isQuantity(calc.totalProjectedShortageQuantity) && calc.totalProjectedShortageQuantity > 0) {
     lines.push(`That leaves you ${plainVials(calc.totalProjectedShortageQuantity)} short.`);
   } else if (Number.isSafeInteger(calc.remainingAfterHorizonQuantity)) {
     lines.push(`That leaves about ${plainVials(Math.max(0, calc.remainingAfterHorizonQuantity))} after ${days} days.`);
   }
-  const reorder = isQuantity(calc.recommendedReorderQuantity) ? calc.recommendedReorderQuantity : isQuantity(doc.recommendedReorderQuantity) ? doc.recommendedReorderQuantity : null;
-  if (reorder !== null) {
+  const suggested = isQuantity(doc.suggestedQuantity) ? doc.suggestedQuantity : null;
+  if (suggested !== null) {
+    const covered = calc.totalProjectedShortageQuantity === 0;
     lines.push(
-      reorder > 0
-        ? `To cover the next ${days} days, order ${plainVials(reorder)}.`
-        : `No order is needed for the next ${days} days.`
+      suggested === 0
+        ? `No order is needed for the next ${days} days.`
+        : covered
+          ? `That is less than a week's worth, so order ${plainVials(suggested)} to keep a week to spare.`
+          : `To cover the next ${days} days, order ${plainVials(suggested)}.`
     );
   }
   return lines;
@@ -435,7 +437,9 @@ export function plainFigures(doc) {
   return [
     ...(seasonal ? [{ label: `Usual orders, next ${days} days, without the season`, value: formatQuantity(c.baseDemandQuantity) }] : []),
     { label: `Expected orders, next ${days} days`, value: formatQuantity(c.predictedDemandQuantity) },
-    { label: "Vials free to use now", value: formatQuantity(c.availableQuantity) },
+    { label: "Vials free to use now", value: formatQuantity(doc?.freeQuantity) },
+    ...(doc?.expiringQuantity > 0 ? [{ label: "Will expire before use, not counted", value: formatQuantity(doc.expiringQuantity) }] : []),
+    ...(doc?.arrivingLaterQuantity > 0 ? [{ label: `Arriving after ${days} days, not counted`, value: formatQuantity(doc.arrivingLaterQuantity) }] : []),
     { label: "Already ordered, waiting for stock", value: formatQuantity(c.backorderedQuantity) },
     { label: "Short now, for orders already placed", value: formatQuantity(c.currentBackorderShortageQuantity) },
     { label: `Short in the next ${days} days, if orders come as expected`, value: formatQuantity(c.forecastShortageQuantity) },
@@ -447,7 +451,7 @@ export function plainFigures(doc) {
         : formatQuantity(c.remainingAfterHorizonQuantity),
     },
     { label: "About one week of orders", value: formatQuantity(c.oneWeekDemandQuantity) },
-    { label: "Suggested order", value: formatQuantity(doc?.recommendedReorderQuantity) },
+    { label: "Suggested order", value: formatQuantity(doc?.suggestedQuantity) },
   ];
 }
 
