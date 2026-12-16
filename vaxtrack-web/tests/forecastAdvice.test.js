@@ -37,6 +37,12 @@ test("running low gives an amount too; the other states need nothing", () => {
   );
 });
 
+test("no stock and no expected sales is not called enough stock", () => {
+  const a = forecastAdvice(row({ risk: "low", free: "0", suggestedQuantity: 0 }));
+  assert.deepEqual([a.view, a.tone, a.status, a.action], ["enough", "unknown", "No recent sales", "No order needed"]);
+  assert.equal(forecastAdvice(row({ risk: "low", free: "5" })).status, "Enough stock");
+});
+
 test("the totals count only vaccines with an amount to order", () => {
   assert.deepEqual(orderTotals([row({ suggestedQuantity: 90 }), row({ suggestedQuantity: 18 }), row({ suggestedQuantity: 0 }), row()]), { vaccines: 2, vials: 108 });
   assert.deepEqual(orderTotals([]), { vaccines: 0, vials: 0 });
@@ -57,6 +63,7 @@ test("the help explains every status the list can show, and nothing else", () =>
     forecastAdvice(row({ risk: "high" })).status,
     forecastAdvice(row({ risk: "medium" })).status,
     forecastAdvice(row({ risk: "low" })).status,
+    forecastAdvice(row({ risk: "low", free: "0" })).status,
     forecastAdvice(row({ insufficient: true })).status,
   ]);
   assert.deepEqual(new Set(FORECAST_STATUS_HELP.map((h) => h.status)), shown);

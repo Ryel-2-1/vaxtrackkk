@@ -155,13 +155,14 @@ export const FORECAST_STATUS_HELP = Object.freeze([
   { status: "Order now", meaning: "The next 30 days, or orders already placed, need more vials than you can use. Order the amount shown." },
   { status: "Running low", meaning: "Stock covers the next 30 days, but less than a week's worth will be left. The amount shown brings back a week to spare." },
   { status: "Enough stock", meaning: "Stock covers the next 30 days with at least a week to spare. Nothing to do." },
+  { status: "No recent sales", meaning: "No stock left, but recent sales are too few to expect any need in the next 30 days. Nothing to do unless you want it in stock." },
   { status: "Not enough history", meaning: "Fewer than 4 weeks of sales for this vaccine, so nothing is suggested unless orders are waiting for it." },
 ]);
 
 /** The views above the list, most useful first. */
 export const FORECAST_VIEWS = Object.freeze([
   { key: "attention", label: "To order" },
-  { key: "enough", label: "Enough stock" },
+  { key: "enough", label: "No order needed" },
   { key: "history", label: "Not enough history" },
   { key: "all", label: "All vaccines" },
 ]);
@@ -202,6 +203,17 @@ export function forecastAdvice(row) {
       action: toOrder ?? "Review this vaccine",
       why: whyOrder(row),
       button: "See why",
+    };
+  }
+  // Nothing in stock and nothing expected to sell: not "enough", just not needed.
+  if (row.risk === "low" && row.free === "0") {
+    return {
+      view: "enough",
+      tone: "unknown",
+      status: "No recent sales",
+      action: "No order needed",
+      why: "No stock left, but no sales are expected in the next 30 days.",
+      button: "Details",
     };
   }
   if (row.risk === "low") {
