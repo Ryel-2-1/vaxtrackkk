@@ -1,3 +1,4 @@
+import InfoHint from "../../components/ui/InfoHint";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import {
@@ -648,11 +649,11 @@ function InvoiceEditor() {
           <div className="inv-priced-banner inv-no-print">
             <CheckCircle2 size={16} />
             <span>
-              Prices and quantities on this invoice come from the order and
-              cannot be edited here.{" "}
-              {form.vatClassification === ITEMIZED_VAT
-                ? "VAT comes from each item's own classification. Discounts, other charges and withholding tax are still yours to set."
-                : "Discounts, other charges, withholding tax and the VAT classification are still yours to set."}
+              Prices and quantities come from the order. <InfoHint label="What you can still set">
+                {form.vatClassification === ITEMIZED_VAT
+                  ? "VAT comes from each item's own classification. Discounts, other charges and withholding tax are still yours to set."
+                  : "Discounts, other charges, withholding tax and the VAT classification are still yours to set."}
+              </InfoHint>
             </span>
           </div>
         )}

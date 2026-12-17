@@ -1821,3 +1821,9 @@
   font-size: 12.5px;
   line-height: 1.45;
 }
+
+/* Batches to watch, as one split bar; the buttons below carry the numbers. */
+.inventory-watch-bar { display: flex; gap: 2px; height: 8px; margin-bottom: 12px; }
+.inventory-watch-bar span { flex: 1 1 0; min-width: 6px; border-radius: 4px; background: var(--gray-400); }
+.inventory-watch-bar .is-expired { background: var(--danger-dot); }
+.inventory-watch-bar .is-critical { background: var(--warning-dot); }

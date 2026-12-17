@@ -1,3 +1,4 @@
+import InfoHint from "../../components/ui/InfoHint";
 import TopbarSlot from "../../components/ui/TopbarSlot";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AlertTriangle, Loader2, Package, Search, X } from "lucide-react";
@@ -822,10 +823,12 @@ function ReassignFailedOrderDialog({ order, onDismiss, onConfirm }) {
 
         <p id={descId} className="shp-dialog-desc">
           {orderNumberPhrase(order)} for {order.clinicName || "this clinic"} failed
-          {order.deliveryFailureReason ? `: "${order.deliveryFailureReason}"` : "."} Its stock
-          was returned to the warehouse for an Admin to check. Returning the order to the dispatch
-          queue reserves stock for it again in its original priority position; it can be assigned
-          to a rider once every item is fully reserved.
+          {order.deliveryFailureReason ? `: "${order.deliveryFailureReason}"` : "."} It goes back to the
+          dispatch queue and can be assigned once its stock is reserved again. <InfoHint label="About its stock">
+            Its stock was returned to the warehouse for an Admin to check. Returning the order to the dispatch queue
+            reserves stock for it again in its original priority position; it can be assigned to a rider once every
+            item is fully reserved.
+          </InfoHint>
         </p>
 
         <form onSubmit={submit}>

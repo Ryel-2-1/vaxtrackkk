@@ -1,3 +1,4 @@
+import InfoHint from "../ui/InfoHint";
 import { useEffect, useState } from "react";
 import { formatCentavos } from "../../services/money.js";
 import { describeAllocation } from "../../services/backorder.js";
@@ -194,8 +195,9 @@ function CurrentSummary({ order, events }) {
   const lines = currentLineFulfilment(order, events);
   return (
     <section className="ohx-card ohx-noprint" aria-labelledby="ohx-current-title">
-      <h2 id="ohx-current-title">2. Current Fulfillment Summary</h2>
-      <p className="ohx-muted">The order as it stands now. This changes as stock and delivery progress; the receipt above does not.</p>
+      <h2 id="ohx-current-title">2. Current Fulfillment Summary <InfoHint>
+        The order as it stands now. This changes as stock and delivery progress; the receipt above does not.
+      </InfoHint></h2>
       <dl className="ohx-fields">
         <Field label="Order reference"><span className="ohx-ref">{order.orderNumber || order.id}</span></Field>
         <Field label="Current status"><span className={`ohx-stage ohx-stage-${stage.value}`}>{stage.label}</span></Field>

@@ -107,7 +107,7 @@ test("wiring: saving a pin requires the confirmation; the picker resets it when 
   assert.match(picker, /showEntrance && \("latitude" in patch \|\| "longitude" in patch\) \? onChange\(\{ \.\.\.patch, entranceConfirmed: false \}\)/);
   const page = read("src/pages/admin/Clinics.jsx");
   assert.equal((page.match(/showEntrance\r?\n/g) || []).length, 2, "Register and Manage location both ask");
-  assert.match(page, /Entrance not confirmed/);
+  assert.match(page, />Confirm entrance</);
 });
 
 test("wiring: Dispatch sees the notes, can request the refresh, and the Med Rep sees it is a refresh", () => {

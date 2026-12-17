@@ -2,6 +2,7 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react"
 import { ChevronDown, RefreshCw } from "lucide-react";
 import AdminLayout from "../../components/admin/AdminLayout";
 import PageNav, { PAGE_SIZE } from "../../components/ui/PageNav";
+import InfoHint from "../../components/ui/InfoHint";
 import StaleEditNotice from "../../components/ui/StaleEditNotice";
 import { useLiveDraft } from "../../components/useLiveDraft";
 import { subscribeAnalyticsConfigs, saveAnalyticsConfig } from "../../services/inventoryAnalyticsService";
@@ -12,7 +13,6 @@ import {
   HORIZONS,
   NO_FORECAST_MESSAGE,
   PRIMARY_HORIZON,
-  STALE_AFTER_DAYS,
   configFormFrom,
   environmentNotice,
   forecastAdvice,
@@ -29,7 +29,6 @@ import {
   forecastViewCounts,
   forecastsByVaccine,
   formatCheckedTime,
-  formatGeneratedAt,
   formatQuantity,
   orderTotals,
   isStale,
@@ -39,6 +38,7 @@ import {
 import { analyticsConfigPayload } from "../../services/inventoryAnalytics";
 import { friendlyErrorMessage, logSafeError } from "../../services/liveDataErrors";
 import ForecastList from "./ForecastList";
+import StockBar from "./StockBar";
 import "./AiInventoryAnalytics.css";
 
 /**
@@ -60,13 +60,13 @@ const CONFIG_FIELD_LABELS = {
 /** How many recent weeks the weekly-orders chart shows. */
 const RECENT_WEEKS_SHOWN = 8;
 
-function ForecastSection({ title, description, summary, children }) {
-  const [open, setOpen] = useState(false);
+function ForecastSection({ title, summary, defaultOpen = false, children }) {
+  const [open, setOpen] = useState(defaultOpen);
   const id = useId();
   return (
     <section className={`aia-disclosure${open ? " is-open" : ""}`}>
       <button type="button" className="aia-disclosure-toggle" aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}>
-        <span className="aia-disclosure-label"><strong>{title}</strong><small>{description}</small></span>
+        <span className="aia-disclosure-label"><strong>{title}</strong></span>
         {summary && <span className="aia-disclosure-summary">{summary}</span>}
         <ChevronDown size={18} aria-hidden="true" />
       </button>
@@ -214,30 +214,19 @@ function ForecastDetail({ horizons, config, salesUpTo, onSeasonSaved, onClose })
       </header>
 
       <div className="aia-answer">
-        <span className={`aia-risk aia-risk--${advice.tone}`}>{advice.status}</span>
+        <span className="aia-answer-status">
+          <span className={`aia-risk aia-risk--${advice.tone}`}>{advice.status}</span>
+          <InfoHint label={`What "${advice.status}" means`}>{FORECAST_STATUS_HELP.find((h) => h.status === advice.status)?.meaning}</InfoHint>
+        </span>
         <strong>{advice.action}</strong>
-        {advice.why && <p>{advice.why}</p>}
+        <StockBar row={row} advice={advice} large />
+        {advice.why && advice.view !== "history" && <p>{advice.why}</p>}
       </div>
-      <dl className="aia-facts">
-        <div><dt>Free stock now</dt><dd className="tnum">{row.free}</dd></div>
-        <div><dt>Expected vials, next {primary.horizonDays} days</dt><dd className="tnum">{row.insufficient ? "—" : row.predicted}</dd></div>
-        <div><dt>Vials to order</dt><dd className="tnum">{row.suggested}</dd></div>
-        {row.hasBackorders && (
-          <div><dt>Already ordered, waiting for stock</dt><dd className="tnum">{row.backordered}</dd></div>
-        )}
-      </dl>
       {row.hasCurrentShortage && (
-        <p className="aia-note aia-note--high">
-          Short now: orders already placed need {row.currentShortage} more vials than you have. This is not an
-          estimate; these orders are waiting.
-        </p>
+        <p className="aia-note aia-note--high">Orders already placed are short {row.currentShortage} {row.currentShortage === "1" ? "vial" : "vials"}.</p>
       )}
-
       {row.insufficient && (
-        <p className="aia-note aia-note--unknown">
-          Only {primary.usableWeekCount ?? 0} week(s) of orders so far. VaxTrack needs at least 4 full weeks before it
-          can estimate future orders. Until then it only suggests what waiting orders need.
-        </p>
+        <p className="aia-note aia-note--unknown">{primary.usableWeekCount ?? 0} of the 4 weeks of sales needed so far.</p>
       )}
       {savedNote && <p className="aia-note aia-note--low" role="status">{savedNote}</p>}
       {/* Set once per vaccine (e.g. flu vaccine before Christmas), not read every visit. */}
@@ -246,9 +235,6 @@ function ForecastDetail({ horizons, config, salesUpTo, onSeasonSaved, onClose })
           Busy season
           <span className="aia-settings-summary">{seasonSummary(config) ?? "None set"}</span>
         </summary>
-        <p className="aia-muted">
-          Choose the busy months and enter the total vials expected in each one.
-        </p>
         <SeasonEditor
           key={primary.vaccineId}
           vaccineId={primary.vaccineId}
@@ -260,9 +246,26 @@ function ForecastDetail({ horizons, config, salesUpTo, onSeasonSaved, onClose })
         />
       </details>
 
-      <p className="aia-muted">All stock and demand quantities below are in vials.</p>
       <div className="aia-detail-sections">
-        <ForecastSection title="How this was worked out" description={`How stock and expected demand affect the next ${primary.horizonDays} days`} summary={row.suggestedQuantity === null ? "Not available" : `${row.suggested} ${row.suggestedQuantity === 1 ? "vial" : "vials"} to order`}>
+        <ForecastSection title="Past sales" defaultOpen summary={historyTotal === null ? "" : `${formatQuantity(historyTotal)} ${historyTotal === 1 ? "vial" : "vials"}, last ${history.length} weeks`}>
+        {history.length === 0 ? (
+          <p className="aia-muted">No orders in the weeks VaxTrack looked at.</p>
+        ) : (
+          <ol className="aia-history">
+            {history.map((w, i) => (
+              <li key={w.weekStart} style={{ "--aia-i": i }}>
+                <span className="aia-history-week">{shortDay(w.weekStart)}</span>
+                <span className="aia-history-bar" aria-hidden="true">
+                  <span style={{ width: peak > 0 ? `${(w.quantity / peak) * 100}%` : "0%" }} />
+                </span>
+                <span className="aia-history-qty tnum">{formatQuantity(w.quantity)}</span>
+              </li>
+            ))}
+          </ol>
+        )}
+        </ForecastSection>
+
+        <ForecastSection title="How this was worked out">
         <div className="aia-story">
           {plainForecastStory(primary).map((line) => (
             <p key={line}>{line}</p>
@@ -277,27 +280,15 @@ function ForecastDetail({ horizons, config, salesUpTo, onSeasonSaved, onClose })
             </div>
           ))}
         </dl>
-        </ForecastSection>
-
-        <ForecastSection title="Past sales" description={`Weekly order history · last ${RECENT_WEEKS_SHOWN} weeks`} summary={historyTotal === null ? "History unavailable" : `${formatQuantity(historyTotal)} ${historyTotal === 1 ? "vial" : "vials"} recorded`}>
-        {history.length === 0 ? (
-          <p className="aia-muted">No orders in the weeks VaxTrack looked at.</p>
-        ) : (
-          <ol className="aia-history">
-            {history.map((w, i) => (
-              <li key={w.weekStart} style={{ "--aia-i": i }}>
-                <span className="aia-history-week">Week of {shortDay(w.weekStart)}</span>
-                <span className="aia-history-bar" aria-hidden="true">
-                  <span style={{ width: peak > 0 ? `${(w.quantity / peak) * 100}%` : "0%" }} />
-                </span>
-                <span className="aia-history-qty tnum">{formatQuantity(w.quantity)}</span>
-              </li>
-            ))}
-          </ol>
+        {!row.insufficient && (
+          <p className="aia-muted aia-basis">
+            Expected need is an average of past sales{salesUpTo ? ` up to ${shortDay(salesUpTo)}` : ""}, not artificial intelligence, so
+            treat it as a guide. Supplier delivery time and box sizes are not included.
+          </p>
         )}
         </ForecastSection>
 
-        <ForecastSection title="Compare periods" description="Expected vials, shortages and suggested quantities" summary="7 · 30 · 90 days">
+        <ForecastSection title="Compare periods" summary="7 · 30 · 90 days">
         <div className="aia-table-wrap">
           <table className="aia-table">
             <thead>
@@ -340,7 +331,7 @@ function ForecastDetail({ horizons, config, salesUpTo, onSeasonSaved, onClose })
         </ForecastSection>
 
         {(primary.dataQualityWarnings ?? []).length > 0 && (
-          <ForecastSection title="Data notes" description="What to consider before using this estimate" summary={`${primary.dataQualityWarnings.length} ${primary.dataQualityWarnings.length === 1 ? "note" : "notes"}`}>
+          <ForecastSection title="Data notes" summary={`${primary.dataQualityWarnings.length} ${primary.dataQualityWarnings.length === 1 ? "note" : "notes"}`}>
             <ul className="aia-warnings">
               {primary.dataQualityWarnings.map((w) => (
                 <li key={w.code}>{plainDataNote(w)}</li>
@@ -349,14 +340,6 @@ function ForecastDetail({ horizons, config, salesUpTo, onSeasonSaved, onClose })
           </ForecastSection>
         )}
       </div>
-
-        {!row.insufficient && (
-          <p className="aia-muted aia-basis">
-            Expected need is an average of past sales{salesUpTo ? ` up to ${shortDay(salesUpTo)}` : ""}, not artificial intelligence, so
-            treat it as a guide. Supplier delivery time and box sizes are not included.
-          </p>
-        )}
-
     </section>
   );
 }
@@ -443,6 +426,15 @@ function AiInventoryAnalytics() {
   const currentPage = Math.min(page, Math.max(1, Math.ceil(shownRows.length / PAGE_SIZE)));
   const pageRows = shownRows.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
 
+  // The project this page reads from (build config). Staging data may include seed/test orders.
+  const environment = environmentNotice(import.meta.env.VITE_FIREBASE_PROJECT_ID);
+  // Everything that explains the list sits behind one info icon.
+  const about = [
+    `${ANALYTICS_DISCLAIMER} Nothing is ordered automatically.`,
+    `The bar shows usable stock against what the next 30 days and waiting orders need. Stock checked at ${formatCheckedTime(result?.checkedAtMs)}${history?.salesUpTo ? `, sales up to ${shortDay(history.salesUpTo)}` : ""}.`,
+    environment?.warning,
+  ].filter(Boolean).join("\n\n");
+
   let body;
   if (!result) {
     body = loading ? (
@@ -468,49 +460,27 @@ function AiInventoryAnalytics() {
         {configError && <p className="aia-note aia-note--medium" role="status">{configError}</p>}
         {!history && (
           <p className="aia-note aia-note--medium" role="status">
-            No sales history has been prepared yet, so only vials for waiting orders can be suggested.
+            No sales data yet. Only waiting orders are counted.
           </p>
         )}
         {history && isStale(history.updatedAtMs, result.checkedAtMs) && (
           <p className="aia-note aia-note--medium" role="status">
-            Stock and waiting orders are current, but the sales history was last updated {formatGeneratedAt(history.updatedAtMs)}, more
-            than {STALE_AFTER_DAYS} days ago. Check recent sales before ordering.
+            Sales data is old{history.salesUpTo ? ` (up to ${shortDay(history.salesUpTo)})` : ""}. Check recent sales before ordering.
           </p>
         )}
 
         <section className="aia-card" aria-labelledby="aia-table-title" aria-busy={loading}>
           <header className="aia-list-head">
-            <div>
+            <div className="aia-list-title">
               <h2 id="aia-table-title">
-                {totals.vaccines === 0
-                  ? "Nothing to order right now"
-                  : `${totals.vaccines} vaccine${totals.vaccines === 1 ? "" : "s"} to order · ${formatQuantity(totals.vials)} vial${totals.vials === 1 ? "" : "s"}`}
+                {totals.vaccines === 0 ? "Nothing to order" : `${totals.vaccines} to order · ${formatQuantity(totals.vials)} vial${totals.vials === 1 ? "" : "s"}`}
               </h2>
-              <p className="aia-muted">
-                Covers the next 30 days. Stock checked at {formatCheckedTime(result.checkedAtMs)}
-                {history?.salesUpTo ? `, sales up to ${shortDay(history.salesUpTo)}` : ""}.
-              </p>
+              <InfoHint label="About these amounts">{about}</InfoHint>
             </div>
-            <button type="button" className="aia-row-btn aia-refresh" onClick={refresh} disabled={loading}>
-              <RefreshCw size={15} aria-hidden="true" /> {loading ? "Checking…" : "Refresh"}
+            <button type="button" className="aia-row-btn aia-refresh" onClick={refresh} disabled={loading} aria-label={loading ? "Checking stock" : "Refresh"} title="Refresh">
+              <RefreshCw size={16} aria-hidden="true" className={loading ? "aia-spin" : ""} />
             </button>
           </header>
-
-          <details className="aia-workings aia-help">
-            <summary>What do these mean?</summary>
-            <dl className="aia-help-list">
-              {FORECAST_STATUS_HELP.map((h) => (
-                <div key={h.status}>
-                  <dt>{h.status}</dt>
-                  <dd>{h.meaning}</dd>
-                </div>
-              ))}
-            </dl>
-            <p className="aia-muted">
-              Nothing is ordered automatically. Open a vaccine to see why, and to mark the months it is ordered more
-              (for example, flu vaccine before Christmas).
-            </p>
-          </details>
 
           <div className="aia-toolbar">
             <div className="aia-filters" role="group" aria-label="Show">
@@ -539,11 +509,16 @@ function AiInventoryAnalytics() {
                 setSearch(e.target.value);
                 setPage(1);
               }}
-              placeholder="Search vaccine or SKU"
+              placeholder="Search"
               aria-label="Search vaccine or SKU"
             />
           </div>
 
+          <ul className="aia-legend" aria-hidden="true">
+            <li className="aia-risk aia-risk--high">Order now</li>
+            <li className="aia-risk aia-risk--medium">Running low</li>
+            <li className="aia-risk aia-risk--low">Enough</li>
+          </ul>
           <ForecastList
             rows={pageRows}
             selectedId={selected}
@@ -566,7 +541,7 @@ function AiInventoryAnalytics() {
 
         {(history?.notes ?? []).length > 0 && (
           <details className="aia-workings aia-card">
-            <summary>About the sales history ({history.notes.length})</summary>
+            <summary>Data notes ({history.notes.length})</summary>
             <ul className="aia-warnings">
               {history.notes.map((w) => (
                 <li key={w.code}>{plainDataNote(w)}</li>
@@ -578,21 +553,9 @@ function AiInventoryAnalytics() {
     );
   }
 
-  // The project this page reads from (build config). Staging data may include seed/test orders.
-  const environment = environmentNotice(import.meta.env.VITE_FIREBASE_PROJECT_ID);
-
   return (
     <AdminLayout description="How many vials of each vaccine to order, based on past sales, waiting orders and the stock you have now.">
       {body}
-      <p className="aia-disclaimer" role="note">
-        <strong>{ANALYTICS_DISCLAIMER}</strong> Nothing is ordered or set aside from this page.
-      </p>
-      {environment && (
-        <p className={`aia-environment${environment.warning ? " aia-environment--staging" : ""}`} role="note">
-          Environment: <strong>{environment.label}</strong> ({environment.projectId})
-          {environment.warning && <> — {environment.warning}</>}
-        </p>
-      )}
     </AdminLayout>
   );
 }

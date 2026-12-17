@@ -431,8 +431,7 @@ function SalesRepDashboard() {
                   {plannerOrders.length} of {orders.length} orders shown
                 </span>
                 <span className="srd-planner-legend">
-                  <CalendarDays size={14} />
-                  {plannerStatusFilter === "cancelled" ? "Numbers = cancelled orders" : "Numbers = scheduled orders · red dot = urgent"}
+                  {plannerStatusFilter === "cancelled" ? "Cancelled orders" : <><span className="cal-urgent-key" aria-hidden="true" /> Urgent</>}
                 </span>
               </div>
             </div>
@@ -460,10 +459,6 @@ function SalesRepDashboard() {
                   <div className="srd-planner-empty">
                     <CalendarDays size={20} />
                     <strong>Select a date</strong>
-                    <p>
-                      Choose a day to schedule a delivery or review what's already
-                      booked.
-                    </p>
                   </div>
                 ) : (
                   <>
@@ -503,7 +498,7 @@ function SalesRepDashboard() {
                     </button>
                     {!canSchedule && (
                       <p className="srd-planner-hint">
-                        Pick today or a future date to schedule a new order.
+                        Pick today or a later date.
                       </p>
                     )}
                   </>

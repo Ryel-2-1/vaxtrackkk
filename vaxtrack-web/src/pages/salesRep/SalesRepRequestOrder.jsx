@@ -1,3 +1,4 @@
+import MiniBar from "../../components/ui/MiniBar";
 import InfoHint from "../../components/ui/InfoHint";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -515,13 +516,24 @@ function RequestOrderCart({ uid }) {
                         <small>{product.vatLabel}</small>
                       </td>
                       <td data-label="Availability">
-                        <strong>{product.available === null ? "—" : product.available.toLocaleString()}</strong>
-                        <small>{!product.orderable ? (product.expired || product.blockedReasonCode === "expires-today" ? "Can't order" : "Can't order yet") : product.backorderOnly ? "Future order" : "In stock"}</small>
-                        <small>{product.available === null ? "Needs migration" : `${(product.onHand ?? 0).toLocaleString()} on hand · ${Math.max((product.onHand ?? 0) - product.available, 0).toLocaleString()} reserved or held`}</small>
+                        {product.available === null ? <strong>—</strong> : (
+                          <MiniBar
+                            value={product.available}
+                            max={product.onHand ?? 0}
+                            tone={!product.orderable ? "neutral" : product.available > 0 ? "success" : "warning"}
+                            label={product.available.toLocaleString()}
+                            title={`${product.available.toLocaleString()} available: ${(product.onHand ?? 0).toLocaleString()} on hand, ${Math.max((product.onHand ?? 0) - product.available, 0).toLocaleString()} reserved or held`}
+                          />
+                        )}
+                        {product.available === null
+                          ? <small>Needs migration</small>
+                          : !product.orderable
+                            ? <small>{product.expired || product.blockedReasonCode === "expires-today" ? "Can't order" : "Can't order yet"}</small>
+                            : product.backorderOnly && <small>Future order</small>}
                       </td>
                       <td data-label="Unit price" className="rq-table-price">
                         <strong>{product.priceLabel}</strong>
-                        {product.vatClassification === "vatable" && <small>{product.priceIsVatInclusive ? "VAT included" : "12% VAT added"}</small>}
+                        {product.vatClassification === "vatable" && !product.priceIsVatInclusive && <small>12% VAT added</small>}
                         {product.unitPriceCentavos === null && <small>Not priced yet</small>}
                       </td>
                       <td data-label="Quantity">
@@ -682,9 +694,7 @@ function QuickCartPanel({
         <div className="empty-cart">
           <ShoppingCart size={28} aria-hidden="true" />
           <p>
-            No items added yet.
-            <br />
-            Select vaccines from the catalog.
+            No items yet
           </p>
         </div>
       ) : (
@@ -735,10 +745,10 @@ function QuickCartPanel({
 
         {cartHasBackorder && (
           <p className="request-v2-cart-backorder-note">
-            Part of this order is a future order. Whatever is in stock is reserved now;
-            the rest is reserved automatically as stock arrives, in priority order.
-            The order is dispatched only once every item is fully reserved — no
-            delivery date is guaranteed until then.
+            Future order: some vials wait for stock, so no delivery date is guaranteed. <InfoHint label="About future orders">
+              Whatever is in stock is reserved now; the rest is reserved automatically as stock arrives, in priority
+              order. The order is dispatched only once every item is fully reserved.
+            </InfoHint>
           </p>
         )}
 

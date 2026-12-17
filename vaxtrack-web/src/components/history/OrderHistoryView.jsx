@@ -19,6 +19,7 @@ import {
 } from "../../services/orderHistoryService";
 import OrderHistoryDetail from "./OrderHistoryDetail";
 import RequestedArrivalNote from "../schedule/RequestedArrivalNote";
+import MiniBar from "../ui/MiniBar";
 import "../ui/PageNav.css";
 import "./OrderHistory.css";
 import { liveErrorMessage } from "../../services/liveDataErrors";
@@ -414,10 +415,14 @@ export default function OrderHistoryView({ mode, medRepUid = null }) {
                   </td>
                   <td data-label="Status"><span className={`ohx-stage ohx-stage-${row.stage.value}`}>{row.stage.label}</span></td>
                   <td data-label="Allocation" className="tnum">
-                    {row.allocationLabel}
-                    {row.allocationState !== "untracked" && !row.allocationReleased && (
-                      <small className="ohx-muted">{row.reserved} of {row.requested} reserved</small>
-                    )}
+                    {row.allocationState !== "untracked" && !row.allocationReleased ? (
+                      <MiniBar
+                        value={row.reserved}
+                        max={row.requested}
+                        tone={row.reserved >= row.requested ? "success" : row.reserved > 0 ? "warning" : "danger"}
+                        title={`${row.allocationLabel}: ${row.reserved} of ${row.requested} vials reserved`}
+                      />
+                    ) : row.allocationLabel}
                   </td>
                   <td data-label="Receipt">
                     {row.receiptStatus === "original" ? "Original"

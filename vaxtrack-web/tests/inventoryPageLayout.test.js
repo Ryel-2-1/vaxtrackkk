@@ -36,11 +36,12 @@ test("the table box keeps one height whatever the filter returns", () => {
 test("the batch drawer labels On hand, Reserved and Available in plain words", () => {
   const tiles = PAGE.slice(PAGE.indexOf('<dl className="inv-stock-tiles">'), PAGE.indexOf("</dl>"));
   assert.deepEqual([...tiles.matchAll(/<dt>([^<]+)<\/dt>/g)].map((m) => m[1]), ["On hand", "Reserved", "Available"]);
-  assert.match(tiles, /<dd className="tnum">\{drawerItem\.onHand\}<\/dd>\s*<small>Not yet delivered \(includes reserved\)<\/small>/);
-  assert.match(tiles, /<dd className="tnum">\{drawerItem\.reserved\}<\/dd>\s*<small>Held for active orders<\/small>/);
+  assert.match(tiles, /<dd className="tnum">\{drawerItem\.onHand\}<\/dd>/);
+  assert.match(tiles, /title="Held for active orders">\s*<dt>Reserved<\/dt>\s*<dd className="tnum">\{drawerItem\.reserved\}<\/dd>/);
   // A voided batch still shows no Available figure.
-  assert.match(tiles, /<dd className="tnum">\{drawerItem\.voided \? "—" : drawerItem\.available\}<\/dd>\s*<small>Ready for new orders<\/small>/);
-  assert.match(PAGE, /<small>Quantity changes use Correct stock so they are validated and logged\.<\/small>/);
+  assert.match(tiles, /title="Ready for new orders">\s*<dt>Available<\/dt>\s*<dd className="tnum">\{drawerItem\.voided \? "—" : drawerItem\.available\}<\/dd>/);
+  // What each figure means, and how to change one, is one click away.
+  assert.match(PAGE, /<InfoHint label="About these figures">\s*On hand is every vial not yet delivered, including reserved ones\. Reserved is held for active orders\.\s*Available is ready for new orders\. To change a quantity, use Correct stock, so it is checked and logged\./);
   assert.doesNotMatch(PAGE, /On hand \(not yet delivered\) \/ Reserved \/ Available|or Add Stock so they are validated/);
 });
 

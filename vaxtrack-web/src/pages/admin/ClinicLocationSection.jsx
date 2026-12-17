@@ -234,17 +234,13 @@ function ClinicLocationSection({
   return (
     <section className="clinic-loc" aria-labelledby={`${idPrefix}-heading`}>
       <div className="clinic-loc-head">
-        <h4 id={`${idPrefix}-heading`}>{heading}</h4>
+        <h4><span id={`${idPrefix}-heading`}>{heading}</span> <InfoHint>{helpText}</InfoHint></h4>
         <span
           className={`clinic-loc-state ${hasPin ? "is-set" : "is-unset"}`}
         >
           {hasPin ? "Location verified" : "Needs location"}
         </span>
       </div>
-
-      <InfoHint>
-        {helpText}
-      </InfoHint>
 
       {useGoogle ? (
         <GooglePinPicker
@@ -381,11 +377,11 @@ function ClinicLocationSection({
           <small id={`${idPrefix}-entrance-hint`} className={errors.entranceConfirmed ? "clinic-loc-error" : "clinic-loc-hint"}>
             {errors.entranceConfirmed ||
               (hasPin
-                ? "Required to save a pin. Moving the pin asks for this again. Arrival is checked against this point."
+                ? "Required to save a pin."
                 : "Place the pin first.")}
           </small>
           <label htmlFor={`${idPrefix}-access-notes`}>
-            Rider access notes (optional)
+            Notes for the rider (optional)
             <textarea
               id={`${idPrefix}-access-notes`}
               rows={2}
@@ -398,7 +394,6 @@ function ClinicLocationSection({
             />
           </label>
           {errors.accessNotes && <small className="clinic-loc-error">{errors.accessNotes}</small>}
-          <small className="clinic-loc-hint">Shown to the rider on new orders to this clinic.</small>
         </div>
       )}
 

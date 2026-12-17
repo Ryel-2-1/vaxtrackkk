@@ -57,8 +57,7 @@ function DispatcherTrackingOverview({
     <div className="dispatcher-dash-monitor-card dto">
       <div className="dispatcher-dash-card-head">
         <div>
-          <span className="card-kicker">Delivery monitoring</span>
-          <h2>Active delivery overview</h2>
+          <h2>Riders on the road</h2>
         </div>
         <div className="dispatcher-dash-badges">
           <span className="green tnum">{activeCount} active</span>
@@ -110,7 +109,7 @@ function DispatcherTrackingOverview({
                 <div className="dto-waiting" role="status">
                   <MapPinOff size={18} aria-hidden="true" />
                   <strong>Waiting for Rider location updates.</strong>
-                  <p>Riders appear on the map once their app is sharing location. The Rider must keep location sharing active during the delivery.</p>
+                  <p>Ask the Rider to keep location sharing on.</p>
                 </div>
               )}
             </div>

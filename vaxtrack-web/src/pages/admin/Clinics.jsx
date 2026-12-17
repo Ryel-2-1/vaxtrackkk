@@ -5,12 +5,14 @@ import {
   ChevronLeft,
   ChevronRight,
   CircleHelp,
+  Eye,
   LayoutGrid,
   List,
   MapPin,
   Plus,
   Search,
   UserRound,
+  Users,
   X,
 } from "lucide-react";
 import {
@@ -940,11 +942,11 @@ function Clinics() {
                       >
                         <MapPin size={11} aria-hidden="true" />
                         {clinic.locationInfo.hasCoordinates
-                          ? "Location verified"
+                          ? "Verified"
                           : "Needs location"}
                       </span>
                       {clinic.locationInfo.hasCoordinates && !clinic.entranceConfirmed && (
-                        <span className="clinic-reach-chip warn">Entrance not confirmed</span>
+                        <span className="clinic-reach-chip warn">Confirm entrance</span>
                       )}
                     </div>
                   </td>
@@ -966,13 +968,6 @@ function Clinics() {
                   <td>
                     <div className="clinic-delivery-cell">
                       <strong>{clinic.lastDelivery}</strong>
-                      <small
-                        className={
-                          clinic.status === "overdue" ? "danger" : ""
-                        }
-                      >
-                        {clinic.note}
-                      </small>
                     </div>
                   </td>
 
@@ -986,23 +981,32 @@ function Clinics() {
                     <div className="clinic-row-actions">
                       <button
                         type="button"
+                        className="clinic-icon-action"
                         onClick={() => setSelectedClinic(clinic)}
+                        aria-label={`Details for ${clinic.name}`}
+                        title="Details"
                       >
-                        Details
+                        <Eye size={17} aria-hidden="true" />
                       </button>
                       <button
                         type="button"
+                        className="clinic-icon-action"
                         onClick={(e) =>
                           openManageLocation(clinic, e.currentTarget)
                         }
+                        aria-label={`Manage location for ${clinic.name}`}
+                        title="Manage location"
                       >
-                        Manage location
+                        <MapPin size={17} aria-hidden="true" />
                       </button>
                       <button
                         type="button"
+                        className="clinic-icon-action"
                         onClick={(e) => openManageAccess(clinic, e.currentTarget)}
+                        aria-label={`Manage access for ${clinic.name}`}
+                        title="Manage access"
                       >
-                        Manage access
+                        <Users size={17} aria-hidden="true" />
                       </button>
                     </div>
                   </td>
@@ -1987,11 +1991,6 @@ function DoctorsModal({
           />
         ) : (
           <>
-            <p>
-              Register doctors under a primary area, then add one private Home
-              destination and link one or more registered clinics.
-            </p>
-
             <form className="clinics-doctor-create" onSubmit={handleSubmit} noValidate>
           <div>
             <label htmlFor="new-doctor-name">Doctor name</label>

@@ -1,0 +1,18 @@
+.m-hint-label {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  min-height: 22px;
+  margin-bottom: 8px;
+}
+.m-hint-label > label {
+  margin: 0 !important;
+  flex: 0 1 auto !important;
+  width: auto !important;
+  min-width: 0;
+}
+/* The 28px icon must not make this row taller than a plain label's. */
+.m-hint-label .m-info-hint {
+  margin-block: -8px !important;
+}

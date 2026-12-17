@@ -31,7 +31,7 @@ test("Delivery Monitoring opens on ?order= and explains a missing rider location
   assert.match(page, /useState\(Boolean\(requestedOrderId\)\)/);
   assert.match(page, /\{selected && !getLatLng\(selected\.lastLocation\) && \(/);
   assert.match(page, /open the VaxTrack Rider app\s+with location turned on/);
-  assert.match(page, /Plans from the rider&apos;s current location/);
+  assert.match(page, /Plans from the rider's live position now/);
 });
 
 test("the Dispatcher sidebar lists Delivery Monitoring before Cargo Loading", () => {

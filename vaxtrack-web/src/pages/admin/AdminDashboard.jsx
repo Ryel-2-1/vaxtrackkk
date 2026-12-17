@@ -196,7 +196,7 @@ function AdminDashboard() {
             vaccineName: o.vaccineName || "—",
             statusKey: o.statusKey,
             requestedDeliveryDate: o.requestedDeliveryDate ?? null,
-            originalRequestedDeliveryDate: o.originalRequestedDeliveryDate ?? null,
+            originalRequestedDeliveryDate: o.originalRequestedDeliveryDate ?? null, scheduledDeliveryTime: o.scheduledDeliveryTime ?? null,
             requestedArrival: o.requestedArrival ?? null,
             time: formatRelativeTime(o.createdAt),
             placedAt: formatExactTime(o.createdAt),

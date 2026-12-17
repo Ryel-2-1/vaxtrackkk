@@ -137,8 +137,7 @@ function RescheduleDialog({ order, todayIso, onClose, onSaved }) {
             </p>
           ) : null}
           <p className="dcal-muted">
-            Only the date and time change. Price, VAT, discount, reserved stock and
-            destination are left exactly as they are.
+            Only the date and time change.
           </p>
         </div>
 
@@ -406,8 +405,7 @@ function DeliveryCalendar({ role }) {
             </p>
           ) : null}
           <span className="dcal-legend">
-            <CalendarDays size={14} aria-hidden="true" />
-            {statusFilter === "cancelled" ? "Numbers = cancelled orders" : "Numbers = scheduled orders · red dot = urgent"}
+            {statusFilter === "cancelled" ? "Cancelled orders" : <><span className="cal-urgent-key" aria-hidden="true" /> Urgent</>}
           </span>
         </div>
       </div>

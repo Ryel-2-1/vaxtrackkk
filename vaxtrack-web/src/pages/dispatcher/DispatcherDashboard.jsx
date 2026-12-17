@@ -30,7 +30,7 @@ import { availableRiderCount } from "../../services/riderTracking";
 import { subscribeRiderDispatchStates } from "../../services/riderDispatchService";
 import { assignmentBlockReason } from "../../services/backorder";
 import { isAdminOnlyAlert, presentAlert } from "../../services/alertPresentation";
-import { requestedArrivalLabel, requestedArrivalOf } from "../../services/requestedArrival";
+import { isTimedArrival, requestedArrivalLabel, requestedArrivalOf } from "../../services/requestedArrival";
 import { isRunningLate, requestedArrivalMiss } from "../../services/deliveryTiming";
 import PageNav, { PAGE_SIZE } from "../../components/ui/PageNav";
 import VaccineBreakdown from "../../components/dispatch/VaccineBreakdown";
@@ -343,8 +343,7 @@ function DispatcherDashboard() {
         >
           <div className="dispatcher-dash-table-head">
             <div>
-              <span className="card-kicker">Pending Dispatch Queue</span>
-              <h2>Approved Orders Waiting for Rider Assignment</h2>
+              <h2>Waiting for a rider</h2>
             </div>
 
             {failed.pending && (
@@ -417,7 +416,9 @@ function DispatcherDashboard() {
                             </span>
                           )}
                           {/* Requested ARRIVAL at the destination that day. */}
-                          <p className="dispatcher-dash-arrival">{requestedArrivalLabel(requestedArrivalOf(order))}</p>
+                          {isTimedArrival(requestedArrivalOf(order)) && (
+                            <p className="dispatcher-dash-arrival">{requestedArrivalLabel(requestedArrivalOf(order))}</p>
+                          )}
                         </td>
 
                         <td data-label="Priority">
@@ -504,8 +505,7 @@ function DispatcherDashboard() {
           <aside className="dispatcher-dash-side-card">
             <div className="dispatcher-dash-card-head small">
               <div>
-                <span className="card-kicker">Today&apos;s Operations</span>
-                <h2>Dispatch Summary</h2>
+                <h2>Today</h2>
               </div>
             </div>
 
@@ -561,7 +561,6 @@ function DispatcherDashboard() {
 
         <ReadOnlyQueue
           id="upcoming-dispatch-title"
-          kicker="Upcoming · read-only"
           title="Scheduled for a later date"
           note="Each order joins the queue above at 00:00 (Manila) on its date."
           orders={sortedUpcoming}
@@ -570,7 +569,6 @@ function DispatcherDashboard() {
 
         <ReadOnlyQueue
           id="needs-scheduling-title"
-          kicker="Needs scheduling · read-only"
           title="Orders without a usable delivery date"
           note="An admin must store a valid delivery date before these can be dispatched."
           orders={needsScheduling}
@@ -583,7 +581,7 @@ function DispatcherDashboard() {
 
 // A pending order that is NOT dispatch work yet: shown so nothing is hidden,
 // but with no dispatch control — the last column states why instead.
-function ReadOnlyQueue({ id, kicker, title, note, orders, now }) {
+function ReadOnlyQueue({ id, title, note, orders, now }) {
   const [page, setPage] = useState(1);
   const currentPage = Math.min(page, Math.max(1, Math.ceil(orders.length / PAGE_SIZE)));
   const pageOrders = orders.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
@@ -595,12 +593,7 @@ function ReadOnlyQueue({ id, kicker, title, note, orders, now }) {
     >
       <div className="dispatcher-dash-table-head">
         <div>
-          <span className="card-kicker">{kicker}</span>
-          <h2 id={id}>{title}</h2>
-        </div>
-        <div className="dispatcher-dash-upcoming-note">
-          <CalendarClock size={15} />
-          {note}
+          <h2 id={id}>{title} <InfoHint>{note}</InfoHint></h2>
         </div>
       </div>
 
@@ -646,7 +639,9 @@ function ReadOnlyQueue({ id, kicker, title, note, orders, now }) {
                     ) : (
                       <span className="dispatcher-dash-date overdue">Invalid date</span>
                     )}
-                    <p className="dispatcher-dash-arrival">{requestedArrivalLabel(requestedArrivalOf(order))}</p>
+                    {isTimedArrival(requestedArrivalOf(order)) && (
+                      <p className="dispatcher-dash-arrival">{requestedArrivalLabel(requestedArrivalOf(order))}</p>
+                    )}
                   </td>
                   <td data-label="Priority">
                     <span

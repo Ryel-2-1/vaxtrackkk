@@ -184,12 +184,12 @@ test("server: validated at the creation boundary, stored, on the receipt, and cl
 
 test("Med Rep and Dispatcher screens show the requested arrival", () => {
   for (const [file, pattern] of [
-    ["src/pages/salesRep/SalesRepOrderConfirmation.jsx", /Arrival at the destination: \{requestedArrivalLabel\(order\.requestedArrival\)\}/],
+    ["src/pages/salesRep/SalesRepOrderConfirmation.jsx", /isTimedArrival\(order\.requestedArrival\) && <p>\{requestedArrivalLabel\(order\.requestedArrival\)\}/],
     ["src/pages/salesRep/SalesRepOrderTracking.jsx", /Requested arrival: \{requestedArrivalLabel\(selectedOrder\.requestedArrival\)\}/],
     ["src/components/history/OrderHistoryDetail.jsx", /<Field label="Requested arrival">\{requestedArrivalLabel\(requestedArrivalOf\(receipt\)\)\}<\/Field>/],
     ["src/pages/dispatcher/DispatcherDashboard.jsx", /dispatcher-dash-arrival">\{requestedArrivalLabel\(requestedArrivalOf\(order\)\)\}/],
     ["src/pages/dispatcher/DispatcherAssignRider.jsx", /<span>Requested arrival<\/span>/],
-    ["src/pages/dispatcher/DispatcherCargoLoading.jsx", /Requested arrival: \{requestedScheduleLabel\(order\.requestedDeliveryDate, requestedArrivalOf\(order\)\)\}/],
+    ["src/pages/dispatcher/DispatcherCargoLoading.jsx", /<RequestedArrivalNote order=\{order\} \/>/],
     ["src/components/dispatch/TripProgress.jsx", /Requested: \{requestedArrivalLabel\(requestedArrivalOf\(stop\.order\)\)\}/],
     // The calendar card, shared by Admin/Dispatcher's calendar and the Med Rep planner.
     ["src/components/schedule/DeliveryEventCard.jsx", /<Field label="Requested arrival" value=\{requestedArrivalLabel\(requestedArrivalOf\(order\)\)\} \/>/],

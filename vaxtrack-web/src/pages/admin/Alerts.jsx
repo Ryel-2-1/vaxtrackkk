@@ -449,7 +449,7 @@ function Alerts() {
                       {!alert.read && <span className="alert-unread-tag">New</span>}
                     </div>
 
-                    <p>{alert.message}</p>
+                    <p className="alert-row-message" title={alert.message}>{alert.message}</p>
 
                     {alert.meta.length > 0 && (
                       <p className="alert-row-meta">{alert.meta.join(" · ")}</p>
@@ -553,11 +553,11 @@ function Alerts() {
               </div>
               <button type="button" className="alert-stock-link" onClick={checkStockNow} disabled={stockCheckBusy} aria-busy={stockCheckBusy}>
                 <RefreshCw size={16} aria-hidden="true" />
-                <span>{stockCheckBusy ? "Checking stock…" : "Check stock now"}<small>Re-check low stock and expiry dates for every vaccine</small></span>
+                <span>{stockCheckBusy ? "Checking stock…" : "Check stock now"}</span>
               </button>
               <button type="button" className="alert-stock-link" onClick={() => navigate("/admin/inventory")}>
                 <Package size={16} aria-hidden="true" />
-                <span>Review stock in Inventory<small>Check stock levels and expiry dates</small></span>
+                <span>Open Inventory</span>
                 <ArrowRight size={16} aria-hidden="true" />
               </button>
             </div>

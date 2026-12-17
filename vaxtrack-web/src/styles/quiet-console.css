@@ -667,7 +667,7 @@ html #root .inventory-page :is(.priority-alert-card, .alerts-exceptions) {
   box-shadow: none !important;
 }
 /* Info notes and disclaimers read as text, not as boxes. */
-html #root .inventory-page :is(.aia-disclaimer, .aia-note) {
+html #root .inventory-page .aia-note {
   border: 0 !important;
   box-shadow: none !important;
 }
@@ -1041,3 +1041,23 @@ html #root .inventory-page .aia-risk--high::before { background: var(--danger-do
 html #root .inventory-page .aia-risk--medium { color: var(--warning-text) !important; }
 html #root .inventory-page .aia-risk--medium::before { background: var(--warning-dot); }
 html #root .inventory-page .aia-risk--low::before { background: var(--success-dot); }
+
+/* ---- Figure cards ---- */
+/* The information icon is taller than the label, so cards without one sat a
+   few pixels lower beside cards with one. Starting from the top lines them up. */
+html #root .m-kpi { justify-content: flex-start !important; }
+html #root .m-kpi .m-kpi-label {
+  display: flex !important;
+  align-items: center !important;
+  min-height: 24px;
+}
+html #root .m-kpi .m-kpi-label .m-info-hint { margin-block: -6px !important; }
+/* Two figures per row on a phone, on every page, instead of one tall stack. */
+@media (max-width: 640px) {
+  html #root :has(> .m-kpi + .m-kpi) {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 10px !important;
+  }
+  html #root .m-kpi { padding: 12px 14px !important; min-height: 84px !important; }
+}

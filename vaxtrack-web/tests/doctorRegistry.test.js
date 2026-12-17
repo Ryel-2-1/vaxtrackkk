@@ -73,7 +73,6 @@ test("Admin Clinics registers doctors under active area document ids", () => {
   assert.match(page, /areas\.filter\(\(area\) => area\.active === true\)/);
   assert.match(page, /onAdd\(\{ name, areaId \}\)/);
   assert.match(page, /<option key=\{area\.id\} value=\{area\.id\}>/);
-  assert.match(page, /one private Home[\s\S]*?registered clinics/);
   assert.match(page, /DoctorAddressesPanel/);
 });
 

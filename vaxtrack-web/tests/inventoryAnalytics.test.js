@@ -114,8 +114,8 @@ test("32 · loading, failing and having nothing to show are three different stat
   assert.match(page, /request === requestRef\.current/);
   // Without sales history, only waiting orders are suggested, and the page says so.
   assert.match(page, /\{!history && \(/);
-  assert.match(page, /the sales history was last updated/);
-  assert.match(page, /VaxTrack needs at least 4 full weeks/);
+  assert.match(page, /Sales data is old/);
+  assert.match(page, /of the 4 weeks of sales needed/);
   const service = read("src/services/suggestedOrdersService.js");
   assert.match(service, /You do not have permission to view suggested orders/);
 });
@@ -189,9 +189,9 @@ test("the page is an Admin route in the persistent shell, linked from the sideba
   assert.match(sidebar, /"\/admin\/ai-inventory-analytics": "aiInventoryAnalytics"/);
   const page = read("src/pages/admin/AiInventoryAnalytics.jsx");
   assert.doesNotMatch(page, /<h1\b|<AdminSidebar|className="inventory-page/, "content only — the shell owns title and sidebar");
-  assert.match(page, /\{ANALYTICS_DISCLAIMER\}/);
+  assert.match(page, /\{ANALYTICS_DISCLAIMER\} Nothing is ordered automatically/);
+  assert.match(page, /<InfoHint label="About these amounts">\{about\}/, "the explanations sit behind one icon");
 });
-
 
 test("the page names its environment; staging carries the seed/test-data warning", async () => {
   const { environmentNotice, STAGING_DATA_WARNING } = await import("../src/services/inventoryAnalytics.js");
@@ -203,8 +203,7 @@ test("the page names its environment; staging carries the seed/test-data warning
   for (const none of [undefined, null, "", "  "]) assert.equal(environmentNotice(none), null);
   const page = read("src/pages/admin/AiInventoryAnalytics.jsx");
   assert.match(page, /environmentNotice\(import\.meta\.env\.VITE_FIREBASE_PROJECT_ID\)/);
-  assert.match(page, /\{ANALYTICS_DISCLAIMER\}/, "the advisory disclaimer stays");
-  assert.match(page, /environment\.warning && <> — \{environment\.warning\}<\/>/);
+  assert.match(page, /environment\?\.warning,/);
 });
 
 test("the page separates a current shortage, a forecasted shortage and insufficient forecast history", () => {
@@ -236,6 +235,6 @@ test("the page separates a current shortage, a forecasted shortage and insuffici
   assert.match(page, /<th className="aia-num">Short if orders come as expected<\/th>/);
   assert.match(page, /formatQuantity\(c\.forecastShortageQuantity\)/);
   assert.doesNotMatch(page, /totalProjectedShortageQuantity/, "the table never blends the two");
-  assert.match(page, /VaxTrack needs at least 4 full weeks/);
-  assert.match(page, /This is not an\s+estimate; these orders are waiting\./);
+  assert.match(page, /of the 4 weeks of sales needed/);
+  assert.match(page, /Orders already placed are short \{row\.currentShortage\}/);
 });

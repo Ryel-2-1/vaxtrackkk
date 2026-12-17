@@ -1,3 +1,4 @@
+import InfoHint from "../ui/InfoHint";
 import { Camera, CheckCircle2, Circle, CircleAlert, Navigation, XCircle } from "lucide-react";
 import { dispatchArrivalTime } from "../../services/deliveryTiming";
 import { requestedArrivalLabel, requestedArrivalOf } from "../../services/requestedArrival";
@@ -20,7 +21,10 @@ export default function TripProgress({ progress, riderName, selectedId }) {
   return (
     <section className="geo3-card stop-progress" aria-label="Trip stop progress">
       <div className="stop-progress-heading">
-        <div><h3>Trip progress</h3><p>{riderName || "Assigned rider"} · {stops.length} stops in this saved plan</p></div>
+        <div><h3>Trip progress <InfoHint>
+          The navigation target is reported by the Rider. When unavailable, the next unfinished stop follows the saved
+          plan. Use GPS to check the reported position.
+        </InfoHint></h3><p>{riderName || "Assigned rider"} · {stops.length} stops</p></div>
         <p className="stop-progress-count" role="status" aria-live="polite" aria-atomic="true">
           {delivered} of {stops.length} delivered · {proofRecorded} proof recorded{cancelled > 0 ? ` · ${cancelled} cancelled` : ""}
         </p>
@@ -31,7 +35,10 @@ export default function TripProgress({ progress, riderName, selectedId }) {
           ? `${navigationTarget ? "Navigation target" : "Next unfinished stop"}: Stop ${target.order.stopSequence} · ${target.order.clinicName || target.order.orderNumber || "Destination"}`
           : "No unfinished stops in this saved plan. Check any failed or cancelled deliveries."}</span>
       </div>
-      <p className="stop-progress-note">The navigation target is reported by the Rider. When unavailable, the next unfinished stop follows the saved plan. Use GPS to check the reported position.</p>
+      {/* One segment per stop, in trip order; the list below names each state. */}
+      <div className="stop-progress-track" aria-hidden="true">
+        {stops.map((stop) => <span key={stop.order.id} className={`is-${stop.state}${stop === target ? " is-next" : ""}`} />)}
+      </div>
       <ol className="stop-progress-list">
         {stops.map((stop) => {
           const dispatchEta = dispatchArrivalTime(stop.order);

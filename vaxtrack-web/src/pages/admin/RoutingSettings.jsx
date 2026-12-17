@@ -106,12 +106,11 @@ function RoutingSettings({ showToast }) {
     <form className="settings-v3-card routing-settings" onSubmit={save} noValidate>
       <div className="settings-card-title">
         <Route size={17} />
-        <h2>Routing</h2>
+        <h2>Routing <InfoHint>
+          Dispatchers plan each rider&apos;s departure from this hub with motorcycle travel times, then save it as the
+          trip. These values are the starting point; a dispatcher can change any number for one plan.
+        </InfoHint></h2>
       </div>
-      <InfoHint>
-        Dispatchers plan each rider&apos;s departure from this hub with motorcycle travel times, then save it as the
-        trip. These values are the starting point; a dispatcher can change any number for one plan.
-      </InfoHint>
 
       {!saved.hub && (
         <p className="routing-settings-notice" role="status">

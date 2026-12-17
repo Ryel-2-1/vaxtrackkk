@@ -301,3 +301,6 @@
   flex-wrap: wrap;
   gap: 8px;
 }
+
+/* Calendar key: the same red dot an urgent day carries. */
+.cal-urgent-key { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--danger-dot); }

@@ -215,7 +215,7 @@ test("the planner UI saves only the trip route on 'Use this plan', and never reu
   assert.deepEqual(imports.sort(), [
     "../../services/departurePlanner", "../../services/liveDataErrors", "../../services/orderService",
     "../../services/requestedArrival", "../../services/routeService", "../../services/timeAwareRouting",
-    "lucide-react", "react",
+    "../ui/InfoHint", "lucide-react", "react",
   ].sort());
   assert.match(ui, /import \{ saveOrderRoute, saveRiderTripRoute \} from "\.\.\/\.\.\/services\/orderService";/);
   assert.match(ui, /import \{ fetchHubReturn, fetchRoute, fetchTravelMatrix, routeThroughStops \} from "\.\.\/\.\.\/services\/routeService";/);

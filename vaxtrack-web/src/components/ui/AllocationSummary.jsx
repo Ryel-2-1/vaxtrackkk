@@ -1,3 +1,6 @@
+import InfoHint from "./InfoHint";
+import MiniBar from "./MiniBar";
+
 /**
  * Requested / reserved / backordered for one order, worded for a Med Rep.
  *
@@ -16,13 +19,23 @@ function AllocationSummary({ summary, lines = [] }) {
       <strong>
         {full
           ? "All stock reserved — ready for dispatch planning"
-          : `Future order: ${summary.reserved.toLocaleString()} of ${summary.requested.toLocaleString()} vials reserved`}
+          : "Future order: waiting for stock"}
       </strong>
       {!full && (
+        <MiniBar
+          value={summary.reserved}
+          max={summary.requested}
+          tone="warning"
+          title={`${summary.reserved.toLocaleString()} of ${summary.requested.toLocaleString()} vials reserved`}
+        />
+      )}
+      {!full && (
         <span>
-          {summary.backordered.toLocaleString()} {summary.backordered === 1 ? "vial is" : "vials are"} waiting
-          for stock. Stock is reserved for this order automatically as it arrives, in priority order. The order
-          is dispatched only once every item is fully reserved, so no delivery date is guaranteed until then.
+          {summary.backordered.toLocaleString()} {summary.backordered === 1 ? "vial" : "vials"} still needed. No
+          delivery date is guaranteed until then. <InfoHint label="About future orders">
+            Stock is reserved for this order automatically as it arrives, in priority order. The order is dispatched
+            only once every item is fully reserved.
+          </InfoHint>
         </span>
       )}
       {showLines && (

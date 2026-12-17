@@ -1,3 +1,4 @@
+import MiniBar from "../../components/ui/MiniBar";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertTriangle,
@@ -15,7 +16,7 @@ import {
 } from "../../services/deliveryService";
 import { auth } from "../../firebase";
 import { originalRequestNote, scheduleLabel } from "../../services/deliverySchedule";
-import { requestedArrivalLabel, requestedArrivalOf } from "../../services/requestedArrival";
+import { isTimedArrival, requestedArrivalLabel, requestedArrivalOf } from "../../services/requestedArrival";
 import { isRunningLate, lateNotice, PAST_REQUESTED_LABEL } from "../../services/deliveryTiming";
 import RequestedArrivalNote from "../../components/schedule/RequestedArrivalNote";
 import {
@@ -588,7 +589,9 @@ function SalesRepOrderTracking() {
                       {originalRequestNote(selectedOrder) ? "Delivery schedule" : "Requested delivery date"}
                     </strong>
                     <p className="tnum">{scheduleLabel(selectedOrder)}</p>
-                    <p>Requested arrival: {requestedArrivalLabel(selectedOrder.requestedArrival)}</p>
+                    {isTimedArrival(selectedOrder.requestedArrival) && (
+                      <p>Requested arrival: {requestedArrivalLabel(selectedOrder.requestedArrival)}</p>
+                    )}
                     {originalRequestNote(selectedOrder) && <p>{originalRequestNote(selectedOrder)}</p>}
                     {/* Until the rider leaves (2026-11-13): e.g. the doctor wants it sooner. */}
                     <MedRepRescheduleAction
@@ -700,10 +703,12 @@ function TrackingRow({ selected, order, onSelect }) {
         <small>{order.vaccineName}</small>
         <RequestedArrivalNote order={order} />
         {order.allocation?.tracked && !order.allocation.fullyReserved && (
-          <small>
-            Waiting for stock — {order.allocation.reserved.toLocaleString()} of{" "}
-            {order.allocation.requested.toLocaleString()} reserved
-          </small>
+          <MiniBar
+            value={order.allocation.reserved}
+            max={order.allocation.requested}
+            tone="warning"
+            title={`Waiting for stock: ${order.allocation.reserved.toLocaleString()} of ${order.allocation.requested.toLocaleString()} vials reserved`}
+          />
         )}
         {order.changeRequest && <small>Destination change awaiting your approval</small>}
       </td>

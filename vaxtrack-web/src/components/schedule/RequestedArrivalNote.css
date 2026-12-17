@@ -1,4 +1,8 @@
+/* Pages style `td small` as a plain block, so the icon is spaced inline here
+   rather than with flex. `position: relative` keeps the hidden full sentence
+   inside this note, so it can't stretch a scrolling table. */
 .requested-arrival-note {
+  position: relative;
   display: block;
   max-width: 100%;
   margin-block-start: 4px;
@@ -7,4 +11,9 @@
   font-size: 0.75rem;
   font-weight: 400;
   line-height: 1.4;
+}
+.requested-arrival-note svg {
+  display: inline-block;
+  margin-inline-end: 5px;
+  vertical-align: -2px;
 }

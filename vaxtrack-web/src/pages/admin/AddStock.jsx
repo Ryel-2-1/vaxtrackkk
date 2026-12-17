@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import InfoHint from "../../components/ui/InfoHint";
+import HintLabel from "../../components/ui/HintLabel";
 import { useNavigate } from "react-router-dom";
 import { ClipboardList, Tag, Truck } from "lucide-react";
 import {
@@ -347,10 +347,6 @@ function AddStock() {
             <p>
               Inventory / <span>Add New Stock</span>
             </p>
-            <InfoHint label="About adding stock">
-              Enter vaccine batch details accurately to maintain supply chain
-              integrity.
-            </InfoHint>
           </div>
         </header>
 
@@ -411,7 +407,8 @@ function AddStock() {
               </div>
 
               <div>
-                <label htmlFor="stock-manufacturer">Manufacturer</label>
+                <HintLabel htmlFor="stock-manufacturer" hintId="stock-manufacturer-note"
+                  hint="Filled in from the selected vaccine when it has one on record.">Manufacturer</HintLabel>
                 <input
                   id="stock-manufacturer"
                   placeholder="e.g. Pfizer-BioNTech"
@@ -420,13 +417,11 @@ function AddStock() {
                   {...a11y("manufacturer", "stock-manufacturer-note")}
                 />
                 {fieldMessage("manufacturer")}
-                <small id="stock-manufacturer-note" className="input-helper">
-                  Filled in from the selected vaccine when it has one on record.
-                </small>
               </div>
 
               <div>
-                <label htmlFor="stock-supplier">Supplier <span className="input-optional">(optional)</span></label>
+                <HintLabel htmlFor="stock-supplier" hintId="stock-supplier-note"
+                  hint="For your records. Not printed on invoices.">Supplier <span className="input-optional">(optional)</span></HintLabel>
                 <input
                   id="stock-supplier"
                   placeholder="Who the stock was bought from"
@@ -435,13 +430,11 @@ function AddStock() {
                   onChange={(e) => setSupplier(e.target.value)}
                   aria-describedby="stock-supplier-note"
                 />
-                <small id="stock-supplier-note" className="input-helper">
-                  For your records. Not printed on invoices.
-                </small>
               </div>
 
               <div>
-                <label htmlFor="stock-lot-number">Lot Number <span className="input-optional">(optional)</span></label>
+                <HintLabel htmlFor="stock-lot-number" hintId="stock-lot-number-note"
+                  hint="Printed as LN on invoices. Left blank, the Batch ID is printed.">Lot Number <span className="input-optional">(optional)</span></HintLabel>
                 <input
                   id="stock-lot-number"
                   placeholder="As printed on the box or vial"
@@ -450,9 +443,6 @@ function AddStock() {
                   onChange={(e) => setLotNumber(e.target.value)}
                   aria-describedby="stock-lot-number-note"
                 />
-                <small id="stock-lot-number-note" className="input-helper">
-                  Printed as LN on invoices. Left blank, the Batch ID is printed.
-                </small>
               </div>
             </div>
 
@@ -594,7 +584,8 @@ function AddStock() {
 
             <div className="two-col-form">
               <div>
-                <label htmlFor="stock-purchase-cost">Unit Purchase Cost (₱)</label>
+                <HintLabel htmlFor="stock-purchase-cost" hintId="stock-purchase-cost-help"
+                  hint="What you paid per vial. Visible only to Admins.">Unit Purchase Cost (₱) <span className="input-optional">(optional)</span></HintLabel>
                 <input
                   id="stock-purchase-cost"
                   type="text"
@@ -605,13 +596,11 @@ function AddStock() {
                   {...a11y("purchaseCost", "stock-purchase-cost-help")}
                 />
                 {fieldMessage("purchaseCost")}
-                <small id="stock-purchase-cost-help">
-                  Optional. What you paid per vial. Visible only to Admins.
-                </small>
               </div>
 
               <div>
-                <label htmlFor="stock-unit-price">Unit Selling Price (₱)</label>
+                <HintLabel htmlFor="stock-unit-price" hintId="stock-unit-price-help"
+                  hint="The selling price per vial for this batch, with VAT included.">Unit Selling Price (₱, with VAT)</HintLabel>
                 <input
                   id="stock-unit-price"
                   type="text"
@@ -622,9 +611,6 @@ function AddStock() {
                   {...a11y("unitPrice", "stock-unit-price-help")}
                 />
                 {fieldMessage("unitPrice")}
-                <small id="stock-unit-price-help">
-                  Set the selling price per vial for this batch, with VAT included.
-                </small>
                 {priceStillPrefilled && (
                   <small className="stock-suggest-filled" role="status">
                     Filled in from batch {prefilledFrom.batchId || "—"}{prefilledFrom.converted ? ", with 12% VAT added (it was entered before VAT)" : ""}. Change it if this delivery&apos;s price differs.

@@ -15,7 +15,7 @@ import { withLiveLifecycle } from "../../services/orderConfirmation";
 import { STATUTORY_DISCOUNT_LABELS } from "../../services/negotiatedPricing";
 import { subscribeOrder } from "../../services/orderHistoryService";
 import { logSafeError } from "../../services/liveDataErrors.js";
-import { formatRequestedDate, requestedArrivalLabel, requestedArrivalOf } from "../../services/requestedArrival";
+import { isTimedArrival, formatRequestedDate, requestedArrivalLabel, requestedArrivalOf } from "../../services/requestedArrival";
 
 /**
  * The confirmation shows ONLY what checkout stored after re-reading the order
@@ -254,7 +254,7 @@ function SalesRepOrderConfirmation() {
               <CalendarClock size={17} />
               <span>Requested Delivery Date</span>
               <strong>{formatRequestedDate(order.requestedDeliveryDate) || order.requestedDeliveryDate}</strong>
-              <p>Arrival at the destination: {requestedArrivalLabel(order.requestedArrival)}</p>
+              {isTimedArrival(order.requestedArrival) && <p>{requestedArrivalLabel(order.requestedArrival)}</p>}
             </div>
           )}
         </div>

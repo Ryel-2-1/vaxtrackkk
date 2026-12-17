@@ -91,8 +91,7 @@ function SalesRepLiveMonitoring() {
         <div className="ltp-state">
           <strong>None of your shipments has a rider right now.</strong>
           <p>
-            A shipment appears here once a rider is assigned to it, until it is delivered. Every order is
-            also in <Link to="/sales-rep/order-tracking">Order Tracking</Link>.
+            See every order in <Link to="/sales-rep/order-tracking">Order Tracking</Link>.
           </p>
         </div>
       ) : (

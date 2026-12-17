@@ -62,8 +62,8 @@ test("the Med Rep vaccine catalog is a compact table with every field kept", () 
   assert.match(src, /disabled=\{!product\.orderable \|\| review\.kind !== "immediate"\}/);
   assert.match(src, /review\.kind === "future" && \(/);
   assert.match(src, /type="number"[\s\S]*?min="1"/);
-  // One compact stock line: "7 on hand · 7 reserved or held".
-  assert.match(src, /`\$\{\(product\.onHand \?\? 0\)\.toLocaleString\(\)\} on hand · \$\{Math\.max\(\(product\.onHand \?\? 0\) - product\.available, 0\)\.toLocaleString\(\)\} reserved or held`/);
+  // A bar of what can be ordered; its full figures are in the title.
+  assert.match(src, /<MiniBar[\s\S]*?title=\{`[^`]*\$\{\(product\.onHand \?\? 0\)\.toLocaleString\(\)\} on hand, \$\{Math\.max\(\(product\.onHand \?\? 0\) - product\.available, 0\)\.toLocaleString\(\)\} reserved or held`/);
   assert.match(src, /aria-describedby=\{!product\.orderable \? `rq-table-reason-\$\{product\.inventoryId\}` : review\.kind !== "immediate" \? quantityNoteId : undefined\}/);
   // The price convention is said once for the list.
   assert.match(src, /<InfoHint>Unit prices are per vial · VAT-inclusive for VATable products\.<\/InfoHint>/);

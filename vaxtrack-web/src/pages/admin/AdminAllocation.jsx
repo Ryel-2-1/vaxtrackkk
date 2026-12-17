@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import AdminLayout from "../../components/admin/AdminLayout";
 import KpiCard from "../../components/ui/KpiCard";
+import MiniBar from "../../components/ui/MiniBar";
 import PageNav, { PAGE_SIZE } from "../../components/ui/PageNav";
 import ConfirmDialog from "../../components/ui/ConfirmDialog";
 import AdminDialogLayer from "../../components/admin/AdminDialogLayer";
@@ -368,8 +369,10 @@ function AdminAllocation() {
                   return (
                     <div className="alloc-split" id={`split-${ret.id}`}>
                       <p className="alloc-muted">
-                        Enter how many vials of each batch are usable, damaged, a temperature excursion or missing.
-                        Each batch must add up to what came back. Only usable vials go back into stock.
+                        Each batch must add up to what came back. <InfoHint>
+                          Enter how many vials of each batch are usable, damaged, a temperature excursion or missing.
+                          Only usable vials go back into stock.
+                        </InfoHint>
                       </p>
                       <div className="alloc-table-wrap">
                         <table className="alloc-table alloc-split-table">
@@ -456,10 +459,8 @@ function AdminAllocation() {
                   <th scope="col">#</th>
                   <th scope="col">Order</th>
                   <th scope="col">Priority</th>
-                  <th scope="col">Requested</th>
                   <th scope="col">Items short</th>
                   <th scope="col">Reserved</th>
-                  <th scope="col">State</th>
                 </tr>
               </thead>
               <tbody>
@@ -471,24 +472,29 @@ function AdminAllocation() {
                       <td>
                         <strong>{order.orderNumber || order.id}</strong>
                         <RequestedArrivalNote order={order} />
+                        {/* Only when the queue sorts by something the note does not say. */}
+                        {(!order.requestedDeliveryDate || order.scheduledDeliveryTime || order.originalRequestedDeliveryDate) && (
+                          <small>Scheduled: {requestedLabel(order)}</small>
+                        )}
                         <small>{order.clinicName || order.destinationName || ""}</small>
                       </td>
                       <td>{String(order.priority || "").toLowerCase() === "urgent" ? "Urgent" : "Standard"}</td>
-                      <td className="tnum">{requestedLabel(order)}</td>
                       <td>
                         {info.lines
                           .filter((l) => l.backordered > 0)
                           .map((l) => (
                             <small key={l.index}>
-                              {l.name}: {l.backordered.toLocaleString()} short
+                              {l.name} <strong className="tnum">−{l.backordered.toLocaleString()}</strong>
                             </small>
                           ))}
                       </td>
-                      <td className="tnum">
-                        {info.reserved.toLocaleString()} / {info.requested.toLocaleString()}
-                      </td>
                       <td>
-                        <span className={`alloc-state alloc-state-${info.state}`}>{info.label}</span>
+                        <MiniBar
+                          value={info.reserved}
+                          max={info.requested}
+                          tone={info.reserved > 0 ? "warning" : "danger"}
+                          title={`${info.label}: ${info.reserved.toLocaleString()} of ${info.requested.toLocaleString()} vials reserved`}
+                        />
                       </td>
                     </tr>
                   );

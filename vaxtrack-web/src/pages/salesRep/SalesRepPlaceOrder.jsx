@@ -952,9 +952,7 @@ function SalesRepPlaceOrder() {
                 {review.pending.length === 1
                   ? "1 item changed since it was added to your cart."
                   : `${review.pending.length} items changed since they were added to your cart.`}{" "}
-                Review the highlighted {review.pending.length === 1 ? "item" : "items"}: accept the current price or
-                stock, or remove what can no longer be ordered. Nothing in your cart was changed, and the order
-                cannot be finalized until this is done.
+                Accept or remove the highlighted {review.pending.length === 1 ? "item" : "items"} to continue.
               </p>
             )}
             {review.unverified && (
@@ -1294,11 +1292,10 @@ function SalesRepPlaceOrder() {
 
             {mayBackorder && (
               <p className="place-v2-backorder-note" role="status">
-                Some items are out of stock or short. You can still place this
-                as a future order: what is in stock is reserved now and the rest
-                is reserved automatically as stock arrives, in priority order.
-                The order is dispatched only once every item is fully reserved —
-                no delivery date is guaranteed until then.
+                Future order: some vials wait for stock, so no delivery date is guaranteed. <InfoHint label="About future orders">
+                  What is in stock is reserved now and the rest is reserved automatically as stock arrives, in priority
+                  order. The order is dispatched only once every item is fully reserved.
+                </InfoHint>
               </p>
             )}
 

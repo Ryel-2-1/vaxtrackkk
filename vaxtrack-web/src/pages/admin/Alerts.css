@@ -1175,3 +1175,10 @@
   .alerts-v2-main .zero-rate-reviews-load-error { flex-wrap: wrap; }
   .alerts-v2-main .zero-rate-review-actions button { flex: 1; }
 }
+
+/* One line in the list; the whole message is in the tooltip and View. */
+.alert-row .alert-row-message {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

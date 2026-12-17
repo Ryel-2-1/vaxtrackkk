@@ -736,21 +736,16 @@ function DispatcherGeofence() {
   return (
     <>
       <section className="geo3-page">
-        <div className="geo3-top-row">
-          <h2 className="disp-section-title">Active monitoring</h2>
-        </div>
-
         {activeOrders.length === 0 ? (
           <div className="dispatcher-empty-queue">
             <Package size={28} />
             <p>No active shipments to monitor right now.</p>
-            <small>Orders with status Assigned, Loading, In Transit, or Delayed will appear here.</small>
           </div>
         ) : (
           /* Keep the shipment list stable while details open over the page. */
           <div className="geo3-split">
             <div className="geo3-card geo3-split-list">
-              <h3>Active Shipments ({activeOrders.length})</h3>
+              <h2 className="disp-section-title">Active shipments ({activeOrders.length})</h2>
                 <div className="geo3-order-list">
                   {pageShipments.map((order) => {
                     const isActive = drawerVisible && order.id === selectedId;
@@ -778,9 +773,7 @@ function DispatcherGeofence() {
                           <span className="stop-progress-nav"><Navigation size={13} aria-hidden="true" />Navigation target</span>
                         )}
                         <small>
-                          {order.assignedRiderName
-                            ? `Rider: ${order.assignedRiderName}`
-                            : "No rider assigned"}
+                          {order.assignedRiderName || "No rider assigned"}
                         </small>
                       </button>
                     );
@@ -886,6 +879,11 @@ function DispatcherGeofence() {
                         <div className="geo3-live-route-head">
                           <RouteIcon size={15} />
                           <span>Route &amp; ETA</span>
+                          {ROUTE_CONFIGURED && (
+                            <InfoHint label="About route planning">
+                              Motorcycle routing for the below-400 cc fleet. Routes flagged as using highways, toll roads or ferries are rejected. {ROUTE_TIMING_NOTICE} Make sure the rider&apos;s app is open with location on.
+                            </InfoHint>
+                          )}
                         </div>
 
                         {hasStoredRoute && (
@@ -921,7 +919,7 @@ function DispatcherGeofence() {
                           return check ? (
                             <p className={check.met || check.early ? "geo3-live-route-sub" : "geo3-live-route-error"} role="status">
                               {check.met ? "✓ " : check.early ? "" : "✗ "}
-                              {check.text} Based on leaving when the route was generated, with a {routing.trafficBufferPercent}% traffic buffer.
+                              {check.text} <InfoHint label="About this estimate">Based on leaving when the route was generated, with a {routing.trafficBufferPercent}% traffic buffer.</InfoHint>
                             </p>
                           ) : null;
                         })()}
@@ -942,7 +940,6 @@ function DispatcherGeofence() {
                           </p>
                         ) : (
                           <>
-                            <p className="geo3-live-route-sub">Motorcycle routing for the below-400 cc fleet. Routes flagged as using highways, toll roads or ferries are rejected. {ROUTE_TIMING_NOTICE}</p>
                             {hasTrip && riderStops.length >= 2 && (
                               <p className="geo3-live-route-sub">
                                 The map shows the saved multi-stop trip. Use Re-optimize route below to refresh that trip.
@@ -967,9 +964,6 @@ function DispatcherGeofence() {
                                 ? "Refresh route"
                                 : "Generate route & ETA"}
                             </button>
-                            <p className="geo3-live-route-sub">
-                              Plans from the rider&apos;s current location. Make sure their app is open with location on.
-                            </p>
                             {!clinicLL ? (
                               <p className="geo3-live-route-sub">
                                 Add clinic coordinates (Admin → Clinics) to
@@ -992,6 +986,7 @@ function DispatcherGeofence() {
                       <div className="geo3-live-route-head">
                         <RouteIcon size={15} />
                         <span>Multi-stop trip ({riderStops.length} stops)</span>
+                        {ROUTE_CONFIGURED && <InfoHint label="About trip planning">{TRIP_TIMING_NOTICE}</InfoHint>}
                       </div>
 
                       {hasTrip && (
@@ -1025,7 +1020,6 @@ function DispatcherGeofence() {
                         </p>
                       ) : (
                         <>
-                          <p className="geo3-live-route-sub">{TRIP_TIMING_NOTICE}</p>
                           <button
                             type="button"
                             className="geo3-live-route-btn"

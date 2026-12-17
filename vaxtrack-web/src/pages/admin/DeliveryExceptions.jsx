@@ -21,8 +21,6 @@ export default function DeliveryExceptions({ exceptions, error }) {
   }
   if (exceptions.length === 0) return null;
 
-  const delayed = exceptions.filter((o) => o.statusKey === "delayed").length;
-  const failed = exceptions.length - delayed;
   return (
     <section className="alerts-exceptions" aria-labelledby="alerts-exceptions-title">
       <div className="alerts-exceptions-head">
@@ -32,7 +30,6 @@ export default function DeliveryExceptions({ exceptions, error }) {
             {exceptions.length} deliver{exceptions.length === 1 ? "y" : "ies"} stopped and need
             {exceptions.length === 1 ? "s" : ""} review
           </h2>
-          <p>{delayed} delayed, {failed} failed — oldest first.</p>
         </div>
       </div>
       <ul className="alerts-exceptions-list">

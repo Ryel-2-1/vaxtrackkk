@@ -2,30 +2,6 @@
    root) like the other Admin pages. Meridian tokens only: green = low risk,
    amber = medium / configuration required, red = high, gray = unknown. */
 
-.inventory-page .aia-disclaimer {
-  margin: 0 0 16px;
-  padding: 10px 14px;
-  border: 1px solid var(--info-border);
-  border-radius: var(--radius-card);
-  background: var(--info-bg);
-  color: var(--gray-900);
-  font-size: 13px;
-  line-height: 1.5;
-}
-
-.inventory-page .aia-environment {
-  margin: -6px 0 16px;
-  font-size: 13px;
-  color: var(--gray-600);
-}
-.inventory-page .aia-environment--staging {
-  padding: 8px 14px;
-  border: 1px solid var(--warning-border);
-  border-radius: 10px;
-  background: var(--warning-bg);
-  color: var(--warning-text);
-}
-
 .inventory-page .aia-card {
   background: #fff;
   border: 1px solid var(--gray-200);
@@ -240,21 +216,6 @@
   color: var(--gray-900);
   font-weight: 600;
 }
-.inventory-page .aia-advice strong {
-  display: block;
-  color: var(--gray-900);
-  font-size: 15px;
-  font-weight: 600;
-}
-.inventory-page .aia-advice small {
-  display: block;
-  margin-top: 2px;
-  color: var(--gray-600);
-  font-size: 13px;
-}
-.inventory-page .aia-main-table .aia-risk {
-  white-space: nowrap;
-}
 .inventory-page .aia-list-head {
   display: flex;
   align-items: flex-start;
@@ -279,9 +240,82 @@
   font-weight: 700;
   white-space: nowrap;
 }
-.inventory-page .aia-main-table .aia-suggested span {
+.inventory-page .aia-main-table .aia-suggested svg {
+  color: var(--success-dot);
+  vertical-align: middle;
+}
+/* The stock bar: the track is what is needed, the fill is the usable stock. */
+.inventory-page .aia-stock {
+  display: grid;
+  grid-template-columns: minmax(80px, 1fr) 92px;
+  align-items: center;
+  gap: 12px;
+}
+.inventory-page .aia-stock-track {
+  height: 10px;
+  border-radius: 4px;
+  background: var(--gray-200);
+  overflow: hidden;
+}
+.inventory-page .aia-stock-track.is-unknown {
+  height: 0;
+  border-top: 2px dashed var(--gray-300);
+  border-radius: 0;
+  background: none;
+}
+.inventory-page .aia-stock-fill {
+  display: block;
+  height: 100%;
+  border-radius: 0 4px 4px 0;
+  background: var(--gray-400);
+}
+.inventory-page .aia-stock-fill--high { background: var(--danger-dot); }
+.inventory-page .aia-stock-fill--medium { background: var(--warning-dot); }
+.inventory-page .aia-stock-fill--low { background: var(--success-dot); }
+.inventory-page .aia-stock-label {
+  color: var(--gray-700);
   font-size: 13px;
-  font-weight: 500;
+  white-space: nowrap;
+}
+.inventory-page .aia-main-table .aia-stock-cell {
+  width: 46%;
+}
+.inventory-page .aia-main-table td {
+  vertical-align: middle;
+}
+.inventory-page .aia-stock--large {
+  width: min(100%, 520px);
+  margin: 4px 0;
+}
+.inventory-page .aia-stock--large .aia-stock-track:not(.is-unknown) {
+  height: 16px;
+}
+.inventory-page .aia-stock--large .aia-stock-label {
+  font-size: 15px;
+  font-weight: 600;
+}
+.inventory-page .aia-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  margin: 0 0 4px;
+  padding: 0;
+  list-style: none;
+}
+.inventory-page .aia-list-title,
+.inventory-page .aia-answer-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.inventory-page .aia-spin {
+  animation: aia-spin 900ms linear infinite;
+}
+@keyframes aia-spin {
+  to { transform: rotate(360deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .inventory-page .aia-spin { animation: none; }
 }
 .inventory-page .aia-list-head h2 {
   font-size: 22px;
@@ -303,23 +337,6 @@
   margin: 0;
   color: var(--gray-600);
 }
-.inventory-page .aia-facts {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-  gap: 12px 24px;
-  margin: 0 0 8px;
-}
-.inventory-page .aia-facts dt {
-  color: var(--gray-600);
-  font-size: 13px;
-}
-.inventory-page .aia-facts dd {
-  margin: 2px 0 0;
-  color: var(--gray-900);
-  font-size: 20px;
-  font-weight: 600;
-}
-
 /* The workings stay one click away. */
 .inventory-page .aia-workings summary {
   padding: 8px 0;
@@ -336,10 +353,6 @@
   margin-top: 20px;
   padding-top: 8px;
   border-top: 1px solid var(--gray-200);
-}
-.inventory-page .aia-disclaimer,
-.inventory-page .aia-environment {
-  margin-top: 16px;
 }
 .inventory-page .aia-selected td {
   background: var(--green-50);
@@ -588,17 +601,16 @@
     border: 0;
     text-align: left;
   }
-  .inventory-page .aia-main-table td.aia-num {
-    display: flex;
-    justify-content: space-between;
+  /* Name and amount on one line, the bar and the button on the next. */
+  .inventory-page .aia-main-table tbody tr:not(:has(.aia-no-match)) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 4px 12px;
   }
-  .inventory-page .aia-main-table td.aia-num::before {
-    content: attr(data-label);
-    color: var(--gray-600);
-    font-size: 13px;
-  }
-  .inventory-page .aia-row-action {
-    text-align: left;
+  .inventory-page .aia-main-table .aia-suggested {
+    grid-area: 1 / 2;
+    text-align: right;
   }
   .inventory-page .aia-search {
     flex-basis: 100%;
@@ -611,29 +623,7 @@
   }
 }
 
-/* "What do these mean?" under the list heading, and the reorder settings in
-   the details panel: both closed until asked for. */
-.inventory-page .aia-help {
-  margin: 0 0 12px;
-}
-.inventory-page .aia-help-list {
-  display: grid;
-  gap: 8px;
-  margin: 4px 0 8px;
-}
-.inventory-page .aia-help-list div {
-  display: grid;
-  grid-template-columns: minmax(120px, 160px) minmax(0, 1fr);
-  gap: 12px;
-}
-.inventory-page .aia-help-list dt {
-  color: var(--gray-900);
-  font-weight: 600;
-}
-.inventory-page .aia-help-list dd {
-  margin: 0;
-  color: var(--gray-600);
-}
+/* Busy season in the details panel: closed until asked for. */
 .inventory-page .aia-settings summary {
   display: flex;
   flex-wrap: wrap;
@@ -644,13 +634,6 @@
   color: var(--gray-600);
   font-weight: 400;
 }
-@media (max-width: 600px) {
-  .inventory-page .aia-help-list div {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 2px;
-  }
-}
-
 /* ---- Busy season editor (2026-11-10) ---- */
 .inventory-page .aia-months {
   display: flex;
@@ -767,4 +750,9 @@
   .inventory-page .aia-month:active {
     transform: none;
   }
+}
+
+/* Opening a vaccine scrolls to its name: keep it clear of the top bar. */
+.inventory-page #aia-detail-title {
+  scroll-margin-top: 24px;
 }

@@ -1,3 +1,4 @@
+import MiniBar from "../../components/ui/MiniBar";
 import InfoHint from "../../components/ui/InfoHint";
 import TopbarSlot from "../../components/ui/TopbarSlot";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -318,15 +319,10 @@ function SalesRepInventory() {
             <strong>{filteredStocks.length}</strong> matching batches
           </div>
 
-          {filteredStocks.some(
-            (stock) => stock.statusLower === "expired" || stock.statusLower === "critical"
-          ) && (
-            <p>
-              <AlertTriangle size={14} />
-              Expired batches and batches expiring today cannot be ordered; batches within 30 days should be
-              requested first.
-            </p>
-          )}
+          <InfoHint label="About expiry">
+            Expired batches and batches expiring today cannot be ordered; batches within 30 days should be
+            requested first.
+          </InfoHint>
         </div>
 
         {/* Only the current page is rendered. On desktop, rows scroll in the
@@ -456,12 +452,26 @@ function StockRow({ stock }) {
       <td data-label="Expiry date" className="inventory-expiry-cell">
         <strong>{stock.expiryDate}</strong>
         {stock.daysRemaining !== Infinity && (
-          <small>{stock.daysRemaining} Days Remaining</small>
+          <ExpiryBar days={stock.daysRemaining} />
         )}
       </td>
       <td data-label="On hand" className="inventory-qty-cell">{formatNumber(stock.quantity)}</td>
       <td data-label="Status"><span className={`status-chip ${stock.statusLower}`}>{stock.status}</span></td>
     </tr>
+  );
+}
+
+/** Days left on a one-year scale: red within 30 days, orange within 90. */
+function ExpiryBar({ days }) {
+  const expired = days < 0;
+  return (
+    <MiniBar
+      value={Math.min(Math.max(days, 0), 365)}
+      max={365}
+      tone={days <= 30 ? "danger" : days <= 90 ? "warning" : "success"}
+      label={expired ? "Expired" : `${days.toLocaleString()}d`}
+      title={expired ? "Expired" : `${days.toLocaleString()} ${days === 1 ? "day" : "days"} remaining`}
+    />
   );
 }
 

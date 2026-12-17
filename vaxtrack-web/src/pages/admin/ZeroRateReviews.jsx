@@ -40,7 +40,6 @@ export default function ZeroRateReviews() {
     <section id="zero-rating-requests" className="alerts-list-card zero-rate-reviews" aria-label="Zero-rating requests" aria-busy={loading}>
       <div className="zero-rate-reviews-head">
         <div>
-          <span className="zero-rate-reviews-eyebrow">ADMIN REVIEW</span>
           <h2>Zero-rating requests <InfoHint>Check the Med Rep’s reason and order details before deciding.</InfoHint></h2>
         </div>
         <span className={`zero-rate-reviews-count${loadError ? " is-error" : ""}`}>
@@ -58,7 +57,6 @@ export default function ZeroRateReviews() {
         </button>
       </div>}
       {loading && !loadError && <p className="zero-rate-reviews-empty" role="status">Loading requests…</p>}
-      {!loading && !loadError && requests.length === 0 && <p className="zero-rate-reviews-empty">No requests waiting for review.</p>}
 
       {!loading && !loadError && requests.map((request) => (
         <article className="zero-rate-review-item" key={request.id}>

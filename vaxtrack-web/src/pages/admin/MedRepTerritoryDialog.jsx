@@ -1,3 +1,4 @@
+import InfoHint from "../../components/ui/InfoHint";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AlertTriangle, MapPinned, X } from "lucide-react";
 import StaleEditNotice from "../../components/ui/StaleEditNotice";
@@ -214,9 +215,10 @@ export default function MedRepTerritoryDialog({ person, live, onClose, onSaved }
           <MapPinned size={18} aria-hidden="true" /> Manage territory
         </h2>
         <p className="territory-sub">
-          {person.name} · Med Rep. Home destinations follow the selected areas; a
-          clinic destination also needs the clinic selected. Removing an
-          assignment does not change existing orders.
+          {person.name} <InfoHint>
+            Home destinations follow the selected areas; a clinic destination also needs the clinic selected. Removing
+            an assignment does not change existing orders.
+          </InfoHint>
         </p>
 
         {busy ? (

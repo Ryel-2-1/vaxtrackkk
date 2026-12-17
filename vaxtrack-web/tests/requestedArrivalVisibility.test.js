@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { runInNewContext } from "node:vm";
-import { orderArrivalNote } from "../src/services/requestedArrival.js";
+import { orderArrivalNote, orderArrivalShort } from "../src/services/requestedArrival.js";
 import { buildAssignmentQueue } from "../src/services/assignmentQueue.js";
 import { historyRow } from "../src/services/orderHistory.js";
 import { invoicePhotoView, proofPhotoView } from "../src/services/deliveryEvidenceView.js";
@@ -100,7 +100,23 @@ test("all newly covered web rows use one shared, wrapping arrival note", () => {
   const css = read("src/components/schedule/RequestedArrivalNote.css");
   assert.match(css, /white-space: normal/);
   assert.match(css, /overflow-wrap: anywhere/);
-  assert.doesNotMatch(css, /(?:^|\n)\s*(?:position|min-width|height):/);
+  assert.doesNotMatch(css, /(?:^|\n)\s*(?:min-width|height):/);
+  // Only to hold its own hidden sentence in place; it never floats.
+  assert.doesNotMatch(css, /position: (?!relative)/);
+});
+
+test("the short arrival text keeps every fact the full sentence carries", () => {
+  const now = new Date("2026-12-16T04:00:00Z");
+  const base = { requestedDeliveryDate: "2026-12-16" };
+  assert.equal(orderArrivalShort(base, now), "Dec 16");
+  assert.equal(orderArrivalShort({ requestedDeliveryDate: "2027-01-04" }, now), "Jan 4, 2027");
+  assert.equal(orderArrivalShort({ ...base, requestedArrival: { version: 1, mode: "before", time: "09:00" } }, now), "Dec 16, before 9:00 AM");
+  assert.equal(orderArrivalShort({}, now), "No date requested");
+  // Moved to another day: the day it is now due leads, the request follows.
+  assert.equal(
+    orderArrivalShort({ requestedDeliveryDate: "2026-12-18", originalRequestedDeliveryDate: "2026-12-16", scheduledDeliveryTime: "14:00" }, now),
+    "Dec 18, 2:00 PM · asked for Dec 16",
+  );
 });
 
 test("Geofence routing is time-aware and says what it does with requested arrival times", () => {

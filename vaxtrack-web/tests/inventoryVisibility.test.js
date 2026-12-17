@@ -11,10 +11,9 @@ const THRESHOLD = Date.parse("2027-01-27T02:00:00Z");
 const product = (extra = {}) => ({ id: "v1", inventoryVisibilityVersion: 1, inventoryStockState: "empty", inventoryEmptySince: START, ...extra });
 const batch = (extra = {}) => ({ vaccineId: "v1", quantity: 0, ...extra });
 
-test("visibility control owns its gutters, stacks the help text and resists legacy input sizing", () => {
+test("visibility control owns its gutters, keeps its help one click away and resists legacy input sizing", () => {
   const css = read("src/components/inventory/InventoryVisibilityToggle.css");
   const jsx = read("src/components/inventory/InventoryVisibilityToggle.jsx");
-  assert.match(css, /grid-template-columns: minmax\(0, 1fr\)/);
   assert.match(css, /color-scheme: light/);
   assert.match(css, /min-height: 16px !important/);
   assert.match(css, /input:focus-visible/);
@@ -22,7 +21,9 @@ test("visibility control owns its gutters, stacks the help text and resists lega
   assert.match(css, /\.salesrep-main \.inventory-v2-table-card > \.inventory-visibility-control\s*\{\s*margin: 0;\s*padding: 14px 16px 0/);
   assert.match(jsx, /const descriptionId = useId\(\)/);
   assert.match(jsx, /aria-describedby=\{descriptionId\}/);
-  assert.match(jsx, /<p id=\{descriptionId\}>/);
+  assert.match(jsx, /<InfoHint id=\{descriptionId\}/);
+  // With nothing hidden there is nothing to show; a switch left on stays.
+  assert.match(jsx, /if \(!count && !checked\) return null;/);
 });
 
 test("strictly more than three months, not 90 days and not exactly the anniversary", () => {

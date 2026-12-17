@@ -183,7 +183,7 @@ test("the confirmation carries the server's reserved / backordered split", () =>
 test("Med Rep wording offers a future order and never promises a date", () => {
   assert.equal(FUTURE_ORDER_LABEL, "Out of stock — future order available");
   const summary = read("src/components/ui/AllocationSummary.jsx");
-  assert.match(summary, /dispatched only once every item is fully reserved, so no delivery date is guaranteed/);
+  assert.match(summary, /delivery date is guaranteed until then\.[\s\S]*dispatched\s+only once every item is fully reserved/);
   for (const [name, src] of [
     ["AllocationSummary", summary],
     ["RequestOrder", read("src/pages/salesRep/SalesRepRequestOrder.jsx")],
@@ -254,10 +254,11 @@ test("'On hand' is labelled as what it is: not yet delivered, including stock ou
   assert.match(inv, /On hand counts every unit not yet delivered, including stock reserved for orders, out with\s+riders/);
   // The batch drawer's On hand tile says "not yet delivered"; its tooltip
   // names stock out with riders.
-  assert.match(inv, /title="Every unit not yet delivered: includes reserved stock, stock out with riders[^"]*">\s*<dt>On hand<\/dt>[\s\S]*?<small>Not yet delivered \(includes reserved\)<\/small>/);
+  assert.match(inv, /title="Every unit not yet delivered: includes reserved stock, stock out with riders[^"]*">\s*<dt>On hand<\/dt>/);
+  assert.match(inv, /On hand is every vial not yet delivered, including reserved ones\./);
   assert.match(read("src/components/admin/ReservationProvenance.jsx"), /On hand \(not yet delivered\)/);
   // The Med Rep card's two figures add up: available + held = on hand.
-  assert.match(read("src/pages/salesRep/SalesRepRequestOrder.jsx"), /\(product\.onHand \?\? 0\) - product\.available, 0\)\.toLocaleString\(\)\} reserved or held/);
+  assert.match(read("src/pages/salesRep/SalesRepRequestOrder.jsx"), /title=\{[^\n]*\(product\.onHand \?\? 0\) - product\.available, 0\)\.toLocaleString\(\)\} reserved or held/);
   // And the server's consumption is the only automatic decrement of quantity.
   const policy = read("functions/src/policy.js");
   assert.match(policy, /if \(mode === "consume"\)/);

@@ -968,7 +968,6 @@ aside.dispatcher-sidebar ::-webkit-scrollbar-thumb:hover {
 .dispatcher-main .stop-progress-heading .stop-progress-count { font-weight: 650; color: var(--green-700); }
 .dispatcher-main .stop-progress-target { display: flex; align-items: flex-start; gap: 8px; margin-top: 14px; padding: 10px 12px; border-radius: 8px; background: var(--info-bg); color: var(--info-text); font-size: 14px; font-weight: 600; }
 .dispatcher-main .stop-progress-target svg { flex-shrink: 0; margin-top: 2px; }
-.dispatcher-main .stop-progress-note { font-size: 12px; color: var(--gray-600); margin: 8px 0 14px; line-height: 1.5; }
 .dispatcher-main .stop-progress-list { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .dispatcher-main .stop-progress-item { display: flex; align-items: flex-start; gap: 10px; padding: 12px; border: 1px solid var(--gray-200); border-radius: 10px; background: var(--gray-50); min-width: 0; }
 .dispatcher-main .stop-progress-item.is-delivered { background: var(--green-50); }
@@ -1422,3 +1421,12 @@ aside.dispatcher-sidebar ::-webkit-scrollbar-thumb:hover {
 @media (prefers-reduced-motion: reduce) {
   .dispatcher-page .bell-notice-content { transition: none; }
 }
+
+/* Trip progress: one segment per stop, in trip order. */
+.dispatcher-main .stop-progress-track { display: flex; gap: 3px; height: 8px; margin: 14px 0; }
+.dispatcher-main .stop-progress-track span { flex: 1 1 0; min-width: 6px; border-radius: 4px; background: var(--gray-200); }
+.dispatcher-main .stop-progress-track .is-delivered { background: var(--success-dot); }
+.dispatcher-main .stop-progress-track .is-proof { background: var(--warning-dot); }
+.dispatcher-main .stop-progress-track .is-attention { background: var(--danger-dot); }
+.dispatcher-main .stop-progress-track .is-cancelled { background: var(--gray-400); }
+.dispatcher-main .stop-progress-track .is-next { box-shadow: inset 0 0 0 2px var(--info-text); }

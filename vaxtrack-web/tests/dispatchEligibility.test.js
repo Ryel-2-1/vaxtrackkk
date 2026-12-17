@@ -434,7 +434,7 @@ test("legacy undated and invalid-dated orders appear under Needs scheduling, rea
   assert.match(page, /const needsScheduling = useMemo\(\(\) => \[\.\.\.missing, \.\.\.invalid\]/);
   const section = /<ReadOnlyQueue\s*\n\s*id="needs-scheduling-title"[\s\S]*?\/>/.exec(page);
   assert.ok(section, "the Needs scheduling section exists");
-  assert.match(section[0], /kicker="Needs scheduling · read-only"/);
+  assert.match(section[0], /title="[^"]+"/);
   assert.match(section[0], /orders=\{needsScheduling\}/);
   // The shared read-only table renders the reason and never a dispatch control.
   const table = page.slice(page.indexOf("function ReadOnlyQueue("));

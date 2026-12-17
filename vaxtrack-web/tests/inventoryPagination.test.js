@@ -57,7 +57,7 @@ test("a long batch ID is abbreviated in the table, in full for assistive technol
 });
 
 test("the full name, manufacturer and type open in a modal dialog from a button", () => {
-  const row = src.slice(src.indexOf("function StockRow"), src.indexOf("function HBar"));
+  const row = src.slice(src.indexOf("function StockRow"), src.indexOf("function ExpiryBar"));
   assert.match(row, /<button\s+type="button"\s+className="stock-name-trigger"\s+aria-haspopup="dialog"\s+onClick=\{\(\) => detailsRef\.current\?\.showModal\(\)\}/);
   assert.match(row, /<dialog\s+ref=\{detailsRef\}\s+className="stock-name-popover"/);
   // Only a press that starts and ends on the backdrop closes it: the panel fills

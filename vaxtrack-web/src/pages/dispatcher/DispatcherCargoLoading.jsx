@@ -1,3 +1,4 @@
+import RequestedArrivalNote from "../../components/schedule/RequestedArrivalNote";
 import InfoHint from "../../components/ui/InfoHint";
 import TopbarSlot from "../../components/ui/TopbarSlot";
 import { useEffect, useMemo, useState } from "react";
@@ -41,7 +42,6 @@ import { subscribeClinics } from "../../services/clinicService";
 import { clinicsById } from "../../services/destinationFreshness";
 import DestinationNotes from "../../components/dispatch/DestinationNotes";
 
-import { requestedArrivalOf, requestedScheduleLabel } from "../../services/requestedArrival";
 import "./CargoLoading.css";
 import { quantityText } from "../../services/quantityText";
 
@@ -534,9 +534,7 @@ function RiderCard({
                 </small>
                 {/* When the order is needed AT the destination — a request
                     for planning, not an estimate or a departure time. */}
-                <small className="cl-order-request">
-                  Requested arrival: {requestedScheduleLabel(order.requestedDeliveryDate, requestedArrivalOf(order))}
-                </small>
+                <RequestedArrivalNote order={order} />
                 <DestinationNotes order={order} clinic={clinicMap?.get(order.clinicDocId)} />
                 {!schedule.eligible && (
                   <>
@@ -587,7 +585,7 @@ function RiderCard({
       ) : (
         !group.allLoaded &&
         !dispatched && (
-          <p className="cl-hint">Confirm all orders as loaded to enable dispatch.</p>
+          <p className="cl-hint">Confirm every order to dispatch.</p>
         )
       )}
       </div>

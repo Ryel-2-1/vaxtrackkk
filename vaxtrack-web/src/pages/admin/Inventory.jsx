@@ -1160,17 +1160,14 @@ function Inventory() {
                   <div title="Every unit not yet delivered: includes reserved stock, stock out with riders, returns awaiting a decision and quarantined stock">
                     <dt>On hand</dt>
                     <dd className="tnum">{drawerItem.onHand}</dd>
-                    <small>Not yet delivered (includes reserved)</small>
                   </div>
-                  <div>
+                  <div title="Held for active orders">
                     <dt>Reserved</dt>
                     <dd className="tnum">{drawerItem.reserved}</dd>
-                    <small>Held for active orders</small>
                   </div>
-                  <div>
+                  <div title="Ready for new orders">
                     <dt>Available</dt>
                     <dd className="tnum">{drawerItem.voided ? "—" : drawerItem.available}</dd>
-                    <small>Ready for new orders</small>
                   </div>
                 </dl>
                 {drawerItem.outOfStock && <small className="inv-out-of-stock">{OUT_OF_STOCK_LABEL}</small>}
@@ -1179,7 +1176,10 @@ function Inventory() {
                     {drawerItem.flags.join(" · ")}
                   </small>
                 )}
-                <small>Quantity changes use Correct stock so they are validated and logged.</small>
+                <InfoHint label="About these figures">
+                  On hand is every vial not yet delivered, including reserved ones. Reserved is held for active orders.
+                  Available is ready for new orders. To change a quantity, use Correct stock, so it is checked and logged.
+                </InfoHint>
               </section>
 
               <div>
@@ -1578,6 +1578,14 @@ function Inventory() {
   );
 }
 
+const STOCK_OVERVIEW_HINT = [
+  "Counts vaccine products with visible batch records.",
+  "Available: at least one dated batch has stock.",
+  "None available: the dated batches are empty or fully held.",
+  "Needs review: a batch is expired, undated, invalid or oversized. One flagged batch is enough, even when another batch has vials.",
+  "Pricing and product visibility are checked separately before ordering.",
+].join("\n\n");
+
 function StockOverviewCard({ summary, loading, unavailable }) {
   const [activeCategory, setActiveCategory] = useState(null);
   const categoryProducts = {
@@ -1589,14 +1597,14 @@ function StockOverviewCard({ summary, loading, unavailable }) {
   const emptyEnd = summary.total > 0 ? ((summary.stocked + summary.empty) / summary.total) * 100 : 0;
   const chartBackground = `conic-gradient(#19744f 0 ${stockedEnd}%, #d99024 ${stockedEnd}% ${emptyEnd}%, #c5483f ${emptyEnd}% 100%)`;
   const segments = [
-    { key: "stocked", label: "Has available vials", detail: "At least one dated batch has stock", tone: "is-stocked", heading: "Available vials by vaccine" },
-    { key: "empty", label: "No available vials", detail: "Dated batches are empty or fully held", tone: "is-empty", heading: "Vaccines with no available vials" },
-    { key: "review", label: "Needs batch review", detail: "Expired, undated, invalid, or oversized", tone: "is-review", heading: "Vaccines needing batch review" },
+    { key: "stocked", label: "Available", tone: "is-stocked", heading: "Available vials by vaccine" },
+    { key: "empty", label: "None available", tone: "is-empty", heading: "Vaccines with no available vials" },
+    { key: "review", label: "Needs review", tone: "is-review", heading: "Vaccines needing batch review" },
   ];
   return (
     <div className="v2-hub-card vaccine-overview">
       <div className="v2-card-head">
-        <h2>Stock availability at a glance <InfoHint>Vaccine products with visible batch records</InfoHint></h2>
+        <h2>Stock availability <InfoHint>{STOCK_OVERVIEW_HINT}</InfoHint></h2>
       </div>
 
       {loading ? (
@@ -1624,7 +1632,7 @@ function StockOverviewCard({ summary, loading, unavailable }) {
                     onClick={() => setActiveCategory((current) => current === segment.key ? null : segment.key)}
                     aria-expanded={expanded}>
                     <i className={segment.tone} aria-hidden="true" />
-                    <span><b>{segment.label}</b><small>{segment.detail}</small></span>
+                    <span><b>{segment.label}</b></span>
                     <strong>{summary[segment.key]} <small>({Math.round((summary[segment.key] / summary.total) * 100)}%)</small></strong>
                     <ChevronDown size={15} className={expanded ? "is-open" : ""} aria-hidden="true" />
                   </button>
@@ -1650,7 +1658,6 @@ function StockOverviewCard({ summary, loading, unavailable }) {
               </div>}
             </div>
           )}
-          <p className="vaccine-overview-note">A flagged batch places its vaccine in Review even when another batch has valid available vials. Pricing and product visibility are checked separately before ordering.</p>
         </>
       )}
     </div>
@@ -1693,6 +1700,13 @@ function ExpiryWatchCard({ batches, expired, critical, warning, loading, unavail
         <h2>Expiry watch <InfoHint>Batches with stock that still needs an expiry review</InfoHint></h2>
       </div>
       <div className="inventory-watch-body">
+        {!loading && !unavailable && expired + critical + warning > 0 && (
+          <div className="inventory-watch-bar" aria-hidden="true">
+            {summary.filter((item) => item.value > 0).map((item) => (
+              <span key={item.key} className={`is-${item.key}`} style={{ flexGrow: item.value }} />
+            ))}
+          </div>
+        )}
         <div className="inventory-watch-summary" aria-label="Expiry status filters">
           {summary.map((item) => (
             <button key={item.key} type="button" className={`inventory-watch-filter is-${item.key}`}

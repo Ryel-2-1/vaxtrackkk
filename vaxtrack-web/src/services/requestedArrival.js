@@ -362,6 +362,31 @@ export function requestedScheduleLabel(dateIso, spec) {
   return date ? `${date} · ${arrival}` : arrival;
 }
 
+/**
+ * The same request in as few words as possible, for lists: "Dec 16",
+ * "Dec 16, before 9:00 AM". The year shows only when it is not this year, and
+ * a time is named only when one was asked for. An order moved to another day
+ * leads with the day it is now due: "Dec 18 · asked for Dec 16". The full
+ * sentence stays in orderArrivalNote (hover and screen readers).
+ */
+export function orderArrivalShort(order, now = new Date()) {
+  const short = (iso) => formatRequestedDate(iso).replace(`, ${manilaClock(now).date.slice(0, 4)}`, "");
+  const original = short(order?.originalRequestedDeliveryDate);
+  const current = short(order?.requestedDeliveryDate);
+  const time = formatArrivalTime(order?.scheduledDeliveryTime);
+  if (original && current && (original !== current || time)) {
+    return `${current}${time ? `, ${time}` : ""} · asked for ${orderArrivalShort({ ...order, requestedDeliveryDate: order.originalRequestedDeliveryDate, scheduledDeliveryTime: null }, now)}`;
+  }
+  const date = original || current;
+  const check = normalizeRequestedArrival(order?.requestedArrival, { validateFuture: false });
+  if (!check.ok) return "Date unavailable — check order";
+  if (!isTimedArrival(check.value)) return date || "No date requested";
+  const { mode } = check.value;
+  const label = requestedArrivalLabel(check.value);
+  const wanted = mode === "before" ? label.replace("Before", "before") : label.replace(/^(Within|Exactly) /, "");
+  return date ? `${date}, ${wanted}` : wanted;
+}
+
 /** Read-only order-row wording. Never substitutes a route ETA for a request. */
 export function orderArrivalNote(order) {
   // An Admin reschedule is an operational commitment, not a rewrite of what

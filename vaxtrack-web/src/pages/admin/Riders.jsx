@@ -2,6 +2,7 @@ import TopbarSlot from "../../components/ui/TopbarSlot";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   CircleHelp,
+  MapPin,
   Search,
   Users,
   X,
@@ -14,6 +15,7 @@ import { fleetOnTime, ordersByRider, riderActivity } from "../../services/riderA
 import { formatRate } from "../../services/deliveryMetrics";
 import useMinuteClock from "../../components/useMinuteClock";
 import KpiCard from "../../components/ui/KpiCard";
+import MiniBar from "../../components/ui/MiniBar";
 import RiderAvatar from "../../components/ui/RiderAvatar";
 import { profilePhotoUrlOf } from "../../services/profileModel";
 import { kpiValue, liveErrorMessage, logSafeError } from "../../services/liveDataErrors";
@@ -449,10 +451,10 @@ function RiderRow({ rider, activity, assignment, figuresReady, locationReady, on
       </div>
 
       <div className="rider-assignment-box">
-        <strong>{rider.statusText}</strong>
         {activity?.trip && <p>{assignment}</p>}
-        <small>
-          Last location update:{" "}
+        <small title="Last location update">
+          <MapPin size={12} aria-hidden="true" />
+          <span className="m-visually-hidden">Last location update: </span>
           {locationReady ? activity?.lastLocation : NOT_LOADED}
         </small>
       </div>
@@ -460,19 +462,18 @@ function RiderRow({ rider, activity, assignment, figuresReady, locationReady, on
       <div className="rider-performance">
         <span>Delivered today</span>
         <strong>{figuresReady ? activity?.deliveredToday ?? 0 : NOT_LOADED}</strong>
-        <small>{figuresReady && activity?.deliveredToday === 1 ? "order" : "orders"}</small>
       </div>
 
       <div className="rider-performance">
         <span>On-time</span>
-        <strong>{figuresReady ? formatRate(activity?.onTime.rate) : NOT_LOADED}</strong>
-        <small>
-          {!figuresReady
-            ? "not loaded"
-            : activity?.onTime.measured
-              ? `${activity.onTime.onTime} of ${activity.onTime.measured}`
-              : "not measured yet"}
-        </small>
+        {!figuresReady ? <strong>{NOT_LOADED}</strong> : activity?.onTime.measured ? (
+          <MiniBar
+            value={activity.onTime.onTime}
+            max={activity.onTime.measured}
+            label={formatRate(activity.onTime.rate)}
+            title={`${activity.onTime.onTime} of ${activity.onTime.measured} deliveries on time`}
+          />
+        ) : <strong title="No deliveries measured yet">{formatRate(activity?.onTime.rate)}</strong>}
       </div>
 
       <div

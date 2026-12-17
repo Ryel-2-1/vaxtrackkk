@@ -78,7 +78,7 @@ function normalizeDelivery(raw) {
     instructions: raw.deliveryInstructions || "",
     createdAt: raw.createdAt || null,
     requestedDeliveryDate: raw.requestedDeliveryDate ?? null,
-    originalRequestedDeliveryDate: raw.originalRequestedDeliveryDate ?? null,
+    originalRequestedDeliveryDate: raw.originalRequestedDeliveryDate ?? null, scheduledDeliveryTime: raw.scheduledDeliveryTime ?? null,
     requestedArrival: raw.requestedArrival ?? null,
     assignedAt: raw.assignedAt || null,
     statusUpdatedAt: raw.statusUpdatedAt || null,
@@ -391,10 +391,6 @@ function Deliveries() {
                 {unknownCount} order{unknownCount === 1 ? "" : "s"} with an
                 unrecognised status
               </strong>
-              <p>
-                Their stored status is not one this system defines. They are
-                shown as Unknown rather than assumed to be pending.
-              </p>
             </div>
             <button
               type="button"

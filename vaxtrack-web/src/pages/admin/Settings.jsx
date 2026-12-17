@@ -232,30 +232,7 @@ function GeneralSettings() {
       {/* Alert delivery (its summary card and channel panel) was removed on
           2026-11-15 at the Admin's request: it described fixed behaviour that
           no one configures here. */}
-      <section className="settings-summary-grid settings-summary-grid--three">
-        <KpiCard
-          label="Time zone"
-          value="UTC+8"
-          context="Asia/Manila — enforced in code"
-          tone="neutral"
-        />
-
-        <KpiCard
-          label="Date display"
-          value={sampleDateDisplay}
-          context="en-US, used throughout"
-          tone="neutral"
-        />
-
-        <KpiCard
-          label="Organization record"
-          value="None"
-          context="Invoice issuer is fixed in code"
-          tone="neutral"
-        />
-      </section>
-
-
+      {/* The three summary tiles repeated the facts below; removed 2026-12-16. */}
       {/* READ-ONLY. Every control here used to be editable with a "Save
           Settings" button that reported success and wrote nothing: no
           settingsService existed, no `settings` collection existed, and a trace
@@ -269,33 +246,23 @@ function GeneralSettings() {
           <div className="settings-v3-card">
             <div className="settings-card-title">
               <Building2 size={17} />
-              <h2>Organization</h2>
+              <h2>Organization <InfoHint>
+                VaxTrack stores no organization record. The issuer is fixed in the application and printed on every
+                invoice. The address, contact and TIN are typed on each invoice in the Invoice Editor and kept with it.
+              </InfoHint></h2>
             </div>
-
-            <InfoHint>
-              VaxTrack stores no organization record. These values are fixed in
-              the application, not configured here.
-            </InfoHint>
 
             <dl className="settings-fact-list">
               <div>
                 <dt>Invoice issuer</dt>
                 <dd>
                   <strong>{COMPANY_NAME}</strong>
-                  <span>
-                    Fixed in code. Printed on every invoice as the issuing
-                    company.
-                  </span>
                 </dd>
               </div>
               <div>
                 <dt>Company address, contact and TIN</dt>
                 <dd>
                   <strong>Entered per invoice</strong>
-                  <span>
-                    Typed on each invoice in the Invoice Editor and stored on
-                    that invoice — there is no shared company record to edit.
-                  </span>
                 </dd>
               </div>
             </dl>
@@ -304,44 +271,29 @@ function GeneralSettings() {
           <div className="settings-v3-card">
             <div className="settings-card-title">
               <Globe size={17} />
-              <h2>Regional</h2>
+              <h2>Regional <InfoHint>
+                These are fixed and cannot be changed here. Every date uses Philippine time, so a batch stays usable
+                through the whole of its expiry date.
+              </InfoHint></h2>
             </div>
-
-            <InfoHint>
-              Fixed configuration. The time zone below is enforced in code on
-              both the client and the server; the others are not configurable.
-            </InfoHint>
 
             <dl className="settings-fact-list">
               <div>
                 <dt>Time zone</dt>
                 <dd>
                   <strong>Asia/Manila (UTC+8)</strong>
-                  <span>
-                    Real and load-bearing: batch expiry uses a date-only Manila
-                    cutoff, so stock stays usable through the whole of its
-                    expiry date locally.
-                  </span>
                 </dd>
               </div>
               <div>
                 <dt>Date display</dt>
                 <dd>
                   <strong>{sampleDateDisplay}</strong>
-                  <span>
-                    en-US short-month format, used on every date the
-                    application renders.
-                  </span>
                 </dd>
               </div>
               <div>
                 <dt>Language</dt>
                 <dd>
                   <strong>English (US)</strong>
-                  <span>
-                    The interface is English-only. No translation layer exists,
-                    so there is no alternative to choose.
-                  </span>
                 </dd>
               </div>
             </dl>

@@ -1,0 +1,32 @@
+.m-minibar {
+  position: relative;
+  display: inline-grid;
+  grid-template-columns: minmax(48px, 96px) auto;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+}
+.m-minibar .m-minibar-track {
+  display: block;
+  margin: 0;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--gray-200);
+  overflow: hidden;
+}
+.m-minibar .m-minibar-fill {
+  display: block;
+  height: 100%;
+  border-radius: 0 3px 3px 0;
+  background: var(--gray-400);
+}
+.m-minibar .m-minibar-fill--success { background: var(--success-dot); }
+.m-minibar .m-minibar-fill--warning { background: var(--warning-dot); }
+.m-minibar .m-minibar-fill--danger { background: var(--danger-dot); }
+.m-minibar .m-minibar-label {
+  display: block;
+  margin: 0;
+  color: var(--gray-700);
+  font-size: 12px;
+  white-space: nowrap;
+}

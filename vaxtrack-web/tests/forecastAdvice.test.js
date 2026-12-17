@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { FORECAST_STATUS_HELP, forecastAdvice, orderTotals, forecastViewCounts, plainDataNote, plainFigures, plainForecastStory, plainSeasonLine, seasonSummary, shortDay } from "../src/services/inventoryAnalytics.js";
+import { FORECAST_STATUS_HELP, forecastAdvice, forecastRow, orderTotals, stockBar, forecastViewCounts, plainDataNote, plainFigures, plainForecastStory, plainSeasonLine, seasonSummary, shortDay } from "../src/services/inventoryAnalytics.js";
 
 const row = (over = {}) => ({ risk: "unknown", suggestedQuantity: null, insufficient: false, hasBackorders: false, backordered: "0", lastsDays: null, expiringQuantity: 0, ...over });
 
@@ -41,6 +41,17 @@ test("no stock and no expected sales is not called enough stock", () => {
   const a = forecastAdvice(row({ risk: "low", free: "0", suggestedQuantity: 0 }));
   assert.deepEqual([a.view, a.tone, a.status, a.action], ["enough", "unknown", "No recent sales", "No order needed"]);
   assert.equal(forecastAdvice(row({ risk: "low", free: "5" })).status, "Enough stock");
+});
+
+test("the stock bar: need minus usable stock is the shortage, and nothing is invented", () => {
+  const bar = (over) => stockBar(forecastRow({ vaccineId: "v", confidenceLevel: "low", predictedDemandQuantity: 88, backorderedQuantity: 12, freeQuantity: 100, availableQuantity: 25, ...over }));
+  assert.deepEqual([bar().percent, bar().label], [25, "25 / 100"], "expiring stock is left out; waiting orders are part of the need");
+  assert.equal(bar({ availableQuantity: 400 }).percent, 100);
+  assert.deepEqual([bar({ predictedDemandQuantity: 0, backorderedQuantity: 0 }).label, bar({ predictedDemandQuantity: 0, backorderedQuantity: 0 }).percent], ["100 in stock", 100]);
+  const noHistory = { confidenceLevel: "insufficient", predictedDemandQuantity: null };
+  assert.deepEqual(bar({ ...noHistory, backorderedQuantity: 0 }), { known: false, percent: 0, label: "100 in stock", description: "100 in stock." });
+  assert.equal(bar({ ...noHistory, availableQuantity: 5 }).label, "5 / 12", "waiting orders are a known need");
+  assert.equal(bar({ freeQuantity: null, availableQuantity: null }).label, "Stock not recorded");
 });
 
 test("the totals count only vaccines with an amount to order", () => {
@@ -93,9 +104,9 @@ test("the details panel leads with the answer; settings and workings wait to be 
   const page = readFileSync(new URL("../src/pages/admin/AiInventoryAnalytics.jsx", import.meta.url), "utf8");
   assert.match(page, /<details className="aia-workings aia-settings">/, "the busy season waits to be opened");
   assert.doesNotMatch(page, /Reorder settings|leadTimeDays|safetyStock/, "the reorder settings are gone");
-  assert.match(page, /<summary>What do these mean\?<\/summary>/);
+  assert.match(page, /FORECAST_STATUS_HELP\.find\(/, "each status is explained behind its info icon");
   assert.doesNotMatch(page, /<dt>Reserved<\/dt>/, "reserved stock lives in the workings, not the headline");
-  assert.match(page, /\{row\.hasBackorders && \(/);
+  assert.match(page, /<StockBar row=\{row\} advice=\{advice\} large/);
 });
 
 const JARGON = /horizon|backorder|baseline|weighted|moving average|lead time|safety stock|confirmed incoming|insufficient|configuration|allocation|projected|engine|model version|training/i;

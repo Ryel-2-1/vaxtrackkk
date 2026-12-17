@@ -1,5 +1,6 @@
+import InfoHint from "../ui/InfoHint";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
-import { AlertTriangle, ArrowDown, ArrowUp, CalendarClock, CheckCircle2, Info, Route, SlidersHorizontal, Sparkles, XCircle } from "lucide-react";
+import { AlertTriangle, ArrowDown, ArrowUp, CalendarClock, CheckCircle2, Route, SlidersHorizontal, Sparkles, XCircle } from "lucide-react";
 import { DAY_MINUTES, PLAN_WARNINGS, planDeparture } from "../../services/departurePlanner";
 import { fetchHubReturn, fetchRoute, fetchTravelMatrix, routeThroughStops } from "../../services/routeService";
 import { saveOrderRoute, saveRiderTripRoute } from "../../services/orderService";
@@ -495,16 +496,16 @@ function DeparturePlanner({ orders, riderName, routing = null, onReturnPlanChang
       >
         <CalendarClock size={14} aria-hidden="true" />
         <span id={`${id}-title`}>Plan trip</span>
-        <small>stop order and departure that meet requested arrival times</small>
       </button>
 
       {open && (
         <div id={`${id}-body`} className="dp-body">
           <p className="dp-note">
-            <Info size={13} aria-hidden="true" />
-            Plans {riderName || "this rider"}&apos;s motorcycle trip from {hub ? hub.name : "the hub"}: the stop order and
-            departure time that meet every requested arrival, keeping {DEADLINE_SLACK_MINUTES} min to spare where it can.
-            It saves the route and planned arrivals; it does not dispatch or notify the rider.
+            Planning only: the rider is not dispatched or notified. <InfoHint label="About trip planning">
+              Plans {riderName || "this rider"}&apos;s motorcycle trip from {hub ? hub.name : "the hub"}: the stop order
+              and departure time that meet every requested arrival, keeping {DEADLINE_SLACK_MINUTES} min to spare where
+              it can. It saves the route and planned arrivals.
+            </InfoHint>
           </p>
 
           <div className="dp-route-actions">

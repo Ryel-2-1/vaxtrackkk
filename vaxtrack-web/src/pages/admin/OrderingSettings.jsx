@@ -83,13 +83,12 @@ function OrderingSettings({ showToast }) {
     <form className="settings-v3-card routing-settings" onSubmit={save} noValidate>
       <div className="settings-card-title">
         <Clock3 size={17} />
-        <h2>Ordering</h2>
+        <h2>Ordering <InfoHint>
+          When a Med Rep requests a delivery time, it must be at least this far from when they place the order, so a
+          dispatcher has time to assign a rider, pack the order and send it out. &quot;Any time that day&quot; requests
+          are not affected.
+        </InfoHint></h2>
       </div>
-      <InfoHint>
-        When a Med Rep requests a delivery time, it must be at least this far from when they place the order, so a
-        dispatcher has time to assign a rider, pack the order and send it out. &quot;Any time that day&quot; requests
-        are not affected.
-      </InfoHint>
 
       <div className="settings-form-grid three">
         <label htmlFor="ordering-minLeadMinutes">

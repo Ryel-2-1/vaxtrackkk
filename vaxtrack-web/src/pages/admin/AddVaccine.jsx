@@ -1,4 +1,5 @@
 import InfoHint from "../../components/ui/InfoHint";
+import HintLabel from "../../components/ui/HintLabel";
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { INTERNAL_SKU_EXAMPLE, INTERNAL_SKU_FORMAT_MESSAGE, isValidInternalSku } from "../../services/internalSku";
@@ -378,7 +379,10 @@ function AddVaccine() {
             </div>
           )}
 
-          <label htmlFor="vaccine-sku">Internal Inventory SKU</label>
+          <HintLabel htmlFor="vaccine-sku" hintId="vaccine-sku-help"
+            hint={`Your internal inventory code, e.g. ${INTERNAL_SKU_EXAMPLE}: 4 to 20 capital letters and numbers.`}>
+            Internal Inventory SKU
+          </HintLabel>
           <div className="field-with-icon">
             <Package size={16} />
             <input
@@ -392,10 +396,6 @@ function AddVaccine() {
             />
           </div>
           {fieldMessage("internalSku")}
-
-          <small id="vaccine-sku-help" className="input-helper vaccine-sku-help">
-            Your internal inventory code, e.g. {INTERNAL_SKU_EXAMPLE}: 4 to 20 capital letters and numbers.
-          </small>
 
           <fieldset className="vat-choice" {...a11y("vatClassification")}>
             <legend>VAT Classification</legend>
@@ -414,13 +414,12 @@ function AddVaccine() {
                   {PRODUCT_VAT_LABELS[value]}
                 </label>
               ))}
+              <InfoHint label="About VAT classification">
+                Becomes the VAT status of every future order item for this vaccine. Existing orders and issued
+                invoices are not changed. Zero-rating is not set here: the Med Rep requests it on an order and
+                Admin approves it.
+              </InfoHint>
             </div>
-            <small className="input-helper">
-              Becomes the VAT status of every future order item for this
-              vaccine. Existing orders and issued invoices are not changed.
-              Zero-rating is not set here: the Med Rep requests it on an order
-              and Admin approves it.
-            </small>
             {fieldMessage("vatClassification")}
           </fieldset>
 

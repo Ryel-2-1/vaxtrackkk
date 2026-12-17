@@ -1219,6 +1219,20 @@
   background: var(--gray-50);
 }
 
+/* Icon-only row actions; the name is in aria-label and the tooltip. */
+.clinic-row-actions:has(.clinic-icon-action) { flex-wrap: nowrap; gap: 4px; }
+.inventory-page .clinic-row-actions .clinic-icon-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 32px !important;
+  height: 32px !important;
+  min-height: 32px !important;
+  padding: 0 !important;
+  border-radius: 8px;
+}
+
 .clinics-v2-pagination {
   height: 54px;
   background: var(--gray-50);

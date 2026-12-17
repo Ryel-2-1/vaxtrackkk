@@ -230,7 +230,6 @@ function AlertCard({ alert, isHistory, onViewDetails }) {
       </div>
 
       <h2>{alert.title}</h2>
-      <p>{alert.body}</p>
 
       {alert.location && <div className="alert-location">{alert.location}</div>}
 

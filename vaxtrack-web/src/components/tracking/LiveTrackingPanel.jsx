@@ -94,8 +94,7 @@ function RiderDetails({ rider, nowMs }) {
         <span>Active deliveries</span>
         {rider.returningToHub ? (
           <p className="ltp-muted">
-            None — every order on the trip is finished. The rider stays listed as returning until a Dispatcher
-            confirms their return in Cargo Loading; their position is not used to decide that they arrived.
+            None left. Confirm the return in Cargo Loading when they arrive.
           </p>
         ) : (
           <ul>
@@ -112,13 +111,12 @@ function RiderDetails({ rider, nowMs }) {
       </div>
       {rider.state === "unavailable" && (
         <p className="ltp-muted">
-          No position yet. The rider app shares location once the rider allows it; nothing is shown until then.
+          No position yet. The rider must allow location in their app.
         </p>
       )}
       {rider.returningToHub && (rider.state === "offline" || rider.state === "stale" || rider.state === "unavailable") && (
         <p className="ltp-muted">
-          A missing or old position does not mean the rider has arrived. They stay returning until their return is
-          confirmed in Cargo Loading.
+          A missing or old position does not mean the rider has arrived.
         </p>
       )}
     </div>
@@ -216,14 +214,14 @@ function LiveTrackingPanel() {
 
   return (
     <div className="ltp">
-      {/* The explanatory line under these cards was removed (2026-10-31) to
-          give the map the height; its definitions stay one hover away. */}
-      <div className="ltp-kpis" title={TRACKING_LEGEND}>
-        <KpiCard label="Riders on delivery" value={onDelivery} context="With an active delivery" onClick={() => setFilter("all")} />
+      {/* Each figure is a filter (green when chosen); what the states mean is
+          behind the first card's info icon, so the map keeps the height. */}
+      <div className="ltp-kpis">
+        <KpiCard label="On delivery" value={onDelivery} context={TRACKING_LEGEND} onClick={() => setFilter("all")} />
         <KpiCard
           label={RETURNING_TO_HUB_LABEL}
           value={returning}
-          context={filter === "returning" ? "Filtered" : "Return not confirmed yet"}
+          active={filter === "returning"}
           onClick={() => setFilter(filter === "returning" ? "all" : "returning")}
         />
         {MARKER_STATES.map((s) => (
@@ -232,7 +230,7 @@ function LiveTrackingPanel() {
             label={MARKER_LABELS[s]}
             value={counts[s]}
             tone={STATE_TONE[s]}
-            context={filter === s ? "Filtered" : "Show only"}
+            active={filter === s}
             attention={s === "deviating" && counts[s] > 0}
             onClick={() => setFilter(filter === s ? "all" : s)}
           />
@@ -251,7 +249,6 @@ function LiveTrackingPanel() {
       {fleet.length === 0 ? (
         <div className="ltp-state">
           <strong>No rider has an active delivery or is returning to the hub right now.</strong>
-          <p>Riders appear here once an order is assigned to them.</p>
         </div>
       ) : (
         <div className="ltp-grid">

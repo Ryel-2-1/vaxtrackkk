@@ -528,17 +528,6 @@ aside.inventory-sidebar select {
 }
 .inventory-page .aia-busy-vials input { width: 100%; }
 .inventory-page .aia-busy-vials small { font-weight: 400; line-height: 1.5; }
-.inventory-page .aia-detail .aia-facts {
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
-  gap: 10px;
-  margin: 16px 0;
-}
-.inventory-page .aia-detail .aia-facts > div {
-  padding: 12px 14px;
-  border: 1px solid var(--gray-200);
-  border-radius: 10px;
-  background: var(--gray-50);
-}
 .inventory-page .aia-detail-sections {
   display: grid;
   gap: 10px;

@@ -119,6 +119,10 @@ export function forecastRow(doc) {
     sku: typeof doc.skuSnapshot === "string" && doc.skuSnapshot ? doc.skuSnapshot : "No SKU",
     skuMissing: !(typeof doc.skuSnapshot === "string" && doc.skuSnapshot),
     free: formatQuantity(doc.freeQuantity),
+    freeQuantity: isQuantity(doc.freeQuantity) ? doc.freeQuantity : null,
+    usableQuantity: isQuantity(doc.availableQuantity) ? doc.availableQuantity : null,
+    expectedQuantity: !insufficient ? doc.predictedDemandQuantity : null,
+    waitingQuantity: isQuantity(doc.backorderedQuantity) ? doc.backorderedQuantity : 0,
     expiringQuantity: isQuantity(doc.expiringQuantity) ? doc.expiringQuantity : 0,
     expiringBy: doc.expiringBy ?? null,
     endsByExpiry: doc.endsByExpiry === true,
@@ -164,7 +168,7 @@ export const FORECAST_VIEWS = Object.freeze([
   { key: "attention", label: "To order" },
   { key: "enough", label: "No order needed" },
   { key: "history", label: "Not enough history" },
-  { key: "all", label: "All vaccines" },
+  { key: "all", label: "All" },
 ]);
 
 const vials = (n) => `${formatQuantity(n)} vial${n === 1 ? "" : "s"}`;
@@ -227,6 +231,27 @@ export function forecastAdvice(row) {
     action: "Nothing to suggest yet",
     why: "A suggestion needs at least 4 weeks of sales.",
     button: "Details",
+  };
+}
+
+/**
+ * The stock bar of a row: usable stock against the need (expected sales plus
+ * waiting orders). Stock that will expire first is left out, so need minus
+ * stock is the shortage. With no need to compare with, it only says what is
+ * in stock, and `known` is false when that is because there is no history.
+ */
+export function stockBar(row) {
+  const free = row.freeQuantity === null ? "Stock not recorded" : `${formatQuantity(row.freeQuantity)} in stock`;
+  const need = (row.expectedQuantity ?? 0) + row.waitingQuantity;
+  if (need === 0 || row.usableQuantity === null) {
+    const known = row.expectedQuantity !== null && row.usableQuantity !== null;
+    return { known, percent: known && row.freeQuantity > 0 ? 100 : 0, label: free, description: `${free}.` };
+  }
+  return {
+    known: true,
+    percent: Math.min(100, (row.usableQuantity / need) * 100),
+    label: `${formatQuantity(row.usableQuantity)} / ${formatQuantity(need)}`,
+    description: `${formatQuantity(row.usableQuantity)} usable of ${vials(need)} needed.`,
   };
 }
 

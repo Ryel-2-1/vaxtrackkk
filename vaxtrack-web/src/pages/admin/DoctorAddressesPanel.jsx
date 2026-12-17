@@ -369,12 +369,10 @@ function DoctorAddressesPanel({
             <div className="clinics-address-section-head">
               <div>
                 <House size={18} aria-hidden="true" />
-                <h3>Home / doorstep</h3>
+                <h3>Home / doorstep <InfoHint>
+                  Private delivery destination for this doctor. It is never shown as a clinic location.
+                </InfoHint></h3>
               </div>
-              <p>
-                Private delivery destination for this doctor. It is never
-                shown as a clinic location.
-              </p>
             </div>
 
             {editingHome ? (
@@ -549,7 +547,6 @@ function DoctorAddressesPanel({
               <div className="clinics-address-empty-row">
                 <div>
                   <strong>No Home address saved</strong>
-                  <span>Add the doctor&apos;s private doorstep destination.</span>
                 </div>
                 <button
                   type="button"
@@ -574,12 +571,11 @@ function DoctorAddressesPanel({
             <div className="clinics-address-section-head">
               <div>
                 <Building2 size={18} aria-hidden="true" />
-                <h3>Linked clinics</h3>
+                <h3>Linked clinics <InfoHint>
+                  Clinic address, area, pin, and radius always come from the registered clinic record. A clinic can be
+                  linked once and reactivated later.
+                </InfoHint></h3>
               </div>
-              <p>
-                Clinic address, area, pin, and radius always come from the
-                registered clinic record.
-              </p>
             </div>
 
             <form
@@ -606,7 +602,7 @@ function DoctorAddressesPanel({
                     aria-describedby={
                       clinicErrors.clinicDocId
                         ? "doctor-address-clinic-error"
-                        : "doctor-address-clinic-note"
+                        : undefined
                     }
                   >
                     <option value="">
@@ -627,14 +623,7 @@ function DoctorAddressesPanel({
                     >
                       {clinicErrors.clinicDocId}
                     </small>
-                  ) : (
-                    <small
-                      id="doctor-address-clinic-note"
-                      className="clinics-field-note"
-                    >
-                      A clinic can be linked once and reactivated later.
-                    </small>
-                  )}
+                  ) : null}
                 </label>
               </div>
 
